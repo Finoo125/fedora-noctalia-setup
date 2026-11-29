@@ -19,6 +19,14 @@ done
 while read -r name; do
   assert_true "the looks guide's $name exists" test -f "config/noctalia/presets/$name.toml"
 done < <(sed -n 's/^| `\([a-z]*\)` |.*/\1/p' docs/looks.md)
+for p in config/noctalia/presets/*.toml; do
+  name=$(basename "$p" .toml)
+  assert_true "$name has a screenshot" test -f "docs/screenshots/looks/$name.jpg"
+  assert_true "the README shows $name" grep -qF "docs/screenshots/looks/$name.jpg" README.md
+done
+while read -r img; do
+  assert_true "the README's image $img exists" test -f "$img"
+done < <(grep -oE 'src="docs/[^"]+"' README.md | sed 's/^src="//; s/"$//' | sort -u)
 
 while IFS='|' read -r id _ _ key _; do
   [[ -z "$id" || "$id" == \#* ]] && continue
