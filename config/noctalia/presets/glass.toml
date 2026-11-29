@@ -1,0 +1,126 @@
+# Preset "glass": the waterfall look, finished. Red Hat Display and Text, everything frosted glass with light edges.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-rq6j57.png
+# source = https://w.wallhaven.cc/full/rq/wallhaven-rq6j57.png
+# icons = Papirus-Dark
+# windows = corners=16 border=1 outer=0 gaps=12 shadow=on blur=on
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "Glass"
+terminal_colors = "palette"
+
+[shell]
+font_family         = "Red Hat Text"
+corner_radius_scale = 1.25
+card_borders        = true
+popup_borders       = true
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.45
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = true
+border_color       = "#FFFFFF29"
+launcher_placement = "floating"
+launcher_position  = "center"
+
+# Open panels frost the desktop behind them.
+[backdrop]
+enabled        = true
+blur_intensity = 0.6
+tint_intensity = 0.25
+
+[shell.launcher]
+layout = "full"
+
+[shell.window_switcher]
+style = "carousel"
+
+[bar.default]
+position             = "top"
+thickness            = 40
+margin_edge          = 10
+margin_ends          = 10
+radius               = 18
+radius_top_left      = 18
+radius_top_right     = 18
+radius_bottom_left   = 18
+radius_bottom_right  = 18
+concave_edge_corners = false
+background_opacity   = 0.4
+compositor_blur      = true
+border               = "#FFFFFF29"
+border_width         = 1.0
+shadow               = true
+capsule              = false
+font_weight          = 500
+start  = ["launcher", "wallpaper", "workspaces"]
+center = ["group:glass_media"]
+end    = ["tray", "notifications", "clipboard", "network", "bluetooth", "volume", "brightness", "battery", "control-center", "glass_clock", "session"]
+
+[[bar.default.capsule_group]]
+id      = "glass_media"
+members = ["media"]
+fill    = "#FFFFFF14"
+padding = 10.0
+
+[widget.glass_clock]
+type        = "clock"
+format      = "{:%H:%M}"
+font_family = "Red Hat Display"
+font_weight = 600
+
+[notification]
+position = "top_right"
+
+[lockscreen]
+transition = ["melt"]
+
+[wallpaper]
+transition = ["fade"]
+
+# The waterfall layout: time in a card at the top middle; on the right (48 px from the edge, 362 px wide, 16 px
+# apart) the month and below it the music player while something plays.
+[desktop_widgets]
+enabled      = true
+widget_order = ["glass_time", "glass_cal", "glass_media"]
+
+[desktop_widgets.widget.glass_time]
+type       = "clock"
+cx         = 960.0
+cy         = 111.0
+box_width  = 362.0
+box_height = 110.0
+[desktop_widgets.widget.glass_time.settings]
+format             = "{:%H:%M}"
+center_text        = true
+font_family        = "Red Hat Display"
+background_opacity = 0.45
+background_radius  = 24.0
+shadow             = false
+
+[desktop_widgets.widget.glass_cal]
+type = "calendar"
+cx   = 1691.0
+cy   = 260.0
+[desktop_widgets.widget.glass_cal.settings]
+show_events        = false
+background_opacity = 0.45
+background_radius  = 24.0
+
+[desktop_widgets.widget.glass_media]
+type       = "media_player"
+cx         = 1691.0
+cy         = 540.0
+box_width  = 362.0
+box_height = 120.0
+[desktop_widgets.widget.glass_media.settings]
+hide_when_no_media   = true
+album_art_background = true
+audio_visualizer     = true
+background_opacity   = 0.45
+background_radius    = 24.0
+shadow               = false

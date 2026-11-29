@@ -185,18 +185,42 @@ preset_wallpaper() {
 }
 
 # apply_preset NAME: the look chosen in the TUI ("off" = none). In a running Noctalia, noctalia-preset switches it
-# live; otherwise (first install) only the link is set and the preset's wallpaper becomes the default.
+# live; otherwise (first install) the link, the window style and the icons are set and the preset's wallpaper
+# becomes the default.
 apply_preset() {
   local active="$HOME/.config/noctalia/30-preset.toml" file="$REPO_DIR/config/noctalia/presets/$1.toml"
   if pgrep -x noctalia >/dev/null 2>&1; then
     "$REPO_DIR/bin/noctalia-preset" "$1" >/dev/null || warn "Could not switch the look to $1."
     return 0
   fi
-  if [[ "$1" == off ]]; then rm -f "$active"; return 0; fi
+  forget_look_widgets "$HOME/.local/state/noctalia/settings.toml" "$REPO_DIR/config/noctalia/presets" \
+    "$HOME/.config/noctalia-presets" || true
+  if [[ "$1" == off ]]; then
+    rm -f "$active"
+    write_look_files "$HOME/.config"
+    apply_look_desktop "" || warn "Could not set the icon theme."
+    return 0
+  fi
   [[ -f "$file" ]] || { warn "There is no look named $1."; return 0; }
   "$REPO_DIR/bin/noctalia-preset" fetch "$1" || warn "The wallpaper of $1 isn't there yet; noctalia-preset $1 gets it later."
   mkdir -p "$(dirname "$active")"
   ln -sfn "$file" "$active"
+  write_look_files "$HOME/.config" "$file"
+  apply_look_desktop "$file" || warn "Could not set the icon theme of $1."
+}
+
+# move_renamed_look LINK: a look that was renamed or replaced in an update moves to its successor (LOOK_RENAMED).
+move_renamed_look() {
+  local old new
+  [[ -L "$1" && ! -e "$1" ]] || return 0
+  old=$(basename "$(readlink "$1")" .toml)
+  new=$(look_renamed "$old") || return 0
+  [[ -f "$REPO_DIR/config/noctalia/presets/$new.toml" ]] || return 0
+  ln -sfn "$REPO_DIR/config/noctalia/presets/$new.toml" "$1"
+  # Noctalia saved the old look's desktop widgets; without them the new look's show.
+  forget_look_widgets "$HOME/.local/state/noctalia/settings.toml" "$REPO_DIR/config/noctalia/presets" \
+    "$HOME/.config/noctalia-presets" || true
+  warn "The look $old was replaced by $new."
 }
 
 # app_desktop ID -> the desktop file name of a catalog app: a Flatpak's id, else the shortest .desktop file its first
@@ -303,11 +327,17 @@ setup_user() {
   ln -sfn "$REPO_DIR/bin/noctalia-preset" "$HOME/.local/bin/noctalia-preset"
   ln -sfn "$REPO_DIR/bin/keybinds" "$HOME/.local/bin/keybinds"
   ln -sfn "$REPO_DIR/bin/monitors" "$HOME/.local/bin/monitors"
-  # A look that no longer exists (renamed or removed in an update) would leave a broken link in Noctalia's config.
+  # The palettes the looks name; a look renamed in an update moves to its successor, one removed would leave a
+  # broken link in Noctalia's config.
+  link_palettes "$HOME/.config"
+  move_renamed_look "$HOME/.config/noctalia/30-preset.toml"
   if [[ -L "$HOME/.config/noctalia/30-preset.toml" && ! -e "$HOME/.config/noctalia/30-preset.toml" ]]; then
     rm -f "$HOME/.config/noctalia/30-preset.toml"
     warn "Your look was removed in this update; pick another with noctalia-preset."
   fi
+  # The compositors' defaults leave the window style to the look, so its files are always written (on every update
+  # too, for a compositor added later).
+  write_look_files "$HOME/.config" "$(readlink -e "$HOME/.config/noctalia/30-preset.toml" || true)"
   if [[ -n "${PRESET_CHOICE:-}" ]]; then apply_preset "$PRESET_CHOICE"; fi
   if [[ -n "${APPLY_DEFAULTS:-}" ]]; then apply_default_apps; fi
 }

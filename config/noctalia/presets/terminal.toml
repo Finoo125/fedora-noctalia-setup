@@ -1,0 +1,147 @@
+# Preset "terminal": sharp and technical. JetBrains Mono, pure black, square corners, 1 px lines, one red accent.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-lyz3d2.png
+# source = https://w.wallhaven.cc/full/ly/wallhaven-lyz3d2.png
+# icons = Papirus-Dark
+# windows = corners=0 border=1 outer=0 gaps=6 shadow=off blur=off
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "Terminal"
+terminal_colors = "palette"
+
+[shell]
+font_family         = "JetBrains Mono"
+corner_radius_scale = 0.0
+card_borders        = true
+button_borders      = true
+input_borders       = true
+popup_borders       = true
+popup_shadows       = false
+
+# Faster than the default; no shadows anywhere.
+[shell.animation]
+speed = 1.6
+
+[shell.panel]
+transparency_mode  = "solid"
+borders            = true
+shadow             = false
+launcher_placement = "floating"
+launcher_position  = "center"
+
+[shell.launcher]
+layout          = "simple"
+search_position = "top"
+show_icons      = true
+
+[shell.window_switcher]
+style = "compact"
+
+# Plain text instead of capsules.
+[bar.default]
+position             = "top"
+thickness            = 28
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 1.0
+compositor_blur      = false
+border               = "outline_variant"
+border_width         = 1.0
+shadow               = false
+capsule              = false
+font_weight          = 500
+start  = ["workspaces", "terminal_title"]
+center = []
+end    = ["tray", "cpu", "ram", "network", "volume", "battery", "terminal_clock"]
+
+[widget.terminal_title]
+type       = "active_window"
+max_length = 400.0
+
+[widget.terminal_clock]
+type   = "clock"
+format = "{:%Y-%m-%d %H:%M:%S}"
+
+[widget.workspaces]
+style          = "minimal"
+show_labels    = true
+focused_color  = "primary"
+occupied_color = "on_surface"
+empty_color    = "on_surface_variant"
+
+[notification]
+position = "bottom_right"
+
+[lockscreen]
+transition = ["crt"]
+
+[wallpaper]
+transition = ["pixel"]
+
+# A clock with seconds top left; CPU history and memory bottom left. Boxes are square and outlined.
+[desktop_widgets]
+enabled      = true
+widget_order = ["terminal_time", "terminal_date", "terminal_cpu", "terminal_ram"]
+
+[desktop_widgets.widget.terminal_time]
+type       = "clock"
+cx         = 300.0
+cy         = 137.0
+box_width  = 520.0
+box_height = 150.0
+[desktop_widgets.widget.terminal_time.settings]
+format             = "{:%H:%M:%S}"
+font_family        = "JetBrains Mono"
+background_color   = "surface"
+background_opacity = 0.88
+background_radius  = 0.0
+shadow             = false
+
+[desktop_widgets.widget.terminal_date]
+type       = "clock"
+cx         = 300.0
+cy         = 236.0
+box_width  = 520.0
+box_height = 40.0
+[desktop_widgets.widget.terminal_date.settings]
+format             = "{:%a %Y-%m-%d · w%V}"
+font_family        = "JetBrains Mono"
+color              = "on_surface_variant"
+background_color   = "surface"
+background_opacity = 0.88
+background_radius  = 0.0
+shadow             = false
+
+[desktop_widgets.widget.terminal_cpu]
+type       = "sysmon"
+cx         = 260.0
+cy         = 960.0
+box_width  = 440.0
+box_height = 160.0
+[desktop_widgets.widget.terminal_cpu.settings]
+display            = "graph"
+stat               = "cpu_usage"
+stat2              = "cpu_temp"
+background_color   = "surface"
+background_opacity = 0.88
+background_radius  = 0.0
+
+[desktop_widgets.widget.terminal_ram]
+type       = "sysmon"
+cx         = 664.0
+cy         = 960.0
+box_width  = 340.0
+box_height = 160.0
+[desktop_widgets.widget.terminal_ram.settings]
+display            = "graph"
+stat               = "ram_pct"
+stat2              = "swap_pct"
+background_color   = "surface"
+background_opacity = 0.88
+background_radius  = 0.0

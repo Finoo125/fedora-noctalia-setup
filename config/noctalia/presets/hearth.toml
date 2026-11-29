@@ -1,0 +1,162 @@
+# Preset "hearth": the warm, retro side of r/unixporn in Gruvbox. IBM Plex Mono, a bottom bar of colored blocks.
+# wallpaper = ~/Pictures/Wallpapers/brown_city_planet_w.jpg
+# source = https://raw.githubusercontent.com/AngelJumbo/gruvbox-wallpapers/293774acaa531ce106332f790c80301998066b25/wallpapers/pixelart/brown_city_planet_w.jpg
+# icons = Papirus-Dark
+# windows = corners=4 border=2 outer=0 gaps=8 shadow=off blur=off
+# The pixel-art city comes from the same Gruvbox collection as the installer's other wallpapers.
+[theme]
+mode            = "dark"
+source          = "builtin"
+builtin         = "Gruvbox"
+terminal_colors = "palette"
+
+[shell]
+font_family         = "IBM Plex Mono"
+corner_radius_scale = 0.35
+card_borders        = true
+button_borders      = true
+input_borders       = true
+popup_borders       = true
+popup_shadows       = false
+
+[shell.panel]
+transparency_mode  = "solid"
+borders            = true
+border_width       = 2.0
+shadow             = false
+launcher_placement = "floating"
+launcher_position  = "center"
+
+[shell.launcher]
+layout          = "simple"
+search_position = "top"
+
+[shell.window_switcher]
+style = "compact"
+
+# Polybar style: a block per module, each in one Gruvbox accent, dark text on it.
+[bar.default]
+position             = "bottom"
+thickness            = 36
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 1.0
+compositor_blur      = false
+border               = "surface_container"
+border_width         = 2.0
+shadow               = false
+capsule              = false
+capsule_radius       = 4.0
+capsule_thickness    = 0.74
+capsule_padding      = 10
+widget_spacing       = 6
+font_weight          = 600
+start  = ["workspaces", "hearth_title"]
+center = []
+end    = ["tray", "cpu", "ram", "volume", "network", "battery", "hearth_clock"]
+
+[widget.hearth_title]
+type       = "active_window"
+max_length = 400.0
+
+[widget.cpu]
+capsule            = true
+capsule_fill       = "#8ec07c"
+capsule_foreground = "#282828"
+
+[widget.ram]
+capsule            = true
+capsule_fill       = "#b8bb26"
+capsule_foreground = "#282828"
+
+[widget.volume]
+capsule            = true
+capsule_fill       = "#83a598"
+capsule_foreground = "#282828"
+
+[widget.network]
+capsule            = true
+capsule_fill       = "#d3869b"
+capsule_foreground = "#282828"
+
+[widget.battery]
+capsule            = true
+capsule_fill       = "#fe8019"
+capsule_foreground = "#282828"
+
+[widget.hearth_clock]
+type               = "clock"
+format             = "{:%H:%M}"
+capsule            = true
+capsule_fill       = "#fabd2f"
+capsule_foreground = "#282828"
+
+[widget.workspaces]
+style          = "regular"
+show_labels    = true
+capsule_radius = 4.0
+focused_color  = "#fabd2f"
+occupied_color = "#504945"
+empty_color    = "#3c3836"
+
+[notification]
+position = "bottom_right"
+
+[lockscreen]
+transition = ["pixel"]
+
+[wallpaper]
+transition = ["pixel"]
+
+# A clock card with the date and the weather, top right over the city.
+[desktop_widgets]
+enabled      = true
+widget_order = ["hearth_time", "hearth_date", "hearth_weather"]
+
+[desktop_widgets.widget.hearth_time]
+type       = "clock"
+cx         = 1654.0
+cy         = 121.0
+box_width  = 420.0
+box_height = 130.0
+[desktop_widgets.widget.hearth_time.settings]
+format             = "{:%H:%M}"
+font_family        = "IBM Plex Mono"
+color              = "#fabd2f"
+background_color   = "surface"
+background_opacity = 0.94
+background_radius  = 6.0
+shadow             = false
+
+[desktop_widgets.widget.hearth_date]
+type       = "clock"
+cx         = 1654.0
+cy         = 210.0
+box_width  = 420.0
+box_height = 40.0
+[desktop_widgets.widget.hearth_date.settings]
+format             = "{:%a · %d %b %Y · week %V}"
+font_family        = "IBM Plex Mono"
+color              = "on_surface_variant"
+background_color   = "surface"
+background_opacity = 0.94
+background_radius  = 6.0
+shadow             = false
+
+[desktop_widgets.widget.hearth_weather]
+type       = "weather"
+cx         = 1654.0
+cy         = 300.0
+box_width  = 420.0
+box_height = 110.0
+[desktop_widgets.widget.hearth_weather.settings]
+background_color   = "surface"
+background_opacity = 0.94
+background_radius  = 6.0
+shadow             = false

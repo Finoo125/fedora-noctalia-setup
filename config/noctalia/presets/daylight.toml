@@ -1,0 +1,110 @@
+# Preset "daylight": the bright look for daytime. IBM Plex Sans, a light full-width bar, a serif clock on Mount Fuji.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-5ymyz7.jpg
+# source = https://w.wallhaven.cc/full/5y/wallhaven-5ymyz7.jpg
+# icons = Papirus-Light
+# windows = corners=10 border=2 outer=0 gaps=14 shadow=on blur=on
+[theme]
+mode            = "light"
+source          = "custom"
+custom_palette  = "Daylight"
+terminal_colors = "palette"
+
+[shell]
+font_family         = "IBM Plex Sans"
+corner_radius_scale = 1.0
+card_borders        = true
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.25
+
+# The control center slides out of the bar like a sheet.
+[shell.panel]
+transparency_mode        = "solid"
+borders                  = true
+control_center_placement = "attached"
+launcher_placement       = "floating"
+launcher_position        = "center"
+
+[shell.launcher]
+layout     = "full"
+categories = true
+
+[shell.window_switcher]
+style = "compact"
+
+[bar.default]
+position             = "top"
+thickness            = 38
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 0.92
+compositor_blur      = true
+border               = "outline_variant"
+border_width         = 1.0
+shadow               = false
+capsule              = false
+font_weight          = 500
+start  = ["launcher", "workspaces", "daylight_title"]
+center = []
+end    = ["tray", "notifications", "network", "bluetooth", "volume", "battery", "control-center", "daylight_clock"]
+
+[widget.daylight_title]
+type       = "active_window"
+max_length = 300.0
+
+[widget.daylight_clock]
+type        = "clock"
+format      = "{:%a %d %b   %H:%M}"
+font_weight = 600
+
+[widget.workspaces]
+style       = "regular"
+show_labels = true
+
+[notification]
+position = "top_right"
+
+[lockscreen]
+transition = ["wipe"]
+
+[wallpaper]
+transition = ["fade"]
+
+# A light serif clock and the date straight on the lake, no cards.
+[desktop_widgets]
+enabled      = true
+widget_order = ["daylight_time", "daylight_date"]
+
+[desktop_widgets.widget.daylight_time]
+type       = "clock"
+cx         = 330.0
+cy         = 840.0
+box_width  = 440.0
+box_height = 170.0
+[desktop_widgets.widget.daylight_time.settings]
+format      = "{:%H:%M}"
+font_family = "Source Serif 4 Display"
+color       = "#ffffff"
+background  = false
+shadow      = true
+
+[desktop_widgets.widget.daylight_date]
+type       = "clock"
+cx         = 330.0
+cy         = 948.0
+box_width  = 440.0
+box_height = 40.0
+[desktop_widgets.widget.daylight_date.settings]
+format      = "{:%A, %d %B}"
+font_family = "IBM Plex Sans"
+color       = "#ffffff"
+background  = false
+shadow      = true

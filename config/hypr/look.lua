@@ -22,3 +22,11 @@ hl.animation({ leaf = "windows", enabled = true, speed = 3, spring = "easy", sty
 hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "quick", style = "slide" })
 hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = 2, bezier = "quick", style = "slide top" })
 hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 2, bezier = "quick", style = "slide bottom" })
+
+-- The look's gaps, border, corners, shadow and blur (written by noctalia-preset to ~/.config/hypr/look.lua).
+local generated = os.getenv("HOME") .. "/.config/hypr/look.lua"
+local f = io.open(generated)
+if f then
+  f:close()
+  dofile(generated)
+end

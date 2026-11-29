@@ -1,51 +1,73 @@
 # Looks
 
-A look switches the wallpaper, and Noctalia takes the colors of the bar, panels, terminals, GTK and KDE apps, Luciole,
-Firefox and the compositor's borders from it. Each look also sets the bar's style and the desktop widgets.
+A look styles the whole desktop: the palette (bar, panels, terminals, GTK and KDE apps, Luciole, Firefox), the font,
+the corners and depth of the shell, the bar and its widgets, the panels, the desktop widgets, the lock screen, the
+window style of your compositor (corners, borders, gaps, shadow, blur) and the icon theme.
 
 ```bash
 noctalia-preset            # list the looks; * marks the active one
-noctalia-preset sakura     # use one (its wallpaper is downloaded the first time)
+noctalia-preset hanami     # use one (its wallpaper is downloaded the first time)
 noctalia-preset off        # back to plain Ayu and the wallpaper you had before
 ```
 
-| Look | Kind | Wallpaper | Style |
-|---|---|---|---|
-| `waterfall` | anime | forest gorge with waterfalls and a turquoise lake | faithful colors, glass capsule bar; time at the top, calendar and music on the right |
-| `sakura` | anime | cherry-blossom street mirrored in rain water | like waterfall |
-| `meadow` | anime | hilltop meadow under towering summer clouds | like waterfall, vibrant colors |
-| `neon` | anime | neon city at night with glowing sakura | vibrant, floating capsules, glass panels |
-| `fuji` | photo | Mount Fuji at sunrise, cherry blossoms, mirror lake | like waterfall |
-| `alpine` | photo | green alpine lake with a chalet below snowy peaks | like waterfall |
-| `twilight` | photo | Swiss lake at dusk with a lit castle | floating rounded bar, soft panels |
-| `aurora` | photo | northern lights over a snowy fjord | floating capsules, glass panels |
-| `dunes` | photo | desert dunes under a glowing evening sky | vibrant, floating rounded bar |
-| `pixel` | pixel art | meadow under a wide summer sky | vibrant, glass capsule bar |
-| `ridge` | flat art | mountain ridges and a watch tower at sunset | floating rounded bar, soft panels |
-| `spirit` | illustration | night forest with a glowing spirit stag | floating capsules, glass panels |
-| `synthwave` | illustration | neon mountains and a glowing waterfall under the stars | vibrant, floating capsules |
+| Look | Style | Mode | Font | Bar | Wallpaper |
+|---|---|---|---|---|---|
+| `studio` | quiet minimal, close to macOS | dark | Inter | floating glass bar, a dock | alpine lake with a chalet below snowy peaks |
+| `daylight` | bright and calm | light | IBM Plex Sans, Source Serif clock | full-width light bar, control center as a sheet | Mount Fuji at sunrise |
+| `material` | Material You, colors from any wallpaper | dark | Roboto | solid bottom bar of pills | anime meadow under summer clouds |
+| `glass` | frosted glass; the default look | dark | Red Hat Display and Text | floating glass bar | forest gorge with waterfalls |
+| `terminal` | sharp mono, pure black, square | dark | JetBrains Mono | plain text bar | flat-art ridges with a red sun |
+| `neon` | retro synthwave with a pink glow | dark | Overpass | vertical neon capsules on the left | neon mountains and a glowing waterfall |
+| `orchard` | the macOS layout | light | Inter | translucent menu bar, a frosted dock | layered teal and orange waves |
+| `penguin` | GNOME | dark | Adwaita Sans | dark top bar, workspace pills, clock centered | GNOME's own "Adwaita" (dark) |
+| `mocha` | r/unixporn, Catppuccin Mocha | dark | Fira Code | floating islands, each module its own color | painted boat under pink clouds |
+| `hearth` | r/unixporn, Gruvbox | dark | IBM Plex Mono | bottom bar of colored blocks | orange pixel-art city |
+| `hanami` | pastel anime by day | light | Comfortaa | short pill bar in the middle | village under cherry blossoms |
+| `yoru` | anime at night | dark | Noto Serif CJK JP clock | see-through bottom bar; night light on | Tokyo under the Milky Way |
 
-The wallpapers are picked from wallhaven.cc's most-favorited scenery in the styles r/unixporn rices use, at 2560x1440
-or more (most 4K). They belong to their artists and photographers. Only waterfall's is downloaded during the install;
-every other look fetches its wallpaper into `~/Pictures/Wallpapers` the first time you pick it.
+Screenshots of every look, from a real install: [README](../README.md#twelve-looks), full size in
+[screenshots/looks](screenshots/looks).
+
+`material` is the one look that takes its colors from the wallpaper (Material's Tonal Spot stays readable with any
+picture). `mocha` and `hearth` use Noctalia's built-in Catppuccin and Gruvbox palettes; the others have their own
+hand-made palette in `config/noctalia/palettes`. A light look also switches GTK apps to the light theme.
+
+Only glass's wallpaper is downloaded during the install; every other look fetches its wallpaper into
+`~/Pictures/Wallpapers` the first time you pick it. The wallpapers belong to their artists and photographers; penguin's
+is GNOME's, hearth's comes from the Gruvbox wallpaper collection.
 
 The widget positions are made for a 1920x1080 screen; move them with Noctalia's Settings → Desktop → Toggle Editor.
 
+**Your changes in Noctalia's Settings window win over every look.** They are saved in
+`~/.local/state/noctalia/settings.toml`; when they hide part of a look (for example your own bar layout or desktop
+widgets), `noctalia-preset` says which parts. Reset them in Settings, or remove them from that file, to see the look as
+it was made.
+
 ## How a look is made
 
-A look is a Noctalia config file in `config/noctalia/presets/NAME.toml` with two header lines:
+A look is a Noctalia config file in `config/noctalia/presets/NAME.toml` with a few header lines:
 
 ```toml
-# Preset "sakura": anime cherry-blossom street mirrored in rain water. ...
-# wallpaper = ~/Pictures/Wallpapers/wallhaven-gwdvxq.jpg
-# source = https://w.wallhaven.cc/full/gw/wallhaven-gwdvxq.jpg
+# Preset "studio": quiet and minimal, close to macOS. ...
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-1qqwq3.jpg
+# source = https://w.wallhaven.cc/full/1q/wallhaven-1qqwq3.jpg
+# icons = Papirus-Dark
+# windows = corners=12 border=1 outer=0 gaps=12 shadow=on blur=on
 [theme]
-source           = "wallpaper"
-wallpaper_scheme = "faithful"      # faithful, vibrant or m3-tonal-spot
+mode           = "dark"
+source         = "custom"
+custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
 ...
 ```
 
-The active look is linked as `~/.config/noctalia/30-preset.toml`, so it updates with `update`. Your own looks go in
-`~/.config/noctalia-presets/NAME.toml` and win over a repo look of the same name. `# source = fedora-night` (or
-`fedora-day`) makes the wallpaper from the installed Fedora release's own one (needs the `fNN-backgrounds-base`
-package).
+- `# source` is downloaded the first time; `fedora-night` (or `fedora-day`) makes the wallpaper from the installed
+  Fedora release's own one (needs the `fNN-backgrounds-base` package).
+- `# icons` is the icon theme of GTK and KDE apps.
+- `# windows` is the window style. It is written for every compositor you have, into a file its defaults include:
+  `~/.config/umbriel/look.toml`, `~/.config/niri/look.kdl`, `~/.config/mango/look.conf` and `~/.config/hypr/look.lua`.
+  What you set in your own compositor config still wins.
+
+The active look is linked as `~/.config/noctalia/30-preset.toml`, so it updates with `update`; a look that was renamed
+moves to its successor. The palettes are linked into `~/.config/noctalia/palettes`, next to any you save yourself.
+Your own looks go in `~/.config/noctalia-presets/NAME.toml` and win over a repo look of the same name. Looks leave your
+cursor alone.

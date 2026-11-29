@@ -1,0 +1,121 @@
+# Preset "material": Material You on the desktop. Roboto, a solid bottom bar of pills, colors from any wallpaper.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-gw5ypd.jpg
+# source = https://w.wallhaven.cc/full/gw/wallhaven-gw5ypd.jpg
+# icons = Papirus-Dark
+# windows = corners=20 border=3 outer=0 gaps=16 shadow=off blur=off
+# The one look that follows the wallpaper: Material's Tonal Spot stays readable with any picture.
+[theme]
+mode             = "dark"
+source           = "wallpaper"
+wallpaper_scheme = "m3-tonal-spot"
+terminal_colors  = "standard"
+
+[shell]
+font_family         = "Roboto"
+corner_radius_scale = 1.5
+card_borders        = false
+button_borders      = false
+input_borders       = false
+popup_borders       = false
+popup_shadows       = false
+
+[shell.panel]
+transparency_mode        = "solid"
+borders                  = false
+shadow                   = false
+control_center_placement = "attached"
+launcher_placement       = "floating"
+launcher_position        = "center"
+
+[shell.launcher]
+layout   = "full"
+app_grid = true
+
+[shell.window_switcher]
+style = "grid"
+
+[bar.default]
+position             = "bottom"
+thickness            = 52
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 1.0
+compositor_blur      = false
+shadow               = false
+capsule              = true
+capsule_fill         = "surface_container_high"
+capsule_thickness    = 0.78
+capsule_padding      = 12
+widget_spacing       = 8
+font_weight          = 500
+start  = ["launcher", "workspaces"]
+center = ["media"]
+end    = ["tray", "notifications", "group:material_status", "material_clock"]
+
+[[bar.default.capsule_group]]
+id      = "material_status"
+members = ["network", "bluetooth", "volume", "battery"]
+fill       = "primary"
+foreground = "on_primary"
+padding    = 12.0
+
+[widget.material_clock]
+type         = "clock"
+format       = "{:%H:%M}"
+capsule_fill = "primary_container"
+color        = "on_primary_container"
+
+[widget.workspaces]
+style            = "regular"
+show_labels      = false
+active_pill_size = 3.0
+
+[notification]
+position = "bottom_right"
+
+[lockscreen]
+transition = ["disc"]
+
+[wallpaper]
+transition = ["disc"]
+
+# A clock in a tonal block and a weather card with the next days, top left in the sky.
+[desktop_widgets]
+enabled      = true
+widget_order = ["material_time", "material_weather"]
+
+[desktop_widgets.widget.material_time]
+type       = "clock"
+cx         = 306.0
+cy         = 198.0
+box_width  = 420.0
+box_height = 204.0
+[desktop_widgets.widget.material_time.settings]
+format             = "{:%H:%M}"
+center_text        = true
+font_family        = "Roboto"
+color              = "on_primary_container"
+background_color   = "primary_container"
+background_opacity = 1.0
+background_radius  = 32.0
+shadow             = false
+
+[desktop_widgets.widget.material_weather]
+type       = "weather"
+cx         = 334.0
+cy         = 450.0
+box_width  = 476.0
+box_height = 220.0
+[desktop_widgets.widget.material_weather.settings]
+show_forecast      = true
+forecast_days      = 4
+background_color   = "surface_container"
+background_opacity = 0.94
+background_radius  = 32.0
+shadow             = false

@@ -56,7 +56,7 @@ TUI_PAGE=2; TUI_SEL=0; KEY=space; tui_list_key; KEY=space; tui_list_key
 assert_eq "ghostty" "${TUI_DEFAULT[terminal]}" "Ghostty starts as the default terminal"
 assert_true "the scanned Intel driver starts ticked" test -n "${TUI_ON[intel-graphics]}"
 assert_true "fingerprint login starts on where a reader was found" test -n "${TUI_ON[fingerprint]}"
-assert_eq "waterfall" "$PRESET_CHOICE" "a new install starts with the waterfall look"
+assert_eq "glass" "$PRESET_CHOICE" "a new install starts with the glass look"
 
 # shellcheck disable=SC2001 # a regex, not a fixed string
 plain() { sed -e 's/\x1b\[[0-9;?]*[A-Za-z]/ /g' <<<"$TUI_BUF"; }

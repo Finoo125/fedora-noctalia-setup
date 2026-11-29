@@ -1,0 +1,103 @@
+# Preset "studio": quiet and minimal, close to macOS. Inter, a floating glass bar, a dock, nothing on the desktop.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-1qqwq3.jpg
+# source = https://w.wallhaven.cc/full/1q/wallhaven-1qqwq3.jpg
+# icons = Papirus-Dark
+# windows = corners=12 border=1 outer=0 gaps=12 shadow=on blur=on
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "Studio"
+terminal_colors = "palette"
+
+[shell]
+font_family         = "Inter"
+corner_radius_scale = 1.0
+card_borders        = false
+button_borders      = false
+popup_borders       = false
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.35
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = false
+launcher_placement = "floating"
+launcher_position  = "center"
+
+[shell.launcher]
+layout          = "simple"
+search_position = "top"
+
+[shell.window_switcher]
+style = "icons"
+
+# A thin bar floating 8 px from the edges, rounded on all sides, with the clock in the middle.
+[bar.default]
+position             = "top"
+thickness            = 34
+margin_edge          = 8
+margin_ends          = 8
+radius               = 12
+radius_top_left      = 12
+radius_top_right     = 12
+radius_bottom_left   = 12
+radius_bottom_right  = 12
+concave_edge_corners = false
+background_opacity   = 0.55
+compositor_blur      = true
+shadow               = true
+capsule              = false
+font_weight          = 500
+start  = ["launcher", "studio_title", "workspaces"]
+center = ["studio_clock"]
+end    = ["tray", "notifications", "bluetooth", "network", "volume", "battery", "control-center", "session"]
+
+[widget.studio_title]
+type       = "active_window"
+max_length = 260.0
+
+[widget.studio_clock]
+type   = "clock"
+format = "{:%a %d %b   %H:%M}"
+
+[widget.workspaces]
+style       = "focus_hint"
+show_labels = false
+show_icons  = false
+
+[dock]
+enabled            = true
+position           = "bottom"
+margin_edge        = 10
+icon_size          = 48
+magnification      = true
+magnification_scale = 1.45
+show_running       = true
+show_dots          = true
+launcher_position  = "start"
+background_opacity = 0.45
+compositor_blur    = true
+radius             = 22
+radius_top_left    = 22
+radius_top_right   = 22
+radius_bottom_left = 22
+radius_bottom_right = 22
+concave_edge_corners = false
+border             = "#FFFFFF17"
+border_width       = 1.0
+
+[notification]
+position = "top_right"
+
+[lockscreen]
+transition      = ["fade"]
+blurred_desktop = true
+
+[wallpaper]
+transition = ["fade"]
+
+[desktop_widgets]
+enabled = false

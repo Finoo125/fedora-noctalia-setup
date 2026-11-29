@@ -16,6 +16,10 @@ DNF_DESKTOP=(xdg-desktop-portal-gtk noctalia greetd noctalia-greeter
   gnome-keyring gnome-keyring-pam gcr dconf ddcutil bolt polkit qt6-qtwayland plasma-breeze-qt6 adw-gtk3-theme papirus-icon-theme
   google-noto-sans-fonts google-noto-color-emoji-fonts jetbrains-mono-fonts-all
   google-noto-sans-cjk-fonts liberation-fonts-all wl-clipboard grim slurp gpu-screen-recorder udiskie
+  # The fonts the looks use (config/noctalia/presets); Noto Sans CJK and JetBrains Mono are above.
+  rsms-inter-fonts ibm-plex-sans-fonts ibm-plex-mono-fonts adobe-source-serif-pro-fonts google-roboto-fonts
+  redhat-display-fonts redhat-text-fonts overpass-fonts overpass-mono-fonts fira-code-fonts aajohan-comfortaa-fonts
+  google-noto-serif-cjk-vf-fonts adwaita-sans-fonts
   xdg-user-dirs xdg-utils xdg-terminal-exec libnotify playerctl brightnessctl)
 # Apps every install gets; everything else is chosen in the menus (lib/catalog.sh). KDE apps read Noctalia's KDE
 # color scheme (kdeglobals), so they match the desktop in Umbriel and in Plasma.

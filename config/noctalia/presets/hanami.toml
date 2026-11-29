@@ -1,0 +1,144 @@
+# Preset "hanami": soft pastel anime under cherry blossoms, light. Comfortaa, a short pill bar, very round cards.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-9o6py8.png
+# source = https://w.wallhaven.cc/full/9o/wallhaven-9o6py8.png
+# icons = Papirus-Light
+# windows = corners=18 border=2 outer=0 gaps=16 shadow=on blur=on
+[theme]
+mode            = "light"
+source          = "custom"
+custom_palette  = "Hanami"
+terminal_colors = "palette"
+
+[shell]
+font_family         = "Comfortaa"
+corner_radius_scale = 1.75
+card_borders        = false
+button_borders      = false
+popup_borders       = true
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.35
+
+# A little slower and softer.
+[shell.animation]
+speed = 0.85
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = true
+border_color       = "#FFFFFFE6"
+launcher_placement = "floating"
+launcher_position  = "center"
+
+[shell.launcher]
+layout     = "full"
+categories = true
+
+[shell.window_switcher]
+style = "carousel"
+
+# A short pill in the middle of the top edge, not full width.
+[bar.default]
+position             = "top"
+thickness            = 44
+margin_edge          = 14
+margin_ends          = "29%"
+radius               = 22
+radius_top_left      = 22
+radius_top_right     = 22
+radius_bottom_left   = 22
+radius_bottom_right  = 22
+concave_edge_corners = false
+background_opacity   = 0.86
+compositor_blur      = true
+border               = "#FFFFFFE6"
+border_width         = 2.0
+shadow               = true
+capsule              = false
+font_weight          = 700
+start  = ["launcher", "workspaces"]
+center = ["hanami_clock"]
+end    = ["network", "volume", "battery"]
+
+[widget.launcher]
+color = "primary"
+
+[widget.hanami_clock]
+type   = "clock"
+format = "{:%a · %H:%M}"
+
+[widget.workspaces]
+style            = "regular"
+show_labels      = false
+active_pill_size = 2.6
+focused_color    = "primary"
+occupied_color   = "#F3C6D6"
+empty_color      = "#F8DEE8"
+
+[notification]
+position = "top_right"
+
+[lockscreen]
+transition = ["golden"]
+
+[wallpaper]
+transition = ["fade"]
+
+# A greeting over a clock card and the weather top left; the music card bottom right.
+[desktop_widgets]
+enabled      = true
+widget_order = ["hanami_hello", "hanami_time", "hanami_weather", "hanami_media"]
+
+[desktop_widgets.widget.hanami_hello]
+type       = "label"
+cx         = 300.0
+cy         = 132.0
+box_width  = 460.0
+box_height = 44.0
+[desktop_widgets.widget.hanami_hello.settings]
+title       = "こんにちは"
+font_family = "Noto Sans CJK JP"
+color       = "primary"
+background  = false
+shadow      = true
+
+[desktop_widgets.widget.hanami_time]
+type       = "clock"
+cx         = 300.0
+cy         = 250.0
+box_width  = 460.0
+box_height = 170.0
+[desktop_widgets.widget.hanami_time.settings]
+format             = "{:%H:%M}"
+center_text        = true
+font_family        = "Comfortaa"
+background_color   = "surface"
+background_opacity = 0.86
+background_radius  = 32.0
+shadow             = false
+
+[desktop_widgets.widget.hanami_weather]
+type       = "weather"
+cx         = 300.0
+cy         = 406.0
+box_width  = 460.0
+box_height = 120.0
+[desktop_widgets.widget.hanami_weather.settings]
+background_color   = "surface"
+background_opacity = 0.86
+background_radius  = 32.0
+shadow             = false
+
+[desktop_widgets.widget.hanami_media]
+type       = "media_player"
+cx         = 1615.0
+cy         = 935.0
+box_width  = 470.0
+box_height = 150.0
+[desktop_widgets.widget.hanami_media.settings]
+background_color   = "surface"
+background_opacity = 0.86
+background_radius  = 32.0
+shadow             = false

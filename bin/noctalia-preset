@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
-# Switches Noctalia looks: a preset is a Noctalia config file that names its wallpaper on a "# wallpaper = PATH" line.
-# Presets come from this repo (config/noctalia/presets) and from ~/.config/noctalia-presets, where yours win by name.
-#   noctalia-preset          list the presets (* = active)
-#   noctalia-preset NAME     use NAME: its config and its wallpaper
+# Switches looks. A look is a Noctalia preset (config/noctalia/presets/NAME.toml: palette, font, bar, panels, desktop
+# widgets, lock screen) plus the window style of your compositors and the icon theme, named on its header lines.
+# Presets come from this repo and from ~/.config/noctalia-presets, where yours win by name.
+#   noctalia-preset          list the looks (* = active)
+#   noctalia-preset NAME     use NAME: its config, palette, wallpaper, window style and icons
 #   noctalia-preset fetch NAME  only get NAME's wallpaper (the installer uses it before Noctalia runs)
-#   noctalia-preset off      back to the plain setup and the wallpaper from before the first preset
+#   noctalia-preset off      back to the plain setup and the wallpaper from before the first look
 # A preset's "# source = URL" line says where its wallpaper comes from; it is downloaded the first time the preset
 # is used. "# source = fedora-night" (or -day) makes it from Fedora's own wallpaper of the installed release.
 set -euo pipefail
-repo_dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-dirs=("$repo_dir/config/noctalia/presets" "${XDG_CONFIG_HOME:-$HOME/.config}/noctalia-presets")
-active="${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/30-preset.toml"
-previous="${XDG_STATE_HOME:-$HOME/.local/state}/fedora-noctalia-setup/preset-previous-wallpaper"
+# shellcheck source=lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+# shellcheck source=lib/looks.sh
+source "$REPO_DIR/lib/looks.sh"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+dirs=("$REPO_DIR/config/noctalia/presets" "$config_dir/noctalia-presets")
+active="$config_dir/noctalia/30-preset.toml"
+previous="$STATE_DIR/preset-previous-wallpaper"
+settings="${XDG_STATE_HOME:-$HOME/.local/state}/noctalia/settings.toml"
 
 # preset_file NAME -> the file for NAME, the user's own first.
 preset_file() {
@@ -25,9 +31,9 @@ preset_file() {
 # fetch_wallpaper FILE: gets a preset's wallpaper when it isn't there yet.
 fetch_wallpaper() {
   local wall src jxl
-  wall=$(sed -n 's/^# wallpaper = //p' "$1" | head -1)
+  wall=$(look_header "$1" wallpaper)
   wall=${wall/#\~/$HOME}
-  src=$(sed -n 's/^# source = //p' "$1" | head -1)
+  src=$(look_header "$1" source)
   if [[ -z "$wall" || -f "$wall" || -z "$src" ]]; then return 0; fi
   mkdir -p "$(dirname "$wall")"
   case "$src" in
@@ -62,13 +68,32 @@ list() {
   done
 }
 
+# style FILE|"": the parts of a look outside Noctalia: compositor window style and icons. Hyprland is told to reload;
+# Umbriel, niri and MangoWC reload on their own.
+style() {
+  write_look_files "$config_dir" "${1:-}"
+  apply_look_desktop "${1:-}" || echo "Could not set the icon theme (gsettings)." >&2
+  if pgrep -x Hyprland >/dev/null 2>&1; then hyprctl reload >/dev/null 2>&1 || true; fi
+}
+
+# warn_overrides FILE: Noctalia's Settings window saves its changes in settings.toml, which wins over every look.
+warn_overrides() {
+  local parts
+  parts=$(look_overrides "$1" "$settings" | paste -sd, - | sed 's/,/, /g')
+  [[ -z "$parts" ]] && return 0
+  echo "Noctalia's Settings window has its own values for: $parts." >&2
+  echo "They win over the look. To see the look as made, reset them in Settings or remove them from $settings." >&2
+}
+
 case "${1:-}" in
   "") list ;;
   fetch)
     f=$(preset_file "${2:-}") || { echo "No preset '${2:-}'." >&2; exit 1; }
     fetch_wallpaper "$f" ;;
   off)
+    forget_look_widgets "$settings" "${dirs[@]}" || true
     rm -f "$active"
+    style ""
     if [[ -f "$previous" ]]; then
       noctalia msg wallpaper-set "$(cat "$previous")" >/dev/null
       rm -f "$previous"
@@ -77,13 +102,19 @@ case "${1:-}" in
   *)
     f=$(preset_file "$1") || { echo "No preset '$1'. Presets:" >&2; list >&2; exit 1; }
     fetch_wallpaper "$f"
+    link_palettes "$config_dir"
     if [[ ! -L "$active" ]]; then
       mkdir -p "$(dirname "$previous")"
       noctalia msg wallpaper-get >"$previous"
     fi
+    if forget_look_widgets "$settings" "${dirs[@]}"; then
+      echo "Removed the desktop widgets Noctalia had saved from the last look, so this look's show." >&2
+    fi
     mkdir -p "$(dirname "$active")"
     ln -sfn "$f" "$active"
-    wallpaper=$(sed -n 's/^# wallpaper = //p' "$f" | head -1)
+    style "$f"
+    wallpaper=$(look_header "$f" wallpaper)
     [[ -n "$wallpaper" ]] && noctalia msg wallpaper-set "${wallpaper/#\~/$HOME}" >/dev/null
+    warn_overrides "$f"
     echo "preset $1 active" ;;
 esac

@@ -1,0 +1,110 @@
+# Preset "mocha": the r/unixporn classic in Catppuccin Mocha. Fira Code, a bar of floating islands, tiled terminals.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-je8p85.jpg
+# source = https://w.wallhaven.cc/full/je/wallhaven-je8p85.jpg
+# icons = Papirus-Dark
+# windows = corners=12 border=2 outer=0 gaps=12 shadow=off blur=on
+[theme]
+mode            = "dark"
+source          = "builtin"
+builtin         = "Catppuccin"
+terminal_colors = "palette"
+
+[shell]
+font_family         = "Fira Code"
+corner_radius_scale = 1.0
+card_borders        = true
+popup_shadows       = false
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = true
+shadow             = false
+launcher_placement = "floating"
+launcher_position  = "center"
+
+[shell.launcher]
+layout          = "simple"
+search_position = "top"
+
+[shell.window_switcher]
+style = "grid"
+
+# No bar background: every module is its own island, each in its own Catppuccin color.
+[bar.default]
+position             = "top"
+thickness            = 44
+margin_edge          = 10
+margin_ends          = 14
+radius               = 12
+radius_top_left      = 12
+radius_top_right     = 12
+radius_bottom_left   = 12
+radius_bottom_right  = 12
+concave_edge_corners = false
+background_opacity   = 0.0
+compositor_blur      = false
+shadow               = false
+capsule              = true
+capsule_fill         = "surface"
+capsule_opacity      = 0.92
+capsule_border       = "surface_container"
+capsule_border_width = 2.0
+capsule_radius       = 12.0
+capsule_thickness    = 0.92
+capsule_padding      = 12
+widget_spacing       = 8
+font_weight          = 500
+start  = ["launcher", "workspaces", "mocha_title"]
+center = ["mocha_clock"]
+end    = ["tray", "cpu", "ram", "volume", "network", "battery", "session"]
+
+[widget.launcher]
+icon_color = "#cba6f7"
+
+[widget.mocha_title]
+type       = "active_window"
+icon_color = "#b4befe"
+max_length = 220.0
+
+[widget.mocha_clock]
+type       = "clock"
+format     = "{:%a %d %b  %H:%M}"
+icon_color = "#89b4fa"
+
+[widget.cpu]
+icon_color = "#a6e3a1"
+
+[widget.ram]
+icon_color = "#fab387"
+
+[widget.volume]
+icon_color = "#89b4fa"
+
+[widget.network]
+icon_color = "#94e2d5"
+
+[widget.battery]
+icon_color = "#a6e3a1"
+
+[widget.session]
+icon_color = "#f38ba8"
+
+[widget.workspaces]
+style          = "regular"
+show_labels    = true
+focused_color  = "#cba6f7"
+occupied_color = "#45475a"
+empty_color    = "#313244"
+
+[notification]
+position = "top_right"
+
+[lockscreen]
+transition = ["honeycomb"]
+
+[wallpaper]
+transition = ["fade"]
+
+# The windows are the desktop.
+[desktop_widgets]
+enabled = false

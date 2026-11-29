@@ -1,42 +1,130 @@
-# Preset "neon": anime neon city at night with glowing sakura. vibrant palette, no bar background (floating capsules only), glass panels.
-# wallpaper = ~/Pictures/Wallpapers/wallhaven-9orjqw.jpg
-# source = https://w.wallhaven.cc/full/9o/wallhaven-9orjqw.jpg
+# Preset "neon": retro synthwave, loud on purpose. Overpass, a vertical bar of neon capsules, a pink glow.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-k82jl6.png
+# source = https://w.wallhaven.cc/full/k8/wallhaven-k82jl6.png
+# icons = Papirus-Dark
+# windows = corners=8 border=2 outer=0 gaps=14 shadow=on blur=on
 [theme]
-source           = "wallpaper"
-wallpaper_scheme = "vibrant"
-terminal_colors  = "standard"
+mode            = "dark"
+source          = "custom"
+custom_palette  = "Neon"
+terminal_colors = "palette"
 
-[bar.default]
-background_opacity   = 0.0      # no bar, only the capsules float over the sky
-compositor_blur      = false
-shadow               = false
-concave_edge_corners = false
-capsule              = true
-capsule_fill         = "surface_container"
-capsule_opacity      = 0.85
-capsule_border       = "outline_variant"
-capsule_border_width = 1.0
+[shell]
+font_family         = "Overpass"
+corner_radius_scale = 1.25
+popup_shadows       = true
+
+# The palette's shadow color is hot pink, so a centered shadow glows.
+[shell.shadow]
+direction = "center"
+alpha     = 0.6
 
 [shell.panel]
-transparency_mode = "glass"
+transparency_mode  = "glass"
+borders            = true
+border_color       = "primary"
+launcher_placement = "floating"
+launcher_position  = "center"
 
+[shell.launcher]
+layout = "full"
+
+[shell.window_switcher]
+style = "grid"
+
+# On the left, no background: only the capsules float, each with a pink edge.
+[bar.default]
+position             = "left"
+thickness            = 50
+margin_edge          = 12
+margin_ends          = 12
+radius               = 16
+radius_top_left      = 16
+radius_top_right     = 16
+radius_bottom_left   = 16
+radius_bottom_right  = 16
+concave_edge_corners = false
+background_opacity   = 0.0
+compositor_blur      = false
+shadow               = false
+capsule              = true
+capsule_fill         = "surface"
+capsule_opacity      = 0.8
+capsule_border       = "primary"
+capsule_border_width = 1.0
+capsule_thickness    = 0.9
+widget_spacing       = 10
+font_weight          = 800
+start  = ["launcher", "workspaces"]
+center = []
+end    = ["tray", "network", "bluetooth", "volume", "battery", "neon_clock", "session"]
+
+[widget.neon_clock]
+type            = "clock"
+format          = "{:%H:%M}"
+vertical_format = "{:%H\n%M}"
+color           = "primary"
+
+[widget.launcher]
+color = "primary"
+
+[widget.session]
+color = "primary"
+
+[widget.workspaces]
+style          = "regular"
+show_labels    = false
+focused_color  = "primary"
+occupied_color = "secondary"
+
+[notification]
+position = "bottom_right"
+
+[lockscreen]
+transition = ["stripes"]
+
+[wallpaper]
+transition = ["stripes"]
+
+# A big clock in the starry sky; music with a visualizer over the dark trees.
 [desktop_widgets]
-enabled = true
-widget_order = ["nt_clock", "nt_cal", "nt_sys"]
+enabled      = true
+widget_order = ["neon_time", "neon_date", "neon_media"]
 
-[desktop_widgets.widget.nt_clock]
-type = "clock"
-cx = 700.0
-cy = 230.0
-[desktop_widgets.widget.nt_clock.settings]
-format = "{:%H:%M}"
+[desktop_widgets.widget.neon_time]
+type       = "clock"
+cx         = 1544.0
+cy         = 154.0
+box_width  = 560.0
+box_height = 180.0
+[desktop_widgets.widget.neon_time.settings]
+format      = "{:%H:%M}"
+font_family = "Overpass"
+color       = "primary"
+background  = false
+shadow      = true
 
-[desktop_widgets.widget.nt_cal]
-type = "calendar"
-cx = 1500.0
-cy = 810.0
+[desktop_widgets.widget.neon_date]
+type       = "clock"
+cx         = 1544.0
+cy         = 272.0
+box_width  = 560.0
+box_height = 40.0
+[desktop_widgets.widget.neon_date.settings]
+format      = "{:%A · %d %b}"
+font_family = "Overpass Mono"
+color       = "secondary"
+background  = false
+shadow      = true
 
-[desktop_widgets.widget.nt_sys]
-type = "sysmon"
-cx = 380.0
-cy = 880.0
+[desktop_widgets.widget.neon_media]
+type       = "media_player"
+cx         = 370.0
+cy         = 940.0
+box_width  = 520.0
+box_height = 150.0
+[desktop_widgets.widget.neon_media.settings]
+audio_visualizer   = true
+background_color   = "surface"
+background_opacity = 0.8
+background_radius  = 20.0

@@ -345,7 +345,9 @@ tui_defaults() {
   [[ "$TUI_ROOT_FS" == btrfs ]] || TUI_OFF_WHY[grub-btrfs]="/ not on btrfs"
   [[ -f "$STATE_DIR/grub-btrfs-version" ]] && TUI_OFF_WHY[grub-btrfs]="already on"
   for key in "${!TUI_OFF_WHY[@]}"; do TUI_ON[$key]=""; done
-  PRESET_CHOICE=$(basename "$(readlink "$HOME/.config/noctalia/30-preset.toml" 2>/dev/null || echo waterfall.toml)" .toml)
+  PRESET_CHOICE=$(basename "$(readlink "$HOME/.config/noctalia/30-preset.toml" 2>/dev/null || echo glass.toml)" .toml)
+  # A look renamed in an update shows as its successor.
+  PRESET_CHOICE=$(look_renamed "$PRESET_CHOICE" || echo "$PRESET_CHOICE")
 }
 
 # tui_sync: SOFTWARE_ITEMS and DEFAULT_<ROLE> from the ticks. A default that was unticked moves to the first
@@ -631,7 +633,7 @@ tui_screen_look() {
   tui_text "bright,,b" "$name"
   tui_text fg "${TUI_PRESET_DESC[$name]}"
   tui_gap
-  tui_text muted "The colors come from the wallpaper, so Ghostty, kitty, GTK, KDE, Luciole and Firefox follow it."
+  tui_text muted "Its colors reach Ghostty, kitty, GTK, KDE, Luciole and Firefox; its window style your compositor."
   TUI_COL="" TUI_TW=""
   tui_footer "" "$G_UP$G_DOWN|move" "Space|choose" "Enter|continue" "Backspace|back" "Esc|quit"
 }

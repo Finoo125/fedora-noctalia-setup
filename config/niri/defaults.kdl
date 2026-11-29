@@ -63,6 +63,9 @@ window-rule {
     clip-to-geometry true
 }
 
+// The look's gaps, focus ring, shadow and corners (written by noctalia-preset) override the ones above.
+include optional=true "~/.config/niri/look.kdl"
+
 window-rule {
     match app-id="dev.noctalia.Noctalia"
     open-floating true

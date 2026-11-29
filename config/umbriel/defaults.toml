@@ -5,11 +5,13 @@
 # Next to your config.toml:
 #   monitors.toml    your monitor layout, written by `monitors` (Umbriel matches monitors by make+model+serial)
 #   noctalia.toml    border and overview colors from Noctalia's umbriel template
+#   look.toml        window corners, borders, gaps, shadow and blur of the active look (noctalia-preset)
 #   scripts/         a link to this repo's desks (five linked desks)
 
 # The standard keybindings (written from config/keybinds.tsv and your changes; see `keybinds`).
+# The window style of the look (written by noctalia-preset); this file sets none of it, so the look's applies.
 [include.optional]
-files = ["~/.config/umbriel/keybinds.toml"]
+files = ["~/.config/umbriel/keybinds.toml", "~/.config/umbriel/look.toml"]
 
 # ==============================================================================
 # Session
@@ -46,21 +48,12 @@ workspace_axis = "horizontal"   # three-finger swipe left/right changes desk, li
 # ==============================================================================
 # Look
 
+# Corners, borders, shadow and blur come from the look (look.toml).
 [appearance]
 prefer_no_csd = true
-border_width = 2
-corner_radius = 14
-
-[appearance.shadow]
-enabled = true
-
-[appearance.blur]
-enabled = true
-radius = 3
 
 [layout]
-mode = "master"
-gap = 10                 # gaps_in 5 + gaps_in 5 between windows, gaps_out 10 at the edges
+mode = "master"           # the gap between windows and at the edges comes from the look (look.toml)
 
 # One window left, the rest stacked on the right; new windows join the stack at the bottom.
 [layout.master]

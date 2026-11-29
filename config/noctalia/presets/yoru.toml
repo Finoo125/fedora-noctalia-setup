@@ -1,0 +1,124 @@
+# Preset "yoru": a quiet anime night over Tokyo. Noto Serif CJK JP clock, a see-through bottom bar, lantern colors.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-wy6vqx.jpg
+# source = https://w.wallhaven.cc/full/wy/wallhaven-wy6vqx.jpg
+# icons = Papirus-Dark
+# windows = corners=14 border=1 outer=0 gaps=14 shadow=on blur=on
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "Yoru"
+terminal_colors = "palette"
+
+[shell]
+font_family         = "Noto Sans CJK JP"
+corner_radius_scale = 1.25
+card_borders        = true
+popup_borders       = true
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.5
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = true
+border_color       = "#7CC7FF38"
+launcher_placement = "floating"
+launcher_position  = "center"
+
+[shell.launcher]
+layout = "full"
+
+[shell.window_switcher]
+style = "carousel"
+
+# Thin and almost see-through, the music in the middle.
+[bar.default]
+position             = "bottom"
+thickness            = 34
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 0.5
+compositor_blur      = true
+shadow               = false
+capsule              = false
+font_weight          = 400
+start  = ["workspaces"]
+center = ["media"]
+end    = ["tray", "nightlight", "network", "volume", "battery", "yoru_clock"]
+
+[widget.yoru_clock]
+type   = "clock"
+format = "{:%H:%M}"
+
+[widget.workspaces]
+style          = "minimal"
+show_labels    = true
+focused_color  = "primary"
+occupied_color = "on_surface"
+empty_color    = "on_surface_variant"
+
+# Warmer screen at night.
+[nightlight]
+enabled           = true
+temperature_night = 4000
+
+[notification]
+position = "top_right"
+
+[lockscreen]
+transition = ["fade"]
+
+[wallpaper]
+transition = ["fade"]
+
+# A light serif clock and the date in Japanese in the night sky; the music bottom right.
+[desktop_widgets]
+enabled      = true
+widget_order = ["yoru_time", "yoru_date", "yoru_media"]
+
+[desktop_widgets.widget.yoru_time]
+type       = "clock"
+cx         = 410.0
+cy         = 213.0
+box_width  = 600.0
+box_height = 190.0
+[desktop_widgets.widget.yoru_time.settings]
+format      = "{:%H:%M}"
+font_family = "Noto Serif CJK JP"
+color       = "on_surface"
+background  = false
+shadow      = true
+
+[desktop_widgets.widget.yoru_date]
+type       = "clock"
+cx         = 410.0
+cy         = 340.0
+box_width  = 600.0
+box_height = 44.0
+[desktop_widgets.widget.yoru_date.settings]
+format      = "{:%-m月%-d日}"
+font_family = "Noto Serif CJK JP"
+color       = "primary"
+background  = false
+shadow      = true
+
+[desktop_widgets.widget.yoru_media]
+type       = "media_player"
+cx         = 1625.0
+cy         = 925.0
+box_width  = 470.0
+box_height = 170.0
+[desktop_widgets.widget.yoru_media.settings]
+audio_visualizer   = true
+background_color   = "surface"
+background_opacity = 0.72
+background_radius  = 18.0
+shadow             = false

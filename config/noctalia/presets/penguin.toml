@@ -1,0 +1,87 @@
+# Preset "penguin": Linux the GNOME way. Adwaita Sans, a dark top bar with workspace pills, GNOME's own wallpaper.
+# wallpaper = ~/Pictures/Wallpapers/gnome-adwaita-d.jxl
+# source = https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/raw/76ad782dd3afd1e16b14022872a3aa9561577355/backgrounds/adwaita-d.jxl
+# icons = Adwaita
+# windows = corners=12 border=0 outer=0 gaps=10 shadow=on blur=off
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "Penguin"
+terminal_colors = "palette"
+
+[shell]
+font_family         = "Adwaita Sans"
+corner_radius_scale = 1.0
+card_borders        = false
+button_borders      = false
+popup_borders       = false
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.5
+
+# Quick settings drop out of the bar, the launcher fills the screen like GNOME's app grid.
+[shell.panel]
+transparency_mode        = "solid"
+borders                  = false
+control_center_placement = "attached"
+launcher_placement       = "floating"
+launcher_position        = "center"
+
+[shell.launcher]
+layout   = "full"
+app_grid = true
+
+[shell.window_switcher]
+style = "icons"
+
+[bar.default]
+position             = "top"
+thickness            = 34
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 1.0
+compositor_blur      = false
+shadow               = false
+capsule              = false
+font_weight          = 700
+start  = ["workspaces"]
+center = ["penguin_clock"]
+end    = ["tray", "group:penguin_status"]
+
+[[bar.default.capsule_group]]
+id      = "penguin_status"
+members = ["network", "volume", "battery"]
+fill    = "surface_container"
+padding = 12.0
+
+[widget.penguin_clock]
+type   = "clock"
+format = "{:%a %d %b   %H:%M}"
+
+[widget.workspaces]
+style            = "regular"
+show_labels      = false
+active_pill_size = 4.0
+focused_color    = "on_surface"
+occupied_color   = "on_surface_variant"
+empty_color      = "on_surface_variant"
+
+[notification]
+position = "top_center"
+
+[lockscreen]
+transition = ["fade"]
+
+[wallpaper]
+transition = ["fade"]
+
+[desktop_widgets]
+enabled = false

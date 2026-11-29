@@ -6,6 +6,7 @@ source lib/common.sh
 source lib/catalog.sh
 source lib/locale.sh
 source lib/user.sh
+source lib/looks.sh
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
@@ -126,13 +127,24 @@ assert_eq "# my own config" "$(cat "$old/umbriel/config.toml")" "a config you wr
 
 # Looks: the preset names its wallpaper; without a running Noctalia only the link is set.
 HOME="$tmp/home"; REPO_DIR="$PWD"; mkdir -p "$HOME"
-assert_eq "$HOME/Pictures/Wallpapers/wallhaven-rq6j57.png" "$(preset_wallpaper config/noctalia/presets/waterfall.toml)" "a preset's wallpaper, ~ expanded"
+assert_eq "$HOME/Pictures/Wallpapers/wallhaven-rq6j57.png" "$(preset_wallpaper config/noctalia/presets/glass.toml)" "a preset's wallpaper, ~ expanded"
 assert_eq "" "$(preset_wallpaper "$tmp/missing.toml")" "no wallpaper for a missing preset"
-mkdir -p "$HOME/Pictures/Wallpapers"; : >"$HOME/Pictures/Wallpapers/wallhaven-e83ve8.jpg"
-( pgrep() { return 1; }; apply_preset aurora )
-assert_eq "$PWD/config/noctalia/presets/aurora.toml" "$(readlink "$HOME/.config/noctalia/30-preset.toml")" "the chosen look is linked"
-( pgrep() { return 1; }; apply_preset off )
+mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.config/umbriel"; : >"$HOME/Pictures/Wallpapers/wallhaven-1qqwq3.jpg"
+( pgrep() { return 1; }; apply_look_desktop() { echo "${1:-plain}" >"$tmp/desktop"; }; apply_preset studio )
+assert_eq "$PWD/config/noctalia/presets/studio.toml" "$(readlink "$HOME/.config/noctalia/30-preset.toml")" "the chosen look is linked"
+assert_true "its window style is written" grep -qx 'corner_radius = 12' "$HOME/.config/umbriel/look.toml"
+assert_eq "$PWD/config/noctalia/presets/studio.toml" "$(cat "$tmp/desktop")" "and its icons set"
+( pgrep() { return 1; }; apply_look_desktop() { echo "${1:-plain}" >"$tmp/desktop"; }; apply_preset off )
 assert_false "off removes the look" test -e "$HOME/.config/noctalia/30-preset.toml"
+assert_true "off writes the plain window style" grep -qx 'corner_radius = 14' "$HOME/.config/umbriel/look.toml"
+assert_eq "plain" "$(cat "$tmp/desktop")" "and the plain icons"
+ln -sfn "$PWD/config/noctalia/presets/waterfall.toml" "$HOME/.config/noctalia/30-preset.toml"
+move_renamed_look "$HOME/.config/noctalia/30-preset.toml" 2>/dev/null
+assert_eq "$PWD/config/noctalia/presets/glass.toml" "$(readlink "$HOME/.config/noctalia/30-preset.toml")" "an active look that was replaced moves to its successor"
+ln -sfn "$PWD/config/noctalia/presets/gone.toml" "$HOME/.config/noctalia/30-preset.toml"
+move_renamed_look "$HOME/.config/noctalia/30-preset.toml"
+assert_eq "$PWD/config/noctalia/presets/gone.toml" "$(readlink "$HOME/.config/noctalia/30-preset.toml")" "an unknown removed look is left for the broken-link check"
+rm -f "$HOME/.config/noctalia/30-preset.toml"
 
 # Compositor configs: written once, for the chosen compositors only; fedora-hyprland's Hyprland stub is replaced.
 comp="$tmp/comp"; mkdir -p "$comp/hypr"; XKB_CONF="$tmp/kb.conf"
