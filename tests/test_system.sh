@@ -51,6 +51,7 @@ assert_false "AMD CPU skips thermald"  cpu_is_intel "$tmp/amd"
 # Ghostty's user service starts as a plain notify service (ghostty-org/ghostty#14398).
 dropin=$(ghostty_service_dropin)
 assert_true "Ghostty's service becomes Type=notify"     grep -qx 'Type=notify' <<<"$dropin"
+# shellcheck disable=SC2016 # $MAINPID is systemd's, not the shell's
 assert_true "a reload still sends SIGUSR2"              grep -qxF 'ExecReload=/bin/kill -USR2 $MAINPID' <<<"$dropin"
 assert_true "the drop-in sits next to the user unit"    grep -q '^/etc/systemd/user/app-com.mitchellh.ghostty.service.d/.*\.conf$' <<<"$GHOSTTY_DROPIN"
 finish
