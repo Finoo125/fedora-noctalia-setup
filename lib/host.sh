@@ -72,7 +72,7 @@ default_changed() { ! alongside || [[ " ${DEFAULTS_CHANGED:-} " == *" $1 "* ]]; 
 host_session_hint() {
   case "${HOST_DESKTOP:-}" in
     gnome) echo "On GDM's login screen, pick your name, then the gear button: Umbriel." ;;
-    plasma) echo "On the login screen, pick Umbriel in the session menu (bottom left)." ;;
+    plasma) echo "On the login screen, pick Umbriel in the session menu (under the password field; bottom left on SDDM)." ;;
     *) echo "On the login screen, pick Umbriel in the session menu." ;;
   esac
 }

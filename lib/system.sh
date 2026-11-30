@@ -206,6 +206,16 @@ cpu_is_intel() { grep -q '^vendor_id[[:space:]]*:[[:space:]]*GenuineIntel' "$1";
 
 # enabled_units PATTERN -> enabled unit files matching PATTERN, one per line. systemctl exits 1 when none match,
 # which is not an error (and would fire install.sh's ERR trap from inside a process substitution).
+# ghostty_service_dropin -> a drop-in for Ghostty's user service. Ghostty 1.3 tells systemd it is ready before it
+# handles SIGUSR2, and systemd 258+ then refuses to start a notify-reload service ("lacks handler for reload signal",
+# ghostty-org/ghostty#14398). As a plain notify service it starts; a reload still sends SIGUSR2.
+GHOSTTY_DROPIN=/etc/systemd/user/app-com.mitchellh.ghostty.service.d/10-fedora-noctalia-setup.conf
+ghostty_service_dropin() {
+  printf '%s\n' "# Written by fedora-noctalia-setup: Ghostty 1.3 says it is ready before it handles SIGUSR2, which" \
+    "# systemd 258+ refuses for Type=notify-reload (ghostty-org/ghostty#14398)." \
+    "[Service]" "Type=notify" 'ExecReload=/bin/kill -USR2 $MAINPID'
+}
+
 enabled_units() { systemctl list-unit-files --state=enabled --no-legend "$1" | awk '{print $1}' || true; }
 
 # fedora-hyprland's system files, renamed here; NVIDIA's are written again under the new names by setup_nvidia.
@@ -247,7 +257,10 @@ setup_system() {
     sudo usermod -aG docker "$USER"
   fi
   # Ghostty keeps one instance running per user, so Super+Return opens windows instantly.
-  if item_on ghostty; then sudo systemctl --global enable app-com.mitchellh.ghostty.service; fi
+  if item_on ghostty; then
+    write_root "$GHOSTTY_DROPIN" "$(ghostty_service_dropin)"
+    sudo systemctl --global enable app-com.mitchellh.ghostty.service
+  fi
   # The keyring's SSH agent: SSH keys are unlocked once at login instead of asking for the passphrase on every git push.
   # Its socket sets SSH_AUTH_SOCK for the session itself.
   if ! alongside; then sudo systemctl --global enable gcr-ssh-agent.socket; fi
