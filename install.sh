@@ -82,7 +82,7 @@ plain_install() {
     "${step#*|}"
   done
   if alongside && ! noctalia_greeter_wanted; then
-    log "Done. Log out; $(host_session_hint) $HOST_LABEL stays as it was."
+    log "Done. Log out. $(host_session_hint) $HOST_LABEL stays as it was."
   else
     log "Done. Reboot to start Umbriel (Plasma is on the login screen as a fallback): systemctl reboot"
   fi

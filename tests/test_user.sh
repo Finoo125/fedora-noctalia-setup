@@ -165,6 +165,44 @@ assert_true  "MangoWC sources the defaults"         grep -qx "source=$REPO_DIR/c
 assert_true  "with the system keyboard layout"      grep -qx 'xkb_rules_variant=nodeadkeys' "$comp/mango/config.conf"
 assert_false "no empty variant line, which MangoWC rejects" grep -qx 'xkb_rules_variant=' <<<"$(mango_stub /r /h us "")"
 
+# The config files setup_user copies: everything on a machine of its own; next to another desktop its GTK settings,
+# default apps and KDE portals stay its own.
+files=$(HOST_DESKTOP="" SOFTWARE_ITEMS="umbriel niri" user_config_files)
+assert_true  "own machine: mimeapps.list"            grep -qx 'mimeapps.list mimeapps.list' <<<"$files"
+assert_true  "own machine: GTK settings"             grep -qx 'gtk-3.0/settings.ini gtk-3.0/settings.ini' <<<"$files"
+assert_true  "own machine: Plasma fallback portals"  grep -qx 'xdg-desktop-portal/kde-portals.conf xdg-desktop-portal/kde-portals.conf' <<<"$files"
+files=$(HOST_DESKTOP=plasma SOFTWARE_ITEMS="umbriel niri" user_config_files)
+assert_true  "alongside: ghostty's config"           grep -qx 'ghostty/config ghostty/config' <<<"$files"
+assert_false "alongside: no mimeapps.list"           grep -q ' mimeapps.list$' <<<"$files"
+assert_eq    $'mimeapps.list umbriel-mimeapps.list\nmimeapps.list niri-mimeapps.list' "$(grep mimeapps <<<"$files")" \
+  "alongside: default apps per chosen compositor"
+assert_false "alongside: no GTK settings"            grep -q gtk- <<<"$files"
+assert_false "alongside: KWallet keeps the passwords" grep -q kde-portals <<<"$files"
+files=$(HOST_DESKTOP=gnome SHARE_LOOK=yes SOFTWARE_ITEMS="umbriel" user_config_files)
+assert_true  "shared look: GTK settings"             grep -qx 'gtk-4.0/settings.ini gtk-4.0/settings.ini' <<<"$files"
+assert_eq    "umbriel" "$(SOFTWARE_ITEMS="firefox umbriel" compositor_desktops)" "only chosen compositors"
+
+# A default picked with D next to another desktop also goes into the compositors' own lists.
+printf '[Added Associations]\ntext/plain=a.desktop;\n\n[Default Applications]\ntext/html=firefox.desktop\ntext/plain=kate.desktop\n' >"$tmp/m.list"
+set_mime_defaults "$tmp/m.list" brave.desktop text/html x-scheme-handler/http
+assert_true  "an existing default is replaced"       grep -qx 'text/html=brave.desktop' "$tmp/m.list"
+assert_true  "a missing one is added"                grep -qx 'x-scheme-handler/http=brave.desktop' "$tmp/m.list"
+assert_true  "other defaults stay"                   grep -qx 'text/plain=kate.desktop' "$tmp/m.list"
+assert_true  "other sections stay"                   grep -qx 'text/plain=a.desktop;' "$tmp/m.list"
+assert_eq    1 "$(grep -c '^text/html=' "$tmp/m.list")" "no duplicate line"
+printf '[Added Associations]\nimage/png=a.desktop;\n\n[Default Applications]\ntext/html=x.desktop\n\n[Removed Associations]\n' >"$tmp/m2.list"
+set_mime_defaults "$tmp/m2.list" dolphin.desktop inode/directory
+assert_eq    "inode/directory=dolphin.desktop" "$(sed -n '/^\[Default/,/^\[Removed/p' "$tmp/m2.list" | grep inode)" \
+  "added inside its section, not after the next one"
+set_mime_defaults "$tmp/new/m.list" kate.desktop text/plain
+assert_eq    $'[Default Applications]\ntext/plain=kate.desktop' "$(cat "$tmp/new/m.list")" "a new file gets the section"
+printf '[Added Associations]\nimage/png=a.desktop;\n' >"$tmp/m3.list"
+set_mime_defaults "$tmp/m3.list" kate.desktop text/plain
+assert_true  "a file without the section gets it"    grep -qx '\[Default Applications\]' "$tmp/m3.list"
+assert_eq    "text/plain=kate.desktop" "$(tail -1 "$tmp/m3.list")" "with the default in it"
+assert_eq    "text/html x-scheme-handler/http x-scheme-handler/https" "$(role_mime_types browser)" "the browser's types"
+assert_true  "they match config/mimeapps.list"       grep -qx 'x-scheme-handler/https=org.mozilla.firefox.desktop' config/mimeapps.list
+
 # State: answers and applied-once settings carry over from fedora-hyprland, once.
 OLD_STATE_DIR="$tmp/st-old"; STATE_DIR="$tmp/st-new"; mkdir -p "$OLD_STATE_DIR"; : >"$OLD_STATE_DIR/declined-artcraft"
 migrate_state

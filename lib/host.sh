@@ -4,7 +4,8 @@
 #   - its login screen (GDM, SDDM, ...) stays and lists Umbriel; the Noctalia greeter only if you choose it
 #   - its look stays: no gsettings or kdeglobals changes, and Noctalia's GTK and KDE color templates stay off
 #     (they would recolor those apps in the other desktop too), unless you choose to share the look
-#   - no app is removed, the default apps change only where you pick a new one, KWallet and crash reports stay
+#   - no app is removed, the default apps change only where you pick a new one (our compositors get theirs in
+#     ~/.config/NAME-mimeapps.list), KWallet and crash reports stay
 # The first run decides and remembers it in HOST_FILE, so the Plasma or GNOME this installer adds as a fallback later
 # never counts as "the desktop it already had".
 

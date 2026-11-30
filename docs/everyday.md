@@ -40,7 +40,7 @@ the dock first). See [Monitors](monitors.md).
 |---|---|
 | Your compositor config (`~/.config/umbriel/config.toml`, `hypr/hyprland.lua`, `niri/config.kdl`, `mango/config.conf`): put overrides at the bottom | The generated keybindings (`~/.config/*/keybinds.*`): change keys with `keybinds` instead |
 | `~/.config/ghostty/config`, `kitty/kitty.conf`, `btop/btop.conf`, `gtk-3.0`/`gtk-4.0` settings, `uwsm/env` | `~/.config/noctalia/10-fedora-noctalia-local.toml` (wallpaper folder and default) |
-| `~/.config/mimeapps.list`, `~/.config/xdg-desktop-portal/*-portals.conf` | `~/.config/environment.d/60-fedora-noctalia-setup-gpu.conf` (NVIDIA only) |
+| `~/.config/mimeapps.list` (next to another desktop `~/.config/umbriel-mimeapps.list` and the like), `~/.config/xdg-desktop-portal/*-portals.conf` | `~/.config/environment.d/60-fedora-noctalia-setup-gpu.conf` (NVIDIA only) |
 | The KDE look (`kdeglobals`, `kcminputrc`, `kwalletrc`), set once | `/etc/greetd/config.toml`, `/var/lib/noctalia-greeter/greeter.toml` |
 | `~/.config/fedora-noctalia-setup/monitors.conf` (your monitor layout) | The generated monitor files (`~/.config/*/monitors.*`): change them with `monitors` |
 | `~/.config/fedora-noctalia-setup/keybinds.conf`, any other `~/.config/noctalia/*.toml`, `~/.config/noctalia-presets`, everything you change in Noctalia's Settings | `/usr/local/bin/open-default`, `/usr/local/bin/dock-watch` |

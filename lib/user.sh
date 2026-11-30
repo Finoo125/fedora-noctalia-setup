@@ -79,6 +79,14 @@ EOF
   printf '\n# Your own changes go below this line.\n'
 }
 
+# compositor_desktops -> the chosen compositors' desktop names in lower case, as their sessions set
+# XDG_CURRENT_DESKTOP (Umbriel, Hyprland, niri, mango) and as their portal and mimeapps files are named.
+compositor_desktops() {
+  local id
+  for id in umbriel hyprland niri mango; do if item_on "$id"; then echo "$id"; fi; done
+  return 0
+}
+
 # setup_compositors CONFIG_DIR: the configs of the chosen compositors, each written once.
 setup_compositors() {
   local layout variant hypr="$1/hypr/hyprland.lua"
@@ -239,7 +247,7 @@ app_desktop() {
 # apply_default_apps: the defaults chosen in the TUI become the system's: the terminal for xdg-terminal-exec
 # (Super+Return), the browser, the file manager for folders and the editor for text files (Super+W, E, T).
 apply_default_apps() {
-  local role id desktop
+  local role id desktop name
   for role in terminal browser files editor; do
     id=$(default_for "$role")
     [[ -n "$id" ]] || continue
@@ -253,7 +261,54 @@ apply_default_apps() {
       files) xdg-mime default "$desktop" inode/directory ;;
       editor) xdg-mime default "$desktop" text/plain ;;
     esac
+    # Next to another desktop our compositors read their own list first (user_config_files); the pick goes there too.
+    if alongside && [[ "$role" != terminal ]]; then
+      for name in $(compositor_desktops); do
+        # shellcheck disable=SC2046 # a list of types
+        set_mime_defaults "$HOME/.config/$name-mimeapps.list" "$desktop" $(role_mime_types "$role")
+      done
+    fi
   done
+}
+
+# role_mime_types ROLE -> the file types a default app stands for (the browser's as in config/mimeapps.list).
+role_mime_types() {
+  case "$1" in
+    browser) echo text/html x-scheme-handler/http x-scheme-handler/https ;;
+    files) echo inode/directory ;;
+    editor) echo text/plain ;;
+  esac
+}
+
+# set_mime_defaults FILE DESKTOP MIME...: MIME=DESKTOP in FILE's [Default Applications]; the other lines stay.
+set_mime_defaults() {
+  local file=$1 desktop=$2 mime
+  shift 2
+  mkdir -p "$(dirname "$file")"
+  [[ -f "$file" ]] || printf '[Default Applications]\n' >"$file"
+  for mime in "$@"; do
+    awk -v m="$mime" -v d="$desktop" '
+      /^\[/ { if (sec && !done) { print m "=" d; done = 1 } sec = ($0 == "[Default Applications]") }
+      sec && index($0, m "=") == 1 { if (!done) print m "=" d; done = 1; next }
+      { print }
+      END { if (!done) { if (!sec) print "[Default Applications]"; print m "=" d } }' "$file" >"$file.new"
+    mv "$file.new" "$file"
+  done
+}
+
+# user_config_files -> "SOURCE DEST" lines (in config/ and ~/.config) that setup_user copies once. Next to another
+# desktop: GTK's settings.ini only when the look is shared (that desktop's GTK apps read it too), the default apps only
+# for our compositors' sessions (there NAME-mimeapps.list comes before mimeapps.list), and no kde-portals.conf (it
+# moves Plasma's passwords from KWallet to gnome-keyring; it is meant for the Plasma fallback).
+user_config_files() {
+  local name
+  printf '%s %s\n' ghostty/config ghostty/config kitty/kitty.conf kitty/kitty.conf
+  if look_shared; then printf '%s %s\n' gtk-3.0/settings.ini gtk-3.0/settings.ini gtk-4.0/settings.ini gtk-4.0/settings.ini; fi
+  if alongside; then
+    for name in $(compositor_desktops); do echo "mimeapps.list $name-mimeapps.list"; done
+  else
+    printf '%s %s\n' mimeapps.list mimeapps.list xdg-desktop-portal/kde-portals.conf xdg-desktop-portal/kde-portals.conf
+  fi
 }
 
 wallpaper_urls() { grep -vE '^[[:space:]]*(#|$)' "$1"; }
@@ -299,15 +354,12 @@ set_desktop_settings() {
 }
 
 setup_user() {
-  local item wall list="$REPO_DIR/config/wallpapers.txt"
+  local src dest wall list="$REPO_DIR/config/wallpapers.txt"
   xdg-user-dirs-update
   mkdir -p "$HOME/.config/noctalia"
   ln -sfn "$REPO_DIR/config/noctalia/00-fedora-noctalia.toml" "$HOME/.config/noctalia/00-fedora-noctalia.toml"
   migrate_from_fedora_hyprland "$HOME/.config"
-  for item in ghostty/config kitty/kitty.conf gtk-3.0/settings.ini gtk-4.0/settings.ini mimeapps.list \
-    xdg-desktop-portal/kde-portals.conf; do
-    copy_once "$REPO_DIR/config/$item" "$HOME/.config/$item"
-  done
+  while read -r src dest; do copy_once "$REPO_DIR/config/$src" "$HOME/.config/$dest"; done < <(user_config_files)
   setup_compositors "$HOME/.config"
   write_keybinds "$HOME/.config"
   # The layout chosen on the installer's Monitors page; then each compositor's monitor file.

@@ -63,8 +63,9 @@ Noctalia next to it. That desktop stays as it was:
   off, since they would recolor those apps in the other desktop too. Tick **The look in GNOME too** (or KDE, ...) to
   share it: Noctalia's colors, icons and fonts then reach every session.
 - **Its apps** stay: nothing is removed, and the default browser, file manager, terminal and editor change only where
-  you press **D** on a menu.
-- KWallet stays on, crash reporting stays as it was, and no second fallback desktop is ticked: that desktop is the
+  you press **D** on a menu. Umbriel and the other compositors get this setup's default apps in their own file
+  (`~/.config/umbriel-mimeapps.list`, ...), which only their sessions read.
+- KWallet stays on (and keeps Plasma's passwords), crash reporting stays as it was, and no second fallback desktop is ticked: that desktop is the
   fallback.
 
 The answer is remembered in `~/.local/state/fedora-noctalia-setup/host-desktop`, so a later run (or `update`) treats
