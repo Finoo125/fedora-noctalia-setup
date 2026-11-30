@@ -146,9 +146,10 @@ path = "$1"
 EOF
 }
 
-# kde_settings CURSOR SIZE -> tab-separated "FILE GROUP KEY VALUE" lines for kwriteconfig6: the same look in KDE apps
-# and in the Plasma fallback. ColorScheme is "noctalia" in lower case, the name Noctalia's template writes; a differently
-# spelled copy would stop following theme changes.
+# kde_settings CURSOR SIZE [HOST] -> tab-separated "FILE GROUP KEY VALUE" lines for kwriteconfig6: the same look in KDE
+# apps and in the Plasma fallback. ColorScheme is "noctalia" in lower case, the name Noctalia's template writes; a
+# differently spelled copy would stop following theme changes. KWallet stays on when Plasma was the machine's own
+# desktop (HOST=plasma): its passwords live there.
 kde_settings() {
   printf '%s\t%s\t%s\t%s\n' \
     kdeglobals General ColorScheme noctalia \
@@ -158,9 +159,10 @@ kde_settings() {
     kdeglobals KDE widgetStyle Breeze \
     kdeglobals KDE SingleClick false \
     kcminputrc Mouse cursorTheme "$1" \
-    kcminputrc Mouse cursorSize "$2" \
-    kwalletrc Wallet Enabled false \
-    kwalletrc Wallet "First Use" false
+    kcminputrc Mouse cursorSize "$2"
+  if [[ "${3:-}" != plasma ]]; then
+    printf '%s\t%s\t%s\t%s\n' kwalletrc Wallet Enabled false kwalletrc Wallet "First Use" false
+  fi
 }
 
 # Applied once, like set_desktop_settings: later changes in Plasma's System Settings stay. KWallet stays off, so
@@ -168,11 +170,13 @@ kde_settings() {
 set_kde_settings() {
   local marker="$STATE_DIR/kde-settings-applied" conf="$HOME/.config/umbriel/config.toml" file group key value cursor
   [[ -f "$marker" ]] && return 0
+  # Next to another desktop its KDE settings stay, unless the look is shared.
+  look_shared || return 0
   have kwriteconfig6 || { warn "kwriteconfig6 is missing, so KDE apps keep their default look."; return 0; }
   cursor=$(toml_value "$conf" input.cursor theme)
   while IFS=$'\t' read -r file group key value; do
     kwriteconfig6 --file "$file" --group "$group" --key "$key" "$value"
-  done < <(kde_settings "${cursor:-Classic-pointer}" 32)
+  done < <(kde_settings "${cursor:-Classic-pointer}" 32 "${HOST_DESKTOP:-}")
   mkdir -p "$STATE_DIR"
   : >"$marker"
 }
@@ -198,7 +202,7 @@ apply_preset() {
   if [[ "$1" == off ]]; then
     rm -f "$active"
     write_look_files "$HOME/.config"
-    apply_look_desktop "" || warn "Could not set the icon theme."
+    if look_shared; then apply_look_desktop "" || warn "Could not set the icon theme."; fi
     return 0
   fi
   [[ -f "$file" ]] || { warn "There is no look named $1."; return 0; }
@@ -206,7 +210,7 @@ apply_preset() {
   mkdir -p "$(dirname "$active")"
   ln -sfn "$file" "$active"
   write_look_files "$HOME/.config" "$file"
-  apply_look_desktop "$file" || warn "Could not set the icon theme of $1."
+  if look_shared; then apply_look_desktop "$file" || warn "Could not set the icon theme of $1."; fi
 }
 
 # move_renamed_look LINK: a look that was renamed or replaced in an update moves to its successor (LOOK_RENAMED).
@@ -239,6 +243,8 @@ apply_default_apps() {
   for role in terminal browser files editor; do
     id=$(default_for "$role")
     [[ -n "$id" ]] || continue
+    # Next to another desktop only the defaults you picked change; its own stay.
+    default_changed "$role" || continue
     desktop=$(app_desktop "$id")
     if [[ -z "$desktop" ]]; then warn "No app entry found for ${CAT_LABEL[$id]}, so it isn't the default $role."; continue; fi
     case "$role" in
@@ -281,6 +287,8 @@ set_desktop_settings() {
     gsettings set org.gnome.desktop.interface cursor-theme Classic-pointer
     gsettings set org.gnome.desktop.interface cursor-size 32'
   [[ -f "$marker" ]] && return 0
+  # Next to another desktop (GNOME reads the same settings) they stay, unless the look is shared.
+  look_shared || return 0
   if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
     sh -c "$settings"
   else
@@ -312,7 +320,10 @@ setup_user() {
   if [[ -n "${PRESET_CHOICE:-}" && "$PRESET_CHOICE" != off ]]; then
     wall=$(preset_wallpaper "$REPO_DIR/config/noctalia/presets/$PRESET_CHOICE.toml" || echo "$wall")
   fi
-  noctalia_local_toml "$wall" "$WALL_DIR" >"$HOME/.config/noctalia/10-fedora-noctalia-local.toml"
+  {
+    noctalia_local_toml "$wall" "$WALL_DIR"
+    noctalia_templates_toml "$REPO_DIR/config/noctalia/00-fedora-noctalia.toml"
+  } >"$HOME/.config/noctalia/10-fedora-noctalia-local.toml"
   set_desktop_settings
   set_kde_settings
   # Dolphin's "Open with" list and the KDE apps' file associations come from this cache.

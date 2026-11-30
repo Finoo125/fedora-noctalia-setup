@@ -16,6 +16,8 @@ load_choices() {
     case "$key" in
       items) [[ -n "${SOFTWARE_ITEMS+set}" ]] || SOFTWARE_ITEMS="$value" ;;
       drivers) [[ -n "${DRIVER_ITEMS+set}" ]] || DRIVER_ITEMS="$value" ;;
+      login) [[ -n "${LOGIN_SCREEN:-}" ]] || LOGIN_SCREEN="$value" ;;
+      share-look) [[ -n "${SHARE_LOOK:-}" ]] || SHARE_LOOK="$value" ;;
       default-terminal | default-browser | default-files | default-editor | default-session)
         key="DEFAULT_${key#default-}"
         key=${key^^}
@@ -36,6 +38,9 @@ save_choices() {
       var="DEFAULT_${role^^}"
       if [[ -n "${!var:-}" ]]; then printf 'default-%s=%s\n' "$role" "${!var}"; fi
     done
+    # Next to another desktop: its login screen or Noctalia's, and whether the look reaches its apps too.
+    if [[ -n "${LOGIN_SCREEN:-}" ]]; then printf 'login=%s\n' "$LOGIN_SCREEN"; fi
+    if [[ -n "${SHARE_LOOK:-}" ]]; then printf 'share-look=%s\n' "$SHARE_LOOK"; fi
   } >"$CHOICES_FILE"
 }
 

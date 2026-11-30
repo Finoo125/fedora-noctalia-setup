@@ -235,12 +235,21 @@ catalog_ids() {
 # default_items -> the ids ticked on a new install.
 default_items() {
   local id
-  for id in "${CAT_IDS[@]}"; do if [[ "${CAT_DEFAULT[$id]}" == 1 ]]; then echo "$id"; fi; done
+  for id in "${CAT_IDS[@]}"; do
+    # Next to another desktop that one is the fallback; no second one by default.
+    if [[ -n "${HOST_DESKTOP:-}" && "${CAT_MENU[$id]}" == fallback ]]; then continue; fi
+    if [[ "${CAT_DEFAULT[$id]}" == 1 ]]; then echo "$id"; fi
+  done
 }
 
 # item_on ID -> 0 when app ID is chosen (SOFTWARE_ITEMS, else the defaults).
 item_on() {
-  if [[ -n "${SOFTWARE_ITEMS+set}" ]]; then [[ " $SOFTWARE_ITEMS " == *" $1 "* ]]; else [[ "${CAT_DEFAULT[$1]:-}" == 1 ]]; fi
+  if [[ -n "${SOFTWARE_ITEMS+set}" ]]; then
+    [[ " $SOFTWARE_ITEMS " == *" $1 "* ]]
+  else
+    # Next to another desktop that one is the fallback (see default_items).
+    [[ "${CAT_DEFAULT[$1]:-}" == 1 && ! ( -n "${HOST_DESKTOP:-}" && "${CAT_MENU[$1]:-}" == fallback ) ]]
+  fi
 }
 
 # chosen_items -> the chosen app ids, one per line, in catalog order.

@@ -3,6 +3,7 @@
 # source = https://w.wallhaven.cc/full/qr/wallhaven-qrpygl.jpg
 # icons = Papirus-Light
 # windows = corners=14 border=0 outer=0 gaps=12 shadow=on blur=on
+# colors = #f5f5f7 #e9e9ed #1d1d1f #2f7d76 #c8661f #8a6a3e #e9d6b8 #2a5fa8
 # The accent is the teal wave of the wallpaper, not Apple's blue.
 [theme]
 mode            = "light"

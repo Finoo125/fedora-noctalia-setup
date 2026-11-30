@@ -3,6 +3,7 @@
 # source = https://gitlab.gnome.org/GNOME/gnome-backgrounds/-/raw/76ad782dd3afd1e16b14022872a3aa9561577355/backgrounds/adwaita-d.jxl
 # icons = Adwaita
 # windows = corners=12 border=0 outer=0 gaps=10 shadow=on blur=off
+# colors = #1d1d20 #2e2e32 #ffffff #3584e4 #78aeed #8ff0a4 #f5c211 #e01b24
 [theme]
 mode            = "dark"
 source          = "custom"

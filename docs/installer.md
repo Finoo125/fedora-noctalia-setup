@@ -1,7 +1,8 @@
 # The installer
 
-`install.sh` turns a fresh minimal Fedora install into the desktop, and running it again is how changes and updates
-are applied (`update` does that for you). Every step is safe to run twice: finished work is skipped.
+`install.sh` turns a fresh minimal Fedora install into the desktop, or adds Noctalia next to the desktop a Fedora
+already has (GNOME, KDE Plasma, Xfce, ...). Running it again is how you add apps later and how changes and updates are
+applied (`update` does that for you). Every step is safe to run twice: finished work is skipped.
 
 ## Before you start
 
@@ -24,26 +25,57 @@ Run it as your normal user, not with sudo. It asks for your password once, right
 
 ## The pages
 
-In a terminal the installer is a full-screen program: the steps on the left, the current one on the right, the keys at
-the bottom. Nothing changes on your system before you press **Install now** on the review page.
+In a terminal the installer is a full-screen program: the steps on the left in five groups (the current group open,
+with how many apps you ticked in each menu), the current page on the right, the keys at the bottom. Nothing changes on
+your system before you press **Install now** on the review page.
+
+On the welcome screen, **Choose everything** walks through every page; **Quick install** goes straight to the review
+with the recommended apps and the glass look (on a second run it is **Review my choices**, with last time's).
 
 | Page | What you decide |
 |---|---|
-| Welcome | Shows what it found: Fedora version, btrfs, language, keyboard and timezone, drivers to set up, the login screen, an older fedora-hyprland install. |
+| Welcome | How it works, what it found (Fedora version, btrfs, language, keyboard and timezone, drivers to set up, the login screen, another desktop or an older fedora-hyprland install) and, in a color terminal, a preview of your look. |
 | Compositors | Umbriel, Hyprland, niri, MangoWC: tick one or more; **D** picks the one the login screen starts. See [Compositors](compositors.md). |
 | Fallback desktop | KDE Plasma and/or GNOME as a minimal backup session, or none. |
-| Terminal ... Utilities | Twelve software menus with the popular apps for each job. **D** marks the default terminal, browser, file manager and editor. See [Software](software.md). |
+| Terminal ... Utilities | Twelve software menus with the popular apps for each job. Each source has its color (Fedora, RPM Fusion, Terra, Flathub), ✓ marks what is installed already, and the card on the right says where an app comes from. **D** marks the default terminal, browser, file manager and editor. See [Software](software.md). |
 | Drivers | What the hardware scan found and recommends. See [Drivers](drivers.md). |
-| Extras | Fingerprint login (when a reader was found), hourly snapshots of `/home`, snapshots in the boot menu. |
+| Extras | Fingerprint login (when a reader was found), hourly snapshots of `/home`, snapshots in the boot menu; next to another desktop also its login screen and look (see below). |
 | Monitors | Position, rotation, scale and on/off of each connected monitor, and the laptop screen while docked. See [Monitors](monitors.md). |
-| Look | One of the 12 looks. See [Looks](looks.md). |
+| Look | One of the 12 looks, with a preview of each in a color terminal. See [Looks](looks.md). |
 | Keybindings | Every keybinding; change any of them. See [Keybindings](keybindings.md). |
 | Review | What will be added, set up and removed. **Show every package** lists them all. |
-| Install | Each step with dnf's progress and the latest lines of the log. |
+| Install | Each step with its progress, the time left, tips about the new desktop and the latest lines of the log (**L** shows the whole log). |
 | Done | Enrolls your fingerprint if you ticked it, then reboots if you want. |
 
 Keys: arrows (or j/k) move, **Space** ticks, **D** sets a default, **Enter** continues, **Backspace** goes back,
-**Esc** quits. The window needs at least 80x24; on the Linux console the installer uses 16 colors and plain ASCII.
+**?** shows the keys and explains the words, **Esc** asks before quitting. The mouse works too: click a row to tick it,
+a button to press it, a step in the sidebar to open it, a key in the footer to use it; the wheel scrolls. The window
+needs at least 80x24; on the Linux console the installer uses 16 colors and plain ASCII and leaves out the previews.
+
+## Next to GNOME, KDE or another desktop
+
+On Fedora Workstation, the KDE edition or a spin, the installer finds the desktop that is already there and adds
+Noctalia next to it. That desktop stays as it was:
+
+- **Its login screen** (GDM, SDDM, ...) stays and lists Umbriel as a session: log out, pick Umbriel there. Tick
+  **Noctalia login screen** on the Extras page to replace it with Noctalia's.
+- **Its look** stays: the installer changes no GNOME or KDE setting, and Noctalia's GTK and KDE color templates stay
+  off, since they would recolor those apps in the other desktop too. Tick **The look in GNOME too** (or KDE, ...) to
+  share it: Noctalia's colors, icons and fonts then reach every session.
+- **Its apps** stay: nothing is removed, and the default browser, file manager, terminal and editor change only where
+  you press **D** on a menu.
+- KWallet stays on, crash reporting stays as it was, and no second fallback desktop is ticked: that desktop is the
+  fallback.
+
+The answer is remembered in `~/.local/state/fedora-noctalia-setup/host-desktop`, so a later run (or `update`) treats
+the machine the same way. The Fedora Atomic editions (Silverblue, Kinoite, ...) are not supported: they install
+packages as layers, not with dnf.
+
+## Adding apps later
+
+Run `install.sh` again: your choices from last time are ticked and ✓ marks what is installed. Tick more apps (or press
+**Review my choices** to keep them as they are) and install; finished steps go by quickly. Unticking an app doesn't
+remove it.
 
 ## Your choices
 

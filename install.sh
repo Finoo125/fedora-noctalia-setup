@@ -24,6 +24,8 @@ STEPS=("Language, keyboard|setup_locale" "Repositories|setup_repos" "Packages|in
 preflight_checks() {
   [[ $EUID -ne 0 ]] || die "Run this as your normal user, not with sudo. It asks for your password when it needs it."
   fedora_version_ok /etc/os-release || die "This installer needs Fedora 44 or newer."
+  # Atomic editions (Silverblue, Kinoite, ...) install packages as layers; this installer works with dnf.
+  [[ ! -e /run/ostree-booted ]] || die "This is a Fedora Atomic edition (Silverblue, Kinoite, ...). The installer needs a regular Fedora with dnf: Workstation, a spin or the Minimal Install."
   curl -fsI --max-time 15 https://fedoraproject.org >/dev/null || die "No internet connection. Connect with nmtui, then run it again."
 }
 
@@ -74,11 +76,16 @@ plain_install() {
   trap 'warn "Stopped at line $LINENO. Full log: $LOG_FILE. Fix the problem and run ./install.sh again; finished steps are skipped."' ERR
   preflight_checks
   sudo_session
+  host_remember
   for step in "${STEPS[@]}"; do
     log "${step%%|*}"
     "${step#*|}"
   done
-  log "Done. Reboot to start Umbriel (Plasma is on the login screen as a fallback): systemctl reboot"
+  if alongside && ! noctalia_greeter_wanted; then
+    log "Done. Log out; $(host_session_hint) $HOST_LABEL stays as it was."
+  else
+    log "Done. Reboot to start Umbriel (Plasma is on the login screen as a fallback): systemctl reboot"
+  fi
 }
 
 dry_run() {
@@ -97,6 +104,9 @@ dry_run() {
   echo "Vendor repos: $(chosen_by_source repo | tr '\n' ' ')"
   echo "Drivers: $(for id in $(found_drivers); do driver_on "$id" && printf '%s, ' "${DRV_LABEL[$id]}"; done | sed 's/, $//')"
   echo
+  if alongside; then
+    echo "Next to $HOST_LABEL: its login screen ($(noctalia_greeter_wanted && echo "replaced by Noctalia's" || echo kept)), its look ($(look_shared && echo shared || echo kept)); nothing removed."
+  fi
   echo "Steps: $(printf '%s, ' "${STEPS[@]%%|*}" | sed 's/, $//')"
   echo "Nothing was changed."
 }
@@ -107,6 +117,8 @@ main() {
   # A dry run changes nothing, not even the state folder.
   case "${1:-}" in --dry-run | --scan | -h | --help) ;; *) migrate_state ;; esac
   load_choices
+  # Another desktop on this machine (GNOME, Plasma, ...): Noctalia comes next to it and leaves it as it is.
+  host_detect
   case "${1:-}" in
     --plain) plain_install ;;
     --dry-run) dry_run ;;

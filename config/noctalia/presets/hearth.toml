@@ -3,6 +3,7 @@
 # source = https://raw.githubusercontent.com/AngelJumbo/gruvbox-wallpapers/293774acaa531ce106332f790c80301998066b25/wallpapers/pixelart/brown_city_planet_w.jpg
 # icons = Papirus-Dark
 # windows = corners=4 border=2 outer=0 gaps=8 shadow=off blur=off
+# colors = #282828 #3c3836 #ebdbb2 #fabd2f #fe8019 #8ec07c #83a598 #d3869b
 # The pixel-art city comes from the same Gruvbox collection as the installer's other wallpapers.
 [theme]
 mode            = "dark"

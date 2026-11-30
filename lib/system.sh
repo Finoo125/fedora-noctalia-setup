@@ -59,6 +59,11 @@ EOF
 
 setup_greeter() {
   local wall="" src cmd
+  # Next to another desktop its login screen stays (it lists Umbriel), unless the Noctalia one was chosen.
+  if ! noctalia_greeter_wanted; then
+    sudo systemctl set-default graphical.target
+    return 0
+  fi
   cmd=$(greeter_cmd) || die "noctalia-greeter-session not found, so the login screen would not start. Is Terra's noctalia-greeter installed?"
   write_root /etc/greetd/config.toml "$(greetd_config "$cmd")"
   # The greeter package's tmpfiles entry assumes a "greeter" user; Fedora's greetd user is "greetd".
@@ -245,10 +250,13 @@ setup_system() {
   if item_on ghostty; then sudo systemctl --global enable app-com.mitchellh.ghostty.service; fi
   # The keyring's SSH agent: SSH keys are unlocked once at login instead of asking for the passphrase on every git push.
   # Its socket sets SSH_AUTH_SOCK for the session itself.
-  sudo systemctl --global enable gcr-ssh-agent.socket
+  if ! alongside; then sudo systemctl --global enable gcr-ssh-agent.socket; fi
   # The Minimal Install brings abrt (crash reporting to Fedora); its daemons only cost time at boot and login.
-  mapfile -t abrt < <(enabled_units 'abrt*')
-  if ((${#abrt[@]})); then sudo systemctl disable --now "${abrt[@]}"; fi
+  # Next to another desktop (Workstation) crash reporting stays as it was.
+  if ! alongside; then
+    mapfile -t abrt < <(enabled_units 'abrt*')
+    if ((${#abrt[@]})); then sudo systemctl disable --now "${abrt[@]}"; fi
+  fi
   if systemctl is-active -q firewalld && ! sudo firewall-cmd --permanent --query-service=kdeconnect >/dev/null 2>&1; then
     sudo firewall-cmd --permanent --add-service=kdeconnect
     sudo firewall-cmd --reload

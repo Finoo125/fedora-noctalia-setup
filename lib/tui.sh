@@ -5,15 +5,16 @@
 # Screens draw into TUI_BUF and tui_flush prints it in one go, so tests can render a screen at a fixed size.
 
 E=$'\e'
-TUI_SB=26 # sidebar width, its border included
+TUI_SB=28 # sidebar width, its border included
 
 # The desktop's Ayu colors; the 16-color codes are for the Linux console and terminals without 256 colors.
 declare -gA TUI_HEX=([page]=0B0E14 [surface]=11151C [line]=273747 [fg]=BFBDB6 [bright]=E6E1CF [muted]=8A9199
-  [accent]=E6B450 [green]=AAD94C [cyan]=39BAE6 [red]=F07178 [log]=070A0F)
+  [accent]=E6B450 [green]=AAD94C [cyan]=39BAE6 [red]=F07178 [log]=070A0F [hl]=1A2130 [blue]=59C2FF [purple]=D2A6FF
+  [orange]=FF8F40 [dim]=3A4150 [dimbg]=080A0F)
 declare -gA TUI_16FG=([page]=30 [surface]=30 [line]=90 [fg]=37 [bright]=97 [muted]=90 [accent]=93 [green]=92
-  [cyan]=96 [red]=91 [log]=30)
+  [cyan]=96 [red]=91 [log]=30 [hl]=97 [blue]=94 [purple]=95 [orange]=33 [dim]=90 [dimbg]=30)
 declare -gA TUI_16BG=([page]=49 [surface]=49 [line]=100 [fg]=47 [bright]=107 [muted]=100 [accent]=43 [green]=42
-  [cyan]=46 [red]=41 [log]=49)
+  [cyan]=46 [red]=41 [log]=49 [hl]=44 [blue]=44 [purple]=45 [orange]=43 [dim]=100 [dimbg]=40)
 declare -gA TF TB
 
 # tui_color_mode TERM COLORTERM -> truecolor | 256 | 16
@@ -39,6 +40,7 @@ tui_hex256() {
 # tui_colors MODE: fills TF/TB (foreground/background escape per color name).
 tui_colors() {
   local name hex r g b
+  TUI_MODE=$1
   for name in "${!TUI_HEX[@]}"; do
     hex=${TUI_HEX[$name]}
     case "$1" in
@@ -57,9 +59,11 @@ tui_glyphs() {
   if [[ "$1" == linux ]]; then
     G_DONE='+' G_CUR='>' G_TODO='-' G_RUN='*' G_FAIL='x' G_SKIP='-' G_LOCK='#' G_V='|' G_H='-' G_TL='+' G_TR='+'
     G_BL='+' G_BR='+' G_FULL='#' G_EMPTY='.' G_DOT='-' G_PTR='>' G_UP='^' G_DOWN='v' G_STAR='*'
+    G_ON='[x]' G_OFF='[ ]' G_RON='(*)' G_ROFF='( )' G_LINE='=' G_MOON='' G_SUN='' G_MARK='|' G_SWATCH='#' G_INST='i'
   else
-    G_DONE='✓' G_CUR='●' G_TODO='○' G_RUN='◐' G_FAIL='✗' G_SKIP='–' G_LOCK='■' G_V='│' G_H='─' G_TL='┌' G_TR='┐'
-    G_BL='└' G_BR='┘' G_FULL='█' G_EMPTY='░' G_DOT='·' G_PTR='▸' G_UP='↑' G_DOWN='↓' G_STAR='★'
+    G_DONE='✓' G_CUR='●' G_TODO='○' G_RUN='◐' G_FAIL='✗' G_SKIP='–' G_LOCK='■' G_V='│' G_H='─' G_TL='╭' G_TR='╮'
+    G_BL='╰' G_BR='╯' G_FULL='█' G_EMPTY='░' G_DOT='·' G_PTR='▸' G_UP='↑' G_DOWN='↓' G_STAR='★'
+    G_ON='■' G_OFF='□' G_RON='◉' G_ROFF='○' G_LINE='━' G_MOON='☾ ' G_SUN='☀' G_MARK='▌' G_SWATCH='■' G_INST='✓'
   fi
 }
 
@@ -86,6 +90,7 @@ tui_wrap() {
 tui_style() {
   local fg bg bold
   IFS=, read -r fg bg bold <<<"$1"
+  if [[ -n "${TUI_DIM:-}" ]]; then fg=dim bg=dimbg bold=""; fi
   TUI_S="${E}[0m${TF[${fg:-fg}]}${TB[${bg:-page}]}"
   if [[ -n "$bold" ]]; then TUI_S+="${E}[1m"; fi
 }
@@ -98,7 +103,11 @@ tui_put() {
 }
 
 # tui_fill ROW BG: paints the whole row.
-tui_fill() { TUI_BUF+="${E}[$1;1H${E}[0m${TB[$2]}${E}[K"; }
+tui_fill() {
+  local bg=$2
+  [[ -n "${TUI_DIM:-}" ]] && bg=dimbg
+  TUI_BUF+="${E}[$1;1H${E}[0m${TB[$bg]}${E}[K"
+}
 
 tui_size() {
   local size
@@ -109,70 +118,122 @@ tui_size() {
 
 tui_frame_begin() {
   local r
-  TUI_BUF="${E}[0m"
+  TUI_BUF="${E}[0m" TUI_HITS=()
   for ((r = 1; r <= TUI_H; r++)); do tui_fill "$r" page; done
 }
 
 tui_flush() { printf '%s' "$TUI_BUF${E}[0m"; }
 
-# tui_topbar RIGHT: the name, the system and RIGHT (step counter, clock).
+# tui_topbar RIGHT: the name, the system and RIGHT (step, clock); under it a thin line that fills as the steps go
+# by (TUI_PROGRESS = "done total").
 tui_topbar() {
+  local name="${G_MOON}fedora-noctalia-setup" ndone total filled
   tui_fill 1 surface
-  tui_put 1 2 21 "accent,surface,b" "fedora-noctalia-setup"
-  tui_put 1 23 $((TUI_W - 26 - ${#1})) "muted,surface" " $G_DOT ${TUI_SYSTEM:-Fedora} $G_DOT Umbriel + Noctalia"
-  tui_put 1 $((TUI_W - ${#1})) "${#1}" "muted,surface" "$1"
+  tui_put 1 2 ${#name} "accent,surface,b" "$name"
+  tui_put 1 $((3 + ${#name})) $((TUI_W - 6 - ${#name} - ${#1})) "muted,surface" "$G_DOT ${TUI_SYSTEM:-Fedora} $G_DOT Umbriel + Noctalia"
+  tui_put 1 $((TUI_W - ${#1})) "${#1}" "fg,surface" "$1"
+  read -r ndone total <<<"${TUI_PROGRESS:-0 1}"
+  filled=$((TUI_W * ndone / (total > 0 ? total : 1)))
+  tui_put 2 1 "$filled" accent "$(tui_repeat "$G_LINE" "$filled")"
+  tui_put 2 $((filled + 1)) $((TUI_W - filled)) line "$(tui_repeat "$G_LINE" $((TUI_W - filled)))"
 }
 
-# tui_sidebar LINES...: each "style|text", from row 3; plus the border.
+# tui_sidebar LINES...: each "style|text|right|action", from row 3; plus the border. A style ending in ",sel" is the
+# current step: a mark on the left and a lighter row.
 tui_sidebar() {
-  local r=$TUI_R0 entry
-  for ((r = 2; r < TUI_H; r++)); do tui_put "$r" "$TUI_SB" 1 line "$G_V"; done
+  local r entry style text right act bg
+  for ((r = 3; r < TUI_H; r++)); do tui_put "$r" "$TUI_SB" 1 line "$G_V"; done
   r=$TUI_R0
   for entry in "$@"; do
-    tui_put "$r" 3 $((TUI_SB - 4)) "${entry%%|*}" "${entry#*|}"
+    IFS='|' read -r style text right act <<<"$entry"
+    bg=page
+    if [[ "$style" == *,sel ]]; then
+      style=${style%,sel}
+      if [[ "$TUI_MODE" == 16 ]]; then style="page,accent,b" bg=accent; else style="${style%%,*},hl,b" bg=hl; fi
+      tui_put "$r" 1 $((TUI_SB - 2)) "fg,$bg" "$(printf '%*s' $((TUI_SB - 2)) '')"
+      tui_put "$r" 1 1 "accent,$bg" "$G_MARK"
+    fi
+    tui_put "$r" 3 $((TUI_SB - 5 - ${#right})) "$style" "$text"
+    if [[ -n "$right" ]]; then tui_put "$r" $((TUI_SB - 1 - ${#right})) "${#right}" "muted,$bg" "$right"; fi
+    if [[ -n "$act" ]]; then tui_hit "$r" 1 $((TUI_SB - 2)) "$act"; fi
     r=$((r + 1))
   done
 }
 
-# tui_wizard_sidebar CURRENT: the six wizard steps, CURRENT (0-5) highlighted.
+# tui_wizard_sidebar CURRENT: the steps, grouped; CURRENT's group open. Steps before the review can be clicked.
 tui_wizard_sidebar() {
-  local i first=0 last avail=$((TUI_R1 - TUI_R0 + 1)) n=${#TUI_WIZARD[@]}
+  local g label first last i style mark act avail=$((TUI_R1 - TUI_R0 + 1)) ndone
+  local review=$((${#TUI_PAGES[@]} - 1))
   local -a lines=()
-  # More steps than rows (a small window): a slice around the current step, with markers for the rest.
-  last=$((n - 1))
-  if ((n > avail)); then
-    first=$(($1 - (avail - 2) / 2))
-    ((first < 0)) && first=0
-    ((first > n - (avail - 2))) && first=$((n - (avail - 2)))
-    last=$((first + avail - 3))
-    if ((first > 0)); then lines+=("muted|$G_UP $first more"); else lines+=("muted|"); fi
-  fi
-  for ((i = first; i <= last; i++)); do
-    if ((i < $1)); then
-      lines+=("green|$G_DONE ${TUI_WIZARD[i]}")
-    elif ((i == $1)); then
-      lines+=("accent,,b|$G_CUR ${TUI_WIZARD[i]}")
+  for g in "${TUI_GROUPS[@]}"; do
+    IFS='|' read -r label first last <<<"$g"
+    if ((${#lines[@]})); then lines+=("muted|||"); fi
+    if [[ -z "$label" ]] || ((first == last)) || (($1 >= first && $1 <= last)); then
+      if [[ -n "$label" && $first != "$last" ]]; then
+        ndone=0
+        for ((i = first; i <= last; i++)); do ((i < $1)) && ndone=$((ndone + 1)); done
+        lines+=("muted,,b|${label^^}|$ndone of $((last - first + 1))|")
+      fi
+      for ((i = first; i <= last; i++)); do
+        act=""
+        ((i <= review)) && act="goto $i"
+        if ((i < $1)); then
+          style=green mark=$G_DONE
+        elif ((i == $1)); then
+          style="accent,,b,sel" mark=$G_CUR
+        else
+          style=fg mark=$G_TODO
+        fi
+        lines+=("$style|$mark ${TUI_WIZARD[i]}|$(tui_step_count "$i")|$act")
+      done
     else
-      lines+=("muted|$G_TODO ${TUI_WIZARD[i]}")
+      if (($1 > last)); then style=green mark=$G_DONE; else style=muted mark=$G_TODO; fi
+      act=""
+      ((first <= review)) && act="goto $first"
+      # The last group (review, install, done) needs no count.
+      if ((last == ${#TUI_WIZARD[@]} - 1)); then lines+=("$style|$mark $label||$act"); else
+        lines+=("$style|$mark $label|$((last - first + 1)) steps|$act"); fi
     fi
   done
-  if ((n > avail && last < n - 1)); then lines+=("muted|$G_DOWN $((n - 1 - last)) more"); fi
+  # A small window: the blank lines go first, then a slice around the current step.
+  if ((${#lines[@]} > avail)); then
+    local -a packed=()
+    for g in "${lines[@]}"; do [[ "$g" == "muted|||" ]] || packed+=("$g"); done
+    lines=("${packed[@]}")
+  fi
+  if ((${#lines[@]} > avail)); then
+    local cur=0 start
+    for i in "${!lines[@]}"; do [[ "${lines[i]}" == *,sel\|* ]] && cur=$i; done
+    start=$((cur - avail / 2))
+    ((start < 0)) && start=0
+    ((start > ${#lines[@]} - avail)) && start=$((${#lines[@]} - avail))
+    lines=("${lines[@]:start:avail}")
+  fi
   tui_sidebar "${lines[@]}"
 }
 
-# tui_footer RIGHT PAIRS...: "key|what it does" pairs on the left, RIGHT on the right.
+# tui_footer RIGHT PAIRS...: keys as key caps with what they do (clickable), RIGHT on the right; on the wizard's pages
+# (TUI_FOOT_HELP set) the help key comes last.
 tui_footer() {
-  local col=2 pair key what right=$1
+  local col=2 pair key what right=$1 act end=$TUI_W
   shift
   tui_fill "$TUI_H" surface
+  if [[ -n "${TUI_FOOT_HELP:-}" ]]; then
+    end=$((TUI_W - 9))
+    tui_put "$TUI_H" "$end" 3 "bright,line,b" " ? "
+    tui_put "$TUI_H" $((end + 4)) 4 "muted,surface" "help"
+    tui_hit "$TUI_H" "$end" 8 "char ?"
+  fi
   for pair in "$@"; do
     key=${pair%%|*} what=${pair#*|}
-    tui_put "$TUI_H" "$col" 20 "fg,surface,b" "$key"
-    col=$((col + ${#key} + 1))
-    tui_put "$TUI_H" "$col" 30 "muted,surface" "$what"
-    col=$((col + ${#what} + 3))
+    ((col + ${#key} + ${#what} + 4 < end)) || break
+    tui_put "$TUI_H" "$col" $((${#key} + 2)) "bright,line,b" " $key "
+    tui_put "$TUI_H" $((col + ${#key} + 3)) "${#what}" "muted,surface" "$what"
+    act=$(tui_key_action "$key")
+    if [[ -n "$act" ]]; then tui_hit "$TUI_H" "$col" $((${#key} + 3 + ${#what})) "$act"; fi
+    col=$((col + ${#key} + ${#what} + 6))
   done
-  if ((${#right} < TUI_W - col - 2)); then tui_put "$TUI_H" $((TUI_W - ${#right})) "${#right}" "muted,surface" "$right"; fi
+  if ((${#right} < end - col - 2)); then tui_put "$TUI_H" $((end - 2 - ${#right})) "${#right}" "muted,surface" "$right"; fi
 }
 
 # Content area: tui_text STYLE TEXT writes wrapped text at TUI_ROW and moves it down; tui_gap adds a blank line.
@@ -192,7 +253,7 @@ tui_mark() {
   tui_put "$1" $(($2 + 2)) $((TUI_CW - ($2 - TUI_C0) - 2)) fg "$5"
 }
 
-# tui_buttons ROW SELECTED LABELS...: the selected one in the accent color.
+# tui_buttons ROW SELECTED LABELS...: the selected one in the accent color; each can be clicked.
 tui_buttons() {
   local row=$1 sel=$2 col=$TUI_C0 i=0 label
   shift 2
@@ -202,7 +263,8 @@ tui_buttons() {
     else
       tui_put "$row" "$col" $((${#label} + 4)) "fg" "[ $label ]"
     fi
-    col=$((col + ${#label} + 6))
+    tui_hit "$row" "$col" $((${#label} + 4)) "btn $i"
+    col=$((col + ${#label} + 5))
     i=$((i + 1))
   done
 }
@@ -235,9 +297,10 @@ tui_bar() {
   tui_put "$1" $(($2 + full)) $(($3 - full)) line "$(tui_repeat "$G_EMPTY" $(($3 - full)))"
 }
 
-# tui_read_key [TIMEOUT]: KEY = up down left right home end pgup pgdn enter space tab back esc q other, or "" on timeout.
+# tui_read_key [TIMEOUT]: KEY = up down left right home end pgup pgdn enter space tab back esc q other, click (MOUSE_X,
+# MOUSE_Y), or "" on timeout. The mouse wheel is up and down.
 tui_read_key() {
-  local k="" rest=""
+  local k="" rest="" seq="" b x y
   KEY="" KEY_CHAR=""
   if ! IFS= read -rsn1 -t "${1:-3600}" k; then return 0; fi
   case "$k" in
@@ -248,6 +311,19 @@ tui_read_key() {
         '[5' | '[6')
           IFS= read -rsn1 -t 0.05 k || true
           if [[ "$rest" == '[5' ]]; then KEY=pgup; else KEY=pgdn; fi
+          ;;
+        '[<')
+          # SGR mouse: ESC [ < button ; column ; row M (press) or m (release).
+          while IFS= read -rsn1 -t 0.05 k; do
+            seq+=$k
+            [[ "$k" == [Mm] || ${#seq} -gt 16 ]] && break
+          done
+          IFS=';' read -r b x y <<<"${seq%[Mm]}"
+          KEY=other
+          if [[ "$seq" == *M && "$b" =~ ^[0-9]+$ ]]; then
+            MOUSE_X=$x MOUSE_Y=$y
+            case "$b" in 0) KEY=click ;; 64) KEY=up ;; 65) KEY=down ;; esac
+          fi
           ;;
         '') KEY=esc ;;
         *) KEY=other ;;
@@ -270,12 +346,13 @@ tui_read_key() {
 tui_start() {
   TUI_STTY=$(stty -g 2>/dev/null || true)
   stty -echo -icanon 2>/dev/null || true
-  printf '%s' "${E}[?1049h${E}[?25l"
+  # The alternate screen, no cursor, and mouse clicks and the wheel as SGR sequences (ignored on the console).
+  printf '%s' "${E}[?1049h${E}[?25l${E}[?1000h${E}[?1006h"
   trap 'tui_stop; exit 130' INT TERM
 }
 
 tui_stop() {
-  printf '%s' "${E}[0m${E}[?25h${E}[?1049l"
+  printf '%s' "${E}[?1000l${E}[?1006l${E}[0m${E}[?25h${E}[?1049l"
   if [[ -n "${TUI_STTY:-}" ]]; then stty "$TUI_STTY" 2>/dev/null || true; fi
   trap - INT TERM
 }
@@ -294,6 +371,7 @@ tui_detect() {
   TUI_HOME_FS=$(findmnt -no FSTYPE /home 2>/dev/null || echo unknown)
   if compgen -G '/sys/class/power_supply/BAT*' >/dev/null; then TUI_LAPTOP=1; else TUI_LAPTOP=""; fi
   hw_scan
+  TUI_DRIVER_IDS=$(found_drivers | tr '\n' ' ')
   TUI_GPU=none
   if [[ -n "${HW_FOUND[nvidia-legacy]:-}" ]]; then TUI_GPU=legacy; fi
   if [[ -n "${HW_FOUND[nvidia]:-}" ]]; then TUI_GPU=modern; fi
@@ -301,32 +379,49 @@ tui_detect() {
   for dm in greetd gdm sddm plasmalogin lightdm; do
     if systemctl is-enabled -q "$dm" 2>/dev/null; then TUI_DM=$dm; break; fi
   done
+  case "$TUI_DM" in gdm) TUI_DM=GDM ;; sddm) TUI_DM=SDDM ;; plasmalogin) TUI_DM="Plasma Login" ;; lightdm) TUI_DM=LightDM ;; esac
   TUI_MIGRATE=""
   if [[ ! -f "$STATE_DIR/fedora-hyprland-migrated" ]] &&
     [[ -d "$OLD_STATE_DIR" || -d "$HOME/.local/share/fedora-hyprland" ]]; then TUI_MIGRATE=1; fi
+  # A second run: the choices of the first are ticked; another desktop: Noctalia comes next to it.
+  TUI_RETURNING=""
+  [[ -f "$CHOICES_FILE" ]] && TUI_RETURNING=1
+  host_detect
+  if alongside; then tui_extras_alongside; fi
+  local entry
+  TUI_EXTRA_IDS=""
+  for entry in "${TUI_EXTRAS[@]}"; do TUI_EXTRA_IDS+="${entry%%|*} "; done
 }
 
 # The wizard's pages: welcome, one per software menu, extras, look, review; the sidebar adds Install and Done.
 tui_pages() {
-  local menu
+  local menu id
   TUI_PAGES=(welcome) TUI_WIZARD=(Welcome)
+  declare -gA TUI_MENU_IDS=()
   for menu in "${CATEGORIES[@]}"; do
     TUI_PAGES+=("menu:${menu%%|*}")
     TUI_WIZARD+=("${menu#*|}")
+    TUI_MENU_IDS[${menu%%|*}]=$(catalog_ids "${menu%%|*}" | tr '\n' ' ')
   done
   TUI_PAGES+=(drivers extras monitors look keybinds review)
   TUI_WIZARD+=(Drivers Extras Monitors Look Keybindings Review Install Done)
+  TUI_DRIVER_IDS=$(found_drivers 2>/dev/null | tr '\n' ' ')
+  tui_groups
 }
 
 # tui_step INDEX -> "step N of M" for the top bar.
 tui_step() { echo "step $(($1 + 1)) of ${#TUI_WIZARD[@]}"; }
 
-# The extras: "id|label|what it does". They are questions, not apps.
+# The extras: "id|label|what it does". They are questions, not apps. Next to another desktop two more: its login
+# screen or Noctalia's, and whether the look reaches its apps.
 TUI_EXTRAS=("fingerprint|Fingerprint login|Unlock sudo, the login and the lock screen with a finger. Enrolled after the install, when this window closes."
   "home-snapshots|Hourly snapshots of /home|Every hour, kept 7 days, so a deleted file can be restored. No backup: Pika Backup copies to another drive."
   "grub-btrfs|Snapshots in the boot menu|A Fedora snapshots entry in the boot menu, to start the system as it was before an update.")
-declare -gA TUI_ON TUI_OFF_WHY TUI_DEFAULT
+declare -gA TUI_ON TUI_OFF_WHY TUI_DEFAULT TUI_INSTALLED TUI_PV_CACHE
 ROLES=(terminal browser files editor session)
+# Starting values; tui_main and tui_detect set the real ones.
+TUI_MODE=16 TUI_RETURNING="" TUI_OVERLAY="" TUI_QUICK="" TUI_DEFAULTS_SET="" TUI_FULL_LOG="" TUI_FOOT_HELP="" TUI_DIM=""
+TUI_DRIVER_IDS="" TUI_EXTRA_IDS="fingerprint home-snapshots grub-btrfs " TUI_QBTN=1 TUI_BTN=0
 
 # tui_defaults: every choice's starting value: saved apps, remembered "no"s, what the hardware allows.
 tui_defaults() {
@@ -338,6 +433,12 @@ tui_defaults() {
   for key in fingerprint home-snapshots grub-btrfs; do
     if [[ -f "$STATE_DIR/declined-$key" ]]; then TUI_ON[$key]=""; else TUI_ON[$key]=1; fi
   done
+  # Next to another desktop: its login screen and look stay unless chosen (remembered from last time).
+  if alongside; then
+    if [[ "${LOGIN_SCREEN:-keep}" == noctalia ]]; then TUI_ON[login-screen]=1; else TUI_ON[login-screen]=""; fi
+    if [[ "${SHARE_LOOK:-no}" == yes ]]; then TUI_ON[share-look]=1; else TUI_ON[share-look]=""; fi
+    case "$HOST_DESKTOP" in plasma | gnome) TUI_OFF_WHY[$HOST_DESKTOP]="already your desktop" ;; esac
+  fi
   # Fingerprint login only where the scanner found a reader.
   if [[ -z "${HW_FOUND[fingerprint-reader]:-}" ]]; then TUI_OFF_WHY[fingerprint]="no reader found"; fi
   [[ "$TUI_HOME_FS" == btrfs ]] || TUI_OFF_WHY[home-snapshots]="/home not on btrfs"
@@ -348,6 +449,7 @@ tui_defaults() {
   PRESET_CHOICE=$(basename "$(readlink "$HOME/.config/noctalia/30-preset.toml" 2>/dev/null || echo glass.toml)" .toml)
   # A look renamed in an update shows as its successor.
   PRESET_CHOICE=$(look_renamed "$PRESET_CHOICE" || echo "$PRESET_CHOICE")
+  TUI_DEFAULTS_SET=""
 }
 
 # tui_sync: SOFTWARE_ITEMS and DEFAULT_<ROLE> from the ticks. A default that was unticked moves to the first
@@ -404,14 +506,13 @@ tui_repo_label() {
   esac
 }
 
-# tui_page_ids -> TUI_IDS: the rows of the current menu or extras page.
+# tui_page_ids -> TUI_IDS: the rows of the current menu, drivers or extras page.
 tui_page_ids() {
-  local entry
   TUI_IDS=()
   case "${TUI_PAGES[TUI_PAGE]}" in
-    menu:*) mapfile -t TUI_IDS < <(catalog_ids "${TUI_PAGES[TUI_PAGE]#menu:}") ;;
-    drivers) mapfile -t TUI_IDS < <(found_drivers) ;;
-    extras) for entry in "${TUI_EXTRAS[@]}"; do TUI_IDS+=("${entry%%|*}"); done ;;
+    menu:*) read -ra TUI_IDS <<<"${TUI_MENU_IDS[${TUI_PAGES[TUI_PAGE]#menu:}]}" ;;
+    drivers) mapfile -t TUI_IDS < <(found_drivers); TUI_DRIVER_IDS="${TUI_IDS[*]}" ;;
+    extras) read -ra TUI_IDS <<<"$TUI_EXTRA_IDS" ;;
   esac
 }
 
@@ -433,74 +534,115 @@ tui_screen_small() {
   TUI_BUF+="Make the window at least 80x24 (it is ${TUI_W}x${TUI_H}). Esc quits."
 }
 
-# tui_found STYLE MARK TEXT: one "What I found" line at TUI_ROW.
+# tui_found STYLE MARK TEXT: one "This machine" line at TUI_ROW.
 tui_found() {
   tui_mark "$TUI_ROW" "$TUI_C0" "$1" "$2" "$3"
   TUI_ROW=$((TUI_ROW + 1))
 }
 
 tui_screen_welcome() {
+  local n pw=34 pcol tw quick
   tui_frame_begin
-  tui_topbar "$(tui_step 0)"
+  TUI_PROGRESS="1 ${#TUI_WIZARD[@]}"
+  tui_topbar "Welcome $G_DOT $(tui_step 0)"
   tui_wizard_sidebar 0
-  TUI_ROW=$TUI_R0
-  tui_text "bright,,b" "Welcome"
-  tui_text fg "This turns Fedora into a Noctalia desktop: the Noctalia shell and its login screen on the compositor you choose (Umbriel, Hyprland, niri or MangoWC), with a minimal fallback desktop if you want one."
+  # The chosen look on the right, when there is room and color for it.
+  tw=$TUI_CW
+  if [[ "$TUI_MODE" != 16 ]] && ((TUI_CW >= 84)) && [[ "$PRESET_CHOICE" != off ]]; then
+    pcol=$((TUI_C0 + TUI_CW - pw)) tw=$((TUI_CW - pw - 4))
+    tui_put "$TUI_R0" "$pcol" "$pw" "muted,,b" "YOUR DESKTOP, AS INSTALLED"
+    tui_preview $((TUI_R0 + 2)) "$pcol" "$pw" 10 "$PRESET_CHOICE"
+    tui_put $((TUI_R0 + 13)) "$pcol" ${#PRESET_CHOICE} "bright,,b" "$PRESET_CHOICE"
+    tui_put $((TUI_R0 + 13)) $((pcol + ${#PRESET_CHOICE} + 1)) $((pw - ${#PRESET_CHOICE} - 1)) muted "$G_DOT change it on the Look page"
+    tui_swatches $((TUI_R0 + 14)) "$pcol" "$PRESET_CHOICE" 1
+  fi
+  TUI_ROW=$TUI_R0 TUI_TW=$tw
+  if [[ -n "$TUI_RETURNING" ]]; then
+    tui_text "bright,,b" "Welcome back"
+    tui_text fg "Your choices from last time are ticked. Add or remove apps, change the look or drivers; finished steps run quickly again."
+  else
+    tui_text "bright,,b" "Welcome to your Noctalia desktop"
+    tui_text fg "This turns Fedora into a complete Noctalia desktop: the shell, its login screen and the compositor you choose, with your apps, drivers and a look of your own."
+  fi
   tui_gap
-  tui_text muted "What I found"
+  # "How it works" only when it fits next to what must show: the machine, the box about another desktop, the buttons.
+  local need=$((7 + 2))
+  if [[ -n "${HOST_LABEL:-}" ]]; then need=$((need + 6)); elif [[ -n "$TUI_MIGRATE" ]]; then need=$((need + 5)); fi
+  if ((TUI_ROW + 5 + need <= TUI_R1 + 1)); then
+    tui_text "muted,,b" "HOW IT WORKS"
+    tui_step_line 1 Choose "apps, drivers, monitors, a look"
+    tui_step_line 2 Review "one page; nothing changes yet"
+    tui_step_line 3 Install "about 20 minutes, password once"
+    tui_gap
+  fi
+  tui_text "muted,,b" "THIS MACHINE"
   tui_found green "$G_DONE" "$TUI_SYSTEM, online"
   if [[ "$TUI_ROOT_FS" == btrfs ]]; then
-    tui_found green "$G_DONE" "/ on btrfs, so snapshots before every update"
+    tui_found green "$G_DONE" "/ on btrfs: snapshots before every update"
   else
     tui_found accent "!" "/ is $TUI_ROOT_FS, so no snapshots"
   fi
   tui_found cyan "i" "$TUI_LOCALE $G_DOT keyboard $TUI_LAYOUT $G_DOT $TUI_TZ"
-  local n
-  n=$(found_drivers | wc -l)
+  n=$(wc -w <<<"$TUI_DRIVER_IDS")
   if ((n)); then
-    tui_found cyan "i" "${TUI_LAPTOP:+Laptop; }$n driver$( ((n > 1)) && echo s) to choose on the Drivers page"
+    tui_found cyan "i" "${TUI_LAPTOP:+Laptop; }$n driver$( ((n > 1)) && echo s) to choose later"
   else
     tui_found cyan "i" "${TUI_LAPTOP:+Laptop; }no extra drivers needed"
   fi
-  tui_found cyan "i" "Login screen: ${TUI_DM:-none yet}, the Noctalia greeter takes over"
+  if [[ -z "${HOST_LABEL:-}" ]]; then tui_found cyan "i" "Login screen: Noctalia's greeter${TUI_DM:+ (now $TUI_DM)}"; fi
+  TUI_TW=""
   tui_gap
-  if [[ -n "$TUI_MIGRATE" ]]; then
-    tui_box "$TUI_ROW" "$TUI_C0" "$TUI_CW" 4 "accent,,b" "fedora-hyprland found"
-    TUI_COL=$((TUI_C0 + 2)) TUI_TW=$((TUI_CW - 4)) TUI_ROW=$((TUI_ROW + 1))
+  if [[ -n "${HOST_LABEL:-}" ]]; then
+    tui_box "$TUI_ROW" "$TUI_C0" "$tw" 5 "accent,,b" "$HOST_LABEL found"
+    TUI_COL=$((TUI_C0 + 2)) TUI_TW=$((tw - 4)) TUI_ROW=$((TUI_ROW + 1)) TUI_RLIMIT=$((TUI_ROW + 2))
+    tui_text fg "Noctalia comes next to it; $HOST_LABEL, its login screen, look and apps stay as they are (Extras page)."
+    TUI_COL="" TUI_TW="" TUI_RLIMIT=""
+  elif [[ -n "$TUI_MIGRATE" ]]; then
+    tui_box "$TUI_ROW" "$TUI_C0" "$tw" 4 "accent,,b" "fedora-hyprland found"
+    TUI_COL=$((TUI_C0 + 2)) TUI_TW=$((tw - 4)) TUI_ROW=$((TUI_ROW + 1))
     tui_text fg "Moved over once: Hyprland and its COPR go; your looks, answers and monitors stay."
     TUI_COL="" TUI_TW=""
   fi
-  tui_buttons $((TUI_R1)) "$TUI_BTN" "Continue" "Quit"
+  if [[ -n "$TUI_RETURNING" ]]; then quick="Review my choices"; else quick="Quick install"; fi
+  tui_buttons $((TUI_R1 - 1)) "$TUI_BTN" "Choose everything" "$quick" "Quit"
+  if [[ -n "$TUI_RETURNING" ]]; then
+    tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" muted "Review my choices: last time's, straight to the review."
+  elif ((TUI_CW >= 80)); then
+    tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" muted "Quick install: the recommended apps and the glass look, straight to the review."
+  else
+    tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" muted "Quick install: recommended apps, to the review."
+  fi
   tui_footer "nothing changes before Install now" "Enter|press" "Tab|next button" "Esc|quit"
 }
 
-# tui_screen_list: a menu or the extras: ticks on the left (scrolling), the highlighted row's details.
+# tui_screen_list: a menu, the drivers or the extras: ticks on the left (scrolling), the highlighted row's details in a
+# card on the right (below on a narrow window).
 tui_screen_list() {
-  local i id r mark star style role src label off wide listw lw top bottom rows dcol dw roles="" page_title
+  local i id r on star style role src label off wide listw lw top bottom rows dcol dw roles="" title page sub n=0 sel_style
+  local bw=${#G_ON} inst
   tui_page_ids
-  page_title=${TUI_WIZARD[TUI_PAGE]}
+  page=${TUI_PAGES[TUI_PAGE]} title=${TUI_WIZARD[TUI_PAGE]}
   tui_frame_begin
-  tui_topbar "$(tui_step "$TUI_PAGE")"
+  TUI_PROGRESS="$((TUI_PAGE + 1)) ${#TUI_WIZARD[@]}"
+  tui_topbar "$(tui_group_of "$TUI_PAGE") $G_DOT $(tui_step "$TUI_PAGE")"
   tui_wizard_sidebar "$TUI_PAGE"
   for id in "${TUI_IDS[@]}"; do
     role=${CAT_ROLE[$id]:-}
     if [[ -n "$role" && " $roles " != *" $role "* ]]; then roles+="${roles:+ }$role"; fi
+    [[ -n "${TUI_ON[$id]:-}" ]] && n=$((n + 1))
   done
-  if [[ "${TUI_PAGES[TUI_PAGE]}" == menu:desktop ]]; then
-    tui_put "$TUI_R0" "$TUI_C0" "$TUI_CW" muted "Compositors: tick one or more. $G_STAR = the one the login screen starts (D)."
-  elif [[ "${TUI_PAGES[TUI_PAGE]}" == menu:fallback ]]; then
-    tui_put "$TUI_R0" "$TUI_C0" "$TUI_CW" muted "Fallback: a minimal desktop for when the compositor breaks (optional)."
-  elif [[ -n "$roles" ]]; then
-    tui_put "$TUI_R0" "$TUI_C0" "$TUI_CW" muted "$page_title: tick any. $G_STAR = the default ${roles// /, } (D)."
-  elif [[ "${TUI_PAGES[TUI_PAGE]}" == extras ]]; then
-    tui_put "$TUI_R0" "$TUI_C0" "$TUI_CW" muted "Extras: things to set up besides the apps."
-  elif [[ "${TUI_PAGES[TUI_PAGE]}" == drivers ]]; then
-    tui_put "$TUI_R0" "$TUI_C0" "$TUI_CW" muted "Drivers this machine needs; recommended ones are ticked."
-  else
-    tui_put "$TUI_R0" "$TUI_C0" "$TUI_CW" muted "$page_title: tick any."
+  tui_put "$TUI_R0" "$TUI_C0" $((TUI_CW - 16)) "bright,,b" "$title"
+  if ((${#TUI_IDS[@]})); then
+    local tick="$n of ${#TUI_IDS[@]} ticked"
+    tui_put "$TUI_R0" $((TUI_C0 + TUI_CW - ${#tick})) ${#tick} muted "$tick"
   fi
+  sub=$(tui_subtitle "$page")
+  TUI_ROW=$((TUI_R0 + 1)) TUI_RLIMIT=$((TUI_R0 + 2))
+  tui_text fg "$sub"
+  TUI_RLIMIT=""
+  local list_top=$((TUI_ROW + 1))
   if ((${#TUI_IDS[@]} == 0)); then
-    TUI_ROW=$((TUI_R0 + 2))
+    TUI_ROW=$((TUI_R0 + 3))
     tui_text "green,,b" "$G_DONE Nothing extra needed"
     tui_text fg "The standard Fedora drivers cover this machine's graphics, Wi-Fi and devices."
     if [[ -n "${HW_FOUND[nvidia-legacy]:-}" ]]; then
@@ -512,20 +654,20 @@ tui_screen_list() {
   fi
   wide=0
   if ((TUI_CW >= 64)); then wide=1; fi
-  top=$((TUI_R0 + 2))
+  top=$list_top
   if ((wide)); then
-    listw=$((TUI_CW >= 84 ? 40 : 34)) bottom=$TUI_R1
+    listw=$((TUI_CW >= 90 ? 44 : 36)) bottom=$((TUI_R1 - 2))
   else
     listw=$TUI_CW bottom=$((TUI_R1 - 5))
   fi
   rows=$((bottom - top + 1))
   ((TUI_SEL < TUI_TOP)) && TUI_TOP=$TUI_SEL
   ((TUI_SEL >= TUI_TOP + rows)) && TUI_TOP=$((TUI_SEL - rows + 1))
+  if [[ "$TUI_MODE" == 16 ]]; then sel_style="page,accent,b"; else sel_style="bright,hl,b"; fi
   r=$top
   for ((i = TUI_TOP; i < ${#TUI_IDS[@]} && r <= bottom; i++)); do
     id=${TUI_IDS[i]}
-    mark=" " star=" "
-    if [[ -n "${TUI_ON[$id]:-}" ]]; then mark=x; fi
+    on=${TUI_ON[$id]:-} star=" " inst=""
     role=${CAT_ROLE[$id]:-}
     if [[ -n "$role" && "${TUI_DEFAULT[$role]:-}" == "$id" ]]; then star=$G_STAR; fi
     off=${TUI_OFF_WHY[$id]:-}
@@ -536,67 +678,45 @@ tui_screen_list() {
     else
       label=$(tui_extra "$id" label) src=$off
     fi
-    if ((i == TUI_SEL)); then style="page,accent,b"; elif [[ -n "$off" ]]; then style=muted; else style="fg"; fi
-    # The name gets what the source column leaves, cut with an ellipsis-like ~ when too long.
-    lw=$((listw - 7 - ${#src}))
+    [[ -n "${TUI_INSTALLED[$id]:-}" ]] && inst=$G_INST
+    if ((i == TUI_SEL)); then style=$sel_style; elif [[ -n "$off" ]]; then style=muted; elif [[ -n "$on" ]]; then style="bright"; else style="fg"; fi
+    local bg=${style#*,}; bg=${bg%%,*}; [[ "$bg" == "$style" || -z "$bg" ]] && bg=page
+    tui_put "$r" "$TUI_C0" "$listw" "$style" "$(printf '%*s' "$listw" '')"
+    if ((i == TUI_SEL)); then tui_put "$r" "$TUI_C0" 1 "accent,$bg,b" "$G_PTR"; fi
+    if [[ -n "$on" ]]; then tui_put "$r" $((TUI_C0 + 2)) "$bw" "green,$bg,b" "$G_ON"; else tui_put "$r" $((TUI_C0 + 2)) "$bw" "muted,$bg" "$G_OFF"; fi
+    tui_put "$r" $((TUI_C0 + 3 + bw)) 1 "accent,$bg,b" "$star"
+    # The name gets what the source column leaves, cut with ~ when too long.
+    lw=$((listw - 8 - bw - ${#src}))
     if ((${#label} > lw)); then label="${label:0:lw-1}~"; fi
-    tui_put "$r" "$TUI_C0" "$listw" "$style" "$(printf '[%s] %s %-*s' "$mark" "$star" $((listw - 6)) "$label")"
-    tui_put "$r" $((TUI_C0 + listw - ${#src})) "${#src}" "${style/fg/muted}" "$src"
+    tui_put "$r" $((TUI_C0 + 5 + bw)) "$lw" "$style" "$label"
+    if [[ -n "$inst" ]]; then tui_put "$r" $((TUI_C0 + listw - ${#src} - 2)) 1 "cyan,$bg" "$inst"; fi
+    if [[ "$TUI_MODE" == 16 && $i == "$TUI_SEL" ]]; then
+      tui_put "$r" $((TUI_C0 + listw - ${#src})) "${#src}" "$style" "$src"
+    else
+      tui_put "$r" $((TUI_C0 + listw - ${#src})) "${#src}" "$(tui_source_color "$src"),$bg" "$src"
+    fi
+    tui_hit "$r" "$TUI_C0" "$listw" "row $i"
     r=$((r + 1))
   done
   if ((TUI_TOP > 0)); then tui_put $((top - 1)) $((TUI_C0 + listw - 6)) 6 muted "$G_UP more"; fi
   if ((TUI_TOP + rows < ${#TUI_IDS[@]})); then tui_put $((bottom + 1)) $((TUI_C0 + listw - 6)) 6 muted "$G_DOWN more"; fi
-  # Details of the highlighted row.
+  # Details of the highlighted row: a card on the right, or text below on a narrow window.
   id=${TUI_IDS[TUI_SEL]}
   if ((wide)); then
-    dcol=$((TUI_C0 + listw + 3)) dw=$((TUI_CW - listw - 3)) TUI_ROW=$top
+    dcol=$((TUI_C0 + listw + 3)) dw=$((TUI_CW - listw - 3))
+    tui_box "$top" "$dcol" "$dw" $((bottom - top + 1 < 16 ? bottom - top + 1 : 16)) "bright,,b" "$(tui_row_label "$id")"
+    TUI_ROW=$((top + 2)) TUI_COL=$((dcol + 2)) TUI_TW=$((dw - 4)) TUI_RLIMIT=$((top + 14 < bottom - 1 ? top + 14 : bottom - 1))
   else
-    dcol=$TUI_C0 dw=$TUI_CW TUI_ROW=$((bottom + 2))
+    TUI_ROW=$((bottom + 2)) TUI_COL=$TUI_C0 TUI_TW=$TUI_CW
+    tui_text "bright,,b" "$(tui_row_label "$id")"
   fi
-  TUI_COL=$dcol TUI_TW=$dw
-  if [[ -n "${CAT_LABEL[$id]:-}" ]]; then
-    tui_text "bright,,b" "${CAT_LABEL[$id]}"
-    tui_text fg "${CAT_ABOUT[$id]}"
-    if ((wide)); then
-      tui_gap
-      tui_text muted "from $(tui_source_label "$id")"
-      case "${CAT_SOURCE[$id]}" in
-        script) ;;
-        *) tui_text cyan "${CAT_PACKAGES[$id]}" ;;
-      esac
-      role=${CAT_ROLE[$id]:-}
-      if [[ -n "$role" ]]; then
-        tui_gap
-        if [[ "$role" == session && "${TUI_DEFAULT[$role]:-}" == "$id" ]]; then
-          tui_text accent "$G_STAR the login screen starts it"
-        elif [[ "$role" == session ]]; then
-          tui_text muted "D makes the login screen start it."
-        elif [[ "${TUI_DEFAULT[$role]:-}" == "$id" ]]; then
-          tui_text accent "$G_STAR the default $role"
-        else
-          tui_text muted "D makes it the default $role."
-        fi
-      fi
-    fi
-  elif [[ -n "${DRV_LABEL[$id]:-}" ]]; then
-    tui_text "bright,,b" "${DRV_LABEL[$id]}"
-    tui_text fg "${DRV_ABOUT[$id]}"
-    if ((wide)); then
-      tui_gap
-      tui_text muted "found: ${HW_FOUND[$id]}"
-      tui_text muted "from $(tui_source_label "$id")"
-      tui_text cyan "${DRV_PACKAGES[$id]}"
-    fi
-  else
-    tui_text "bright,,b" "$(tui_extra "$id" label)"
-    tui_text fg "$(tui_extra "$id" about)"
-    if [[ "$id" == fingerprint && -n "${HW_FOUND[fingerprint-reader]:-}" ]]; then tui_text muted "found: ${HW_FOUND[fingerprint-reader]}"; fi
-  fi
-  TUI_COL="" TUI_TW=""
+  tui_details "$id" "$wide"
+  TUI_COL="" TUI_TW="" TUI_RLIMIT=""
+  if ((wide)); then tui_legend $((TUI_R1)); fi
   if [[ -n "$roles" ]]; then
-    tui_footer "" "$G_UP$G_DOWN|move" "Space|tick" "D|default" "Enter|next" "Backspace|back" "Esc|quit"
+    tui_footer "" "$G_UP$G_DOWN|move" "Space|tick" "D|default" "Enter|next" "Backspace|back"
   else
-    tui_footer "" "$G_UP$G_DOWN|move" "Space|tick" "Enter|next" "Backspace|back" "Esc|quit"
+    tui_footer "" "$G_UP$G_DOWN|move" "Space|tick" "Enter|next" "Backspace|back"
   fi
 }
 
@@ -614,28 +734,69 @@ tui_load_presets() {
 }
 
 tui_screen_look() {
-  local i name r=$TUI_R0 style mark
+  local i name r style mark desc first rest pcol pw ph mode listw=30 sel_style bg
   tui_frame_begin
-  tui_topbar "$(tui_step "$TUI_PAGE")"
+  TUI_PROGRESS="$((TUI_PAGE + 1)) ${#TUI_WIZARD[@]}"
+  tui_topbar "Look & keys $G_DOT $(tui_step "$TUI_PAGE")"
   tui_wizard_sidebar "$TUI_PAGE"
-  tui_put "$r" "$TUI_C0" "$TUI_CW" muted "Choose a look. Switch later with noctalia-preset."
-  r=$((r + 2))
+  tui_put "$TUI_R0" "$TUI_C0" "$TUI_CW" "bright,,b" "Look"
+  TUI_ROW=$((TUI_R0 + 1)) TUI_RLIMIT=$((TUI_R0 + 2))
+  tui_text fg "Colors, fonts, bar and widgets in one. Switch any time later: noctalia-preset NAME"
+  TUI_RLIMIT=""
+  local list_top=$((TUI_ROW + 1))
+  if [[ "$TUI_MODE" == 16 ]]; then sel_style="page,accent,b"; else sel_style="bright,hl,b"; fi
+  r=$list_top
   for i in "${!TUI_PRESETS[@]}"; do
+    ((r <= TUI_R1)) || break
     name=${TUI_PRESETS[i]}
-    if [[ "$name" == "$PRESET_CHOICE" ]]; then mark="(*)"; else mark="( )"; fi
-    if ((i == TUI_SEL)); then style="page,accent,b"; else style="fg"; fi
+    if [[ "$name" == "$PRESET_CHOICE" ]]; then mark=$G_RON; else mark=$G_ROFF; fi
+    if ((i == TUI_SEL)); then style=$sel_style bg=${sel_style#*,}; bg=${bg%%,*}; else style=fg bg=page; fi
+    tui_put "$r" "$TUI_C0" "$listw" "$style" "$(printf '%*s' "$listw" '')"
+    ((i == TUI_SEL)) && tui_put "$r" "$TUI_C0" 1 "accent,$bg,b" "$G_PTR"
+    tui_put "$r" $((TUI_C0 + 2)) ${#mark} "accent,$bg,b" "$mark"
     [[ "$name" == off ]] && name="none, plain Ayu"
-    tui_put "$r" "$TUI_C0" 26 "$style" "$(printf '%s %-22s' "$mark" "$name")"
+    tui_put "$r" $((TUI_C0 + 3 + ${#mark})) 16 "$style" "$name"
+    if [[ "$name" != "none, plain Ayu" ]]; then
+      tui_swatches "$r" $((TUI_C0 + 20)) "$name" 1
+      mode=$(look_mode "$REPO_DIR/config/noctalia/presets/$name.toml")
+      [[ "$mode" == light && -n "$G_SUN" ]] && tui_put "$r" $((TUI_C0 + 27)) 1 "muted,$bg" "$G_SUN"
+    fi
+    tui_hit "$r" "$TUI_C0" "$listw" "row $i"
     r=$((r + 1))
   done
   name=${TUI_PRESETS[TUI_SEL]}
-  TUI_ROW=$((TUI_R0 + 2)) TUI_COL=$((TUI_C0 + 30)) TUI_TW=$((TUI_CW - 30))
-  tui_text "bright,,b" "$name"
-  tui_text fg "${TUI_PRESET_DESC[$name]}"
-  tui_gap
-  tui_text muted "Its colors reach Ghostty, kitty, GTK, KDE, Luciole and Firefox; its window style your compositor."
+  desc=${TUI_PRESET_DESC[$name]}
+  first=${desc%%. *} rest=${desc#*. }
+  [[ "$rest" == "$desc" ]] && rest=""
+  pcol=$((TUI_C0 + listw + 3)) pw=$((TUI_CW - listw - 3))
+  ((pw > 80)) && pw=80
+  ph=$((pw * 9 / 32))
+  ((ph > TUI_R1 - TUI_R0 - 8)) && ph=$((TUI_R1 - TUI_R0 - 8)) && pw=$((ph * 32 / 9))
+  TUI_ROW=$list_top TUI_COL=$pcol TUI_TW=$((TUI_CW - listw - 3))
+  # Narrow: no room beside the list, so the description goes under it (no preview, the dots in the list stay).
+  if ((TUI_CW - listw - 3 < 30)); then
+    TUI_ROW=$((r + 1)) TUI_COL=$TUI_C0 TUI_TW=$TUI_CW TUI_RLIMIT=$TUI_R1
+    [[ "$name" == off ]] && first="none, plain Ayu"
+    tui_text "bright,,b" "$name $G_DOT $first"
+    if [[ -n "$rest" ]]; then tui_text muted "$rest"; fi
+    TUI_COL="" TUI_TW="" TUI_RLIMIT=""
+    tui_footer "" "$G_UP$G_DOWN|move" "Space|choose" "Enter|continue" "Backspace|back"
+    return 0
+  fi
+  if [[ "$name" != off && "$TUI_MODE" != 16 ]] && ((pw >= 24)); then
+    tui_preview "$TUI_ROW" "$pcol" "$pw" "$ph" "$name"
+    TUI_ROW=$((TUI_ROW + ph + 1))
+  fi
+  [[ "$name" == off ]] && first="none, plain Ayu"
+  tui_text "bright,,b" "$name $G_DOT $first"
+  if [[ -n "$rest" ]]; then tui_text muted "$rest"; fi
+  if [[ "$name" != off ]]; then
+    tui_gap
+    tui_swatches "$TUI_ROW" "$pcol" "$name"
+    if [[ "$TUI_MODE" != 16 ]]; then TUI_ROW=$((TUI_ROW + 1)); tui_text muted "the palette your terminal, GTK and KDE apps get"; fi
+  fi
   TUI_COL="" TUI_TW=""
-  tui_footer "" "$G_UP$G_DOWN|move" "Space|choose" "Enter|continue" "Backspace|back" "Esc|quit"
+  tui_footer "" "$G_UP$G_DOWN|move" "Space|choose" "Enter|continue" "Backspace|back"
 }
 
 # tui_plan: the review's numbers and lists, from the current choices.
@@ -655,9 +816,10 @@ tui_default_label() {
 }
 
 tui_screen_review() {
-  local bw=$(((TUI_CW - 4) / 3)) top=$((TUI_R0 + 2)) bh col role repos
+  local bw=$(((TUI_CW - 4) / 3)) top=$((TUI_R0 + 2)) bh col role repos login look
   tui_frame_begin
-  tui_topbar "$(tui_step "$TUI_PAGE")"
+  TUI_PROGRESS="$((TUI_PAGE + 1)) ${#TUI_WIZARD[@]}"
+  tui_topbar "Review $G_DOT $(tui_step "$TUI_PAGE")"
   tui_wizard_sidebar "$TUI_PAGE"
   tui_put "$TUI_R0" "$TUI_C0" 30 "bright,,b" "Ready to install"
   tui_put "$TUI_R0" $((TUI_C0 + TUI_CW - 23)) 23 muted "nothing has changed yet"
@@ -677,8 +839,12 @@ tui_screen_review() {
   tui_box "$top" "$col" "$bw" "$bh" "accent,,b" "~ Sets up"
   TUI_ROW=$((top + 1)) TUI_COL=$((col + 2))
   for role in terminal browser files editor; do tui_text fg "$role: $(tui_default_label "$role")"; done
-  if [[ "$PRESET_CHOICE" == off ]]; then tui_text fg "look: plain Ayu"; else tui_text fg "look: $PRESET_CHOICE"; fi
-  tui_text fg "login: $(tui_default_label session)"
+  look=$PRESET_CHOICE
+  [[ "$look" == off ]] && look="plain Ayu"
+  if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[share-look]:-}" ]]; then look+=" (Umbriel only)"; fi
+  tui_text fg "look: $look"
+  if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then login="${TUI_DM:-yours}, kept"; else login="Noctalia, $(tui_default_label session)"; fi
+  tui_text fg "login: $login"
   local changed=0 kid
   for kid in "${KB_IDS[@]}"; do [[ "${KB_KEY[$kid]}" != "${KB_DEFAULT[$kid]}" ]] && changed=$((changed + 1)); done
   tui_text fg "keys: $changed changed"
@@ -686,7 +852,9 @@ tui_screen_review() {
   col=$((col + bw + 2))
   tui_box "$top" "$col" "$bw" "$bh" "red,,b" "- Removes"
   TUI_ROW=$((top + 1)) TUI_COL=$((col + 2))
-  if ((${#TUI_REMOVE[@]})); then
+  if [[ -n "${HOST_LABEL:-}" ]]; then
+    tui_text muted "nothing: $HOST_LABEL keeps its apps"
+  elif ((${#TUI_REMOVE[@]})); then
     tui_text fg "${#TUI_REMOVE[@]} packages"
     if [[ -n "$TUI_MIGRATE" ]]; then tui_text fg "the Hyprland COPR"; fi
     tui_text muted "$(printf '%s, ' "${TUI_REMOVE[@]}" | sed 's/, $//')"
@@ -696,7 +864,7 @@ tui_screen_review() {
   TUI_COL="" TUI_TW="" TUI_RLIMIT="" TUI_ROW=$((top + bh))
   tui_text muted "Apps you untick stay installed. Safe to stop: run it again and finished steps are skipped."
   tui_buttons "$TUI_R1" "$TUI_BTN" "Install now" "Show every package" "Back"
-  tui_footer "your password is asked once" "Tab|next button" "Enter|press" "Backspace|back" "Esc|quit"
+  tui_footer "your password is asked once" "Tab|next button" "Enter|press" "Backspace|back"
 }
 
 tui_screen_pager() {
@@ -735,83 +903,128 @@ tui_pager_lines() {
   if ((${#TUI_REMOVE[@]})); then TUI_PAGER+=("# Removed" "${TUI_REMOVE[@]}"); fi
 }
 
-# Install: TUI_STATE[i] per STEPS entry: todo run done skip fail.
-# tui_install_sidebar: the install steps with their state; sets TUI_DONE_STEPS.
 tui_install_sidebar() {
-  local i status style mark
-  local -a lines=()
+  local i status style mark right
+  local -a lines=("muted,,b|INSTALL||")
   TUI_DONE_STEPS=0
   for i in "${!STEPS[@]}"; do
-    status=${TUI_STATE[i]}
+    status=${TUI_STATE[i]} right=""
     case "$status" in
       done) style=green mark=$G_DONE TUI_DONE_STEPS=$((TUI_DONE_STEPS + 1)) ;;
-      run) style="accent,,b" mark=$G_RUN ;;
+      run) style="accent,,b,sel" mark=$G_RUN ;;
       fail) style="red,,b" mark=$G_FAIL ;;
-      skip) style=muted mark=$G_SKIP TUI_DONE_STEPS=$((TUI_DONE_STEPS + 1)) ;;
-      *) style=muted mark=$G_TODO ;;
+      skip) style=muted mark=$G_SKIP right="not needed" TUI_DONE_STEPS=$((TUI_DONE_STEPS + 1)) ;;
+      *) style=fg mark=$G_TODO ;;
     esac
-    lines+=("$style|$mark ${STEPS[i]%%|*}")
+    lines+=("$style|$mark ${STEPS[i]%%|*}|$right|")
   done
   tui_sidebar "${lines[@]}"
 }
 
 tui_screen_install() {
-  local i title line r lines=() logh n=0 total=0 rest
+  local i title line r lines=() logh n=0 total=0 rest pct overall elapsed left tip tw item bw
   tui_frame_begin
-  tui_topbar "$(tui_step $((${#TUI_WIZARD[@]} - 2))) $G_DOT $(printf '%02d:%02d' $((SECONDS / 60)) $((SECONDS % 60)))"
+  elapsed=$(printf '%02d:%02d' $((SECONDS / 60)) $((SECONDS % 60)))
+  TUI_PROGRESS="${TUI_DONE_STEPS:-0} ${#STEPS[@]}"
+  tui_topbar "Installing $G_DOT $elapsed"
   tui_install_sidebar
-  title=${STEPS[TUI_STEP]%%|*}
+  title=$(tui_step_title "${STEPS[TUI_STEP]%%|*}")
   # The step's own counter when its output has one (dnf's "[ 98/157]"), else the step count.
   line=$(tail -c +"$((TUI_LOG_START + 1))" "$LOG_FILE" 2>/dev/null | grep -oE '\[ *[0-9]+/[0-9]+\]' | tail -1 | tr -d '[] ' || true)
   if [[ -n "$line" ]]; then n=${line%/*} total=${line#*/}; fi
+  item=$(tail -n 40 "$LOG_FILE" 2>/dev/null | sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/.*\r//' |
+    sed -n 's/^ *\(Installing\|Upgrading\|Downloading\|Running scriptlet\) *: *\([^ ]*\).*/\2/p' | tail -1)
   tui_put "$TUI_R0" "$TUI_C0" "$TUI_CW" "bright,,b" "$title"
+  bw=$((TUI_CW - 6))
   if ((total > 0)); then
-    rest="$n / $total"
+    rest="$n of $total"
     tui_put "$TUI_R0" $((TUI_C0 + TUI_CW - ${#rest})) "${#rest}" fg "$rest"
-    tui_bar $((TUI_R0 + 1)) "$TUI_C0" "$TUI_CW" "$n" "$total"
+    tui_put $((TUI_R0 + 1)) "$TUI_C0" "$TUI_CW" muted "${item:-working}"
+    tui_bar $((TUI_R0 + 3)) "$TUI_C0" "$bw" "$n" "$total"
+    pct=$((100 * n / total))
+    tui_put $((TUI_R0 + 3)) $((TUI_C0 + bw + 2)) 4 "bright,,b" "$pct%"
   else
-    tui_put $((TUI_R0 + 1)) "$TUI_C0" "$TUI_CW" muted "working$(tui_repeat . $((SECONDS % 4)))"
+    tui_put $((TUI_R0 + 1)) "$TUI_C0" "$TUI_CW" muted "${item:-working}$(tui_repeat . $((SECONDS % 4)))"
   fi
-  rest="$TUI_DONE_STEPS of ${#STEPS[@]} steps"
-  tui_put $((TUI_R0 + 3)) "$TUI_C0" 20 fg "Overall"
-  tui_put $((TUI_R0 + 3)) $((TUI_C0 + TUI_CW - ${#rest})) "${#rest}" fg "$rest"
-  tui_bar $((TUI_R0 + 4)) "$TUI_C0" "$TUI_CW" "$TUI_DONE_STEPS" "${#STEPS[@]}"
-  # The log's last lines, in a box.
-  r=$((TUI_R0 + 6))
-  logh=$((TUI_R1 - r - 1))
-  tui_box "$r" "$TUI_C0" "$TUI_CW" "$logh" muted "log"
+  # Overall: finished steps plus the share of the current one; the time left once there is enough to go by.
+  overall=$((1000 * TUI_DONE_STEPS / ${#STEPS[@]}))
+  if ((total > 0)); then overall=$((overall + 1000 * n / total / ${#STEPS[@]})); fi
+  left=""
+  if ((SECONDS > 60 && overall > 50)); then
+    left=$(((SECONDS * (1000 - overall) / overall + 59) / 60))
+    if ((left <= 1)); then left="about a minute left"; else left="about $left min left"; fi
+  fi
+  rest="$TUI_DONE_STEPS of ${#STEPS[@]} steps${left:+ $G_DOT $left}"
+  tui_put $((TUI_R0 + 5)) "$TUI_C0" 20 fg "Overall"
+  tui_put $((TUI_R0 + 5)) $((TUI_C0 + TUI_CW - ${#rest})) "${#rest}" muted "$rest"
+  tui_put $((TUI_R0 + 6)) "$TUI_C0" "$bw" green "$(tui_repeat "$G_FULL" $((bw * overall / 1000)))"
+  tui_put $((TUI_R0 + 6)) $((TUI_C0 + bw * overall / 1000)) $((bw - bw * overall / 1000)) line "$(tui_repeat "$G_EMPTY" $((bw - bw * overall / 1000)))"
+  tui_put $((TUI_R0 + 6)) $((TUI_C0 + bw + 2)) 4 "bright,,b" "$((overall / 10))%"
+  r=$((TUI_R0 + 8))
+  if [[ -z "${TUI_FULL_LOG:-}" ]]; then
+    tui_tips
+    tip=$(((SECONDS / 20) % ${#TUI_TIPS[@]}))
+    tui_box "$r" "$TUI_C0" "$TUI_CW" 6 "accent,,b" "While you wait"
+    tui_put $((r + 2)) $((TUI_C0 + 3)) 1 "accent,,b" "$G_STAR"
+    TUI_ROW=$((r + 2)) TUI_COL=$((TUI_C0 + 5)) TUI_TW=$((TUI_CW - 8)) TUI_RLIMIT=$((r + 3))
+    tui_text fg "${TUI_TIPS[tip]}"
+    tui_put $((r + 4)) $((TUI_C0 + 5)) $((TUI_CW - 8)) muted "tip $((tip + 1)) of ${#TUI_TIPS[@]} $G_DOT a new one every 20 seconds"
+    TUI_COL="" TUI_TW="" TUI_RLIMIT=""
+    r=$((r + 7))
+  fi
+  # The log's last lines, in a box; L shows all the room has.
+  logh=$((TUI_R1 - r))
+  tw=$((TUI_CW - 4))
+  tui_box "$r" "$TUI_C0" "$TUI_CW" "$logh" muted "Log"
   mapfile -t lines < <(tail -n $((logh - 2)) "$LOG_FILE" 2>/dev/null | sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/.*\r//' -e 's/\t/  /g')
   for ((i = 0; i < ${#lines[@]}; i++)); do
-    tui_put $((r + 1 + i)) $((TUI_C0 + 2)) $((TUI_CW - 4)) muted "${lines[i]}"
+    tui_put $((r + 1 + i)) $((TUI_C0 + 2)) "$tw" muted "${lines[i]}"
   done
   tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" muted "full log: ${LOG_FILE/#$HOME/\~}"
-  tui_footer "safe to stop: run it again and finished steps are skipped" "Ctrl+C|stop"
+  if [[ -n "${TUI_FULL_LOG:-}" ]]; then
+    tui_footer "safe to stop: finished steps are skipped next time" "L|tips" "Ctrl+C|stop"
+  else
+    tui_footer "safe to stop: finished steps are skipped next time" "L|whole log" "Ctrl+C|stop"
+  fi
 }
 
 tui_screen_done() {
-  local ok=$1
+  local ok=$1 mins
   tui_frame_begin
-  tui_topbar "$(tui_step $((${#TUI_WIZARD[@]} - 1))) $G_DOT $(printf '%02d:%02d' $((SECONDS / 60)) $((SECONDS % 60)))"
+  mins=$(((SECONDS + 30) / 60))
+  TUI_PROGRESS="${#STEPS[@]} ${#STEPS[@]}"
+  tui_topbar "Done $G_DOT $(printf '%02d:%02d' $((SECONDS / 60)) $((SECONDS % 60)))"
   TUI_ROW=$TUI_R0
   if [[ "$ok" == yes ]]; then
-    tui_wizard_sidebar $((${#TUI_WIZARD[@]} - 1))
-    tui_text "green,,b" "$G_DONE Installed"
-    if [[ -n "${TUI_ON[fingerprint]:-}" ]]; then
+    tui_install_sidebar
+    tui_text "green,,b" "$G_DONE Installed in $mins minute$( ((mins == 1)) || echo s)"
+    if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then
+      tui_text fg "Log out, then start Umbriel from ${TUI_DM:-the login screen}. $(host_session_hint) $HOST_LABEL stays as it was."
+    elif [[ -n "${TUI_ON[fingerprint]:-}" ]]; then
       tui_text fg "When this window closes, put your finger on the reader to enroll it. Then reboot, and the login screen starts Umbriel."
     else
       tui_text fg "Reboot, and the login screen starts Umbriel."
     fi
     tui_gap
+    tui_text "muted,,b" "FIRST STEPS"
+    TUI_COL=$TUI_C0 TUI_TW=$TUI_CW
+    tui_keyline "${KB_KEY[launcher]:-Super+Space}" "the launcher: apps, files, emoji, sums" 18
+    tui_keyline "${KB_KEY[terminal]:-Super+Return}" "a terminal" 18
+    tui_keyline "${KB_KEY[control-center]:-Super+X}" "Wi-Fi, Bluetooth, sound, night light" 18
+    TUI_COL="" TUI_TW=""
+    tui_gap
     tui_text "bright,,b" "update"
     tui_text muted "everything: packages, Flatpaks, firmware and these defaults"
     tui_text "bright,,b" "noctalia-preset"
     tui_text muted "switch the look"
-    tui_text "bright,,b" "Plasma"
-    tui_text muted "on the login screen, if Umbriel or a game misbehaves"
-    tui_buttons "$TUI_R1" "$TUI_BTN" "Reboot now" "Exit"
+    if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then
+      tui_buttons "$TUI_R1" "$TUI_BTN" "Exit" "Reboot now"
+    else
+      tui_buttons "$TUI_R1" "$TUI_BTN" "Reboot now" "Exit"
+    fi
   else
     tui_install_sidebar
-    tui_text "red,,b" "$G_FAIL Stopped at: ${STEPS[TUI_STEP]%%|*}"
+    tui_text "red,,b" "$G_FAIL Stopped at: $(tui_step_title "${STEPS[TUI_STEP]%%|*}")"
     tui_text fg "Fix the problem, then run install.sh again: finished steps are skipped."
     tui_gap
     local lines=() i
@@ -1047,23 +1260,34 @@ tui_keybind_overrides() {
 
 # --- The controller.
 
-# tui_draw SCREEN [ARGS]: one frame, or the "too small" notice.
 tui_draw() {
   tui_size
-  if ((TUI_W < 80 || TUI_H < 24)); then tui_screen_small; else "tui_screen_$1" "${@:2}"; fi
+  if ((TUI_W < 80 || TUI_H < 24)); then tui_screen_small; else
+    # A box on top (help, quit): the page dimmed under it.
+    if [[ -n "${TUI_OVERLAY:-}" ]]; then
+      TUI_DIM=1
+      "tui_screen_$1" "${@:2}"
+      TUI_DIM=""
+      "tui_overlay_$TUI_OVERLAY"
+    else
+      "tui_screen_$1" "${@:2}"
+    fi
+  fi
   tui_flush
 }
 
-# tui_screen_page: the current wizard page.
+# tui_screen_page: the current wizard page; the help key in its footer.
 tui_screen_page() {
+  TUI_FOOT_HELP=1
   case "${TUI_PAGES[TUI_PAGE]}" in
     welcome) tui_screen_welcome ;;
     menu:* | drivers | extras) tui_screen_list ;;
     look) tui_screen_look ;;
-    keybinds) tui_screen_keys ;;
-    monitors) tui_screen_monitors ;;
+    keybinds) TUI_PROGRESS="$((TUI_PAGE + 1)) ${#TUI_WIZARD[@]}"; tui_screen_keys ;;
+    monitors) TUI_PROGRESS="$((TUI_PAGE + 1)) ${#TUI_WIZARD[@]}"; tui_screen_monitors ;;
     review) tui_screen_review ;;
   esac
+  TUI_FOOT_HELP=""
 }
 
 # tui_goto INDEX: opens a wizard page with its cursor reset.
@@ -1089,7 +1313,7 @@ tui_other_session_on() {
   return 1
 }
 
-# tui_list_key: a key on a menu or the extras page.
+# tui_list_key: a key on a menu, the drivers or the extras.
 tui_list_key() {
   local id role n
   tui_page_ids
@@ -1101,12 +1325,15 @@ tui_list_key() {
     esac
     return 0
   fi
+  ((TUI_SEL < n)) || TUI_SEL=$((n - 1))
   id=${TUI_IDS[TUI_SEL]}
   case "$KEY" in
     up) TUI_SEL=$((TUI_SEL > 0 ? TUI_SEL - 1 : 0)) ;;
     down | tab) TUI_SEL=$((TUI_SEL < n - 1 ? TUI_SEL + 1 : TUI_SEL)) ;;
     home) TUI_SEL=0 ;;
     end) TUI_SEL=$((n - 1)) ;;
+    pgup) TUI_SEL=$((TUI_SEL > 10 ? TUI_SEL - 10 : 0)) ;;
+    pgdn) TUI_SEL=$((TUI_SEL + 10 < n ? TUI_SEL + 10 : n - 1)) ;;
     space)
       if [[ -z "${TUI_OFF_WHY[$id]:-}" ]]; then
         if [[ -n "${TUI_ON[$id]:-}" ]]; then
@@ -1121,7 +1348,12 @@ tui_list_key() {
       ;;
     d)
       role=${CAT_ROLE[$id]:-}
-      if [[ -n "$role" ]]; then TUI_ON[$id]=1 TUI_DEFAULT[$role]=$id; tui_sync; fi
+      if [[ -n "$role" ]]; then
+        TUI_ON[$id]=1 TUI_DEFAULT[$role]=$id
+        # Next to another desktop only the defaults picked here change (see default_changed).
+        [[ " $TUI_DEFAULTS_SET " == *" $role "* ]] || TUI_DEFAULTS_SET+=" $role"
+        tui_sync
+      fi
       ;;
     enter | right) tui_goto $((TUI_PAGE + 1)) ;;
     back | left) tui_goto $((TUI_PAGE - 1)) ;;
@@ -1130,12 +1362,17 @@ tui_list_key() {
 
 # tui_wizard: the choices, page by page. Returns 0 on "Install now", 1 on quit.
 tui_wizard() {
-  local pager=""
+  local pager="" review=$((${#TUI_PAGES[@]} - 1))
+  TUI_OVERLAY="" TUI_QUICK=""
   tui_goto 0
   while true; do
     if [[ -n "$pager" ]]; then tui_draw pager; else tui_draw page; fi
     tui_read_key 1
     [[ -z "$KEY" ]] && continue
+    if [[ -n "$TUI_OVERLAY" ]]; then
+      tui_overlay_key || return 1
+      continue
+    fi
     if [[ -n "$pager" ]]; then
       local page=$((TUI_R1 - TUI_R0)) max=$((${#TUI_PAGER[@]} - (TUI_R1 - TUI_R0)))
       ((max < 0)) && max=0
@@ -1146,26 +1383,39 @@ tui_wizard() {
         pgdn | space) TUI_OFF=$((TUI_OFF + page < max ? TUI_OFF + page : max)) ;;
         home) TUI_OFF=0 ;;
         end) TUI_OFF=$max ;;
-        esc | back | left | enter | q) pager="" ;;
+        esc | back | left | enter | q | click) pager="" ;;
       esac
       continue
+    fi
+    # A click acts like the key of what was clicked (a row, a button, a step, a key in the footer).
+    if [[ "$KEY" == click ]]; then
+      tui_click
+      [[ -z "$KEY" && -z "$KEY_CHAR" ]] && continue
     fi
     # On the keybindings page Esc and letters belong to the edit field while it is open.
     if [[ "${TUI_PAGES[TUI_PAGE]}" == keybinds ]] && { [[ -n "${TUI_KB_EDIT:-}" ]] || [[ "$KEY_CHAR" == [rR] ]]; }; then
       tui_keys_key
       continue
     fi
+    if [[ "$KEY_CHAR" == "?" ]]; then TUI_OVERLAY=help; continue; fi
     # The monitors page uses letters (R, S, B, A, L) and the arrows itself.
     if [[ "${TUI_PAGES[TUI_PAGE]}" == monitors && "$KEY" != esc && "$KEY" != q ]]; then
       tui_monitors_key
       continue
     fi
-    if [[ "$KEY" == esc || "$KEY" == q ]]; then return 1; fi
+    if [[ "$KEY" == esc || "$KEY" == q ]]; then TUI_OVERLAY=quit TUI_QBTN=1; continue; fi
     case "${TUI_PAGES[TUI_PAGE]}" in
       welcome)
         case "$KEY" in
-          tab | right | left) TUI_BTN=$(((TUI_BTN + 1) % 2)) ;;
-          enter) if ((TUI_BTN == 1)); then return 1; fi; tui_goto 1 ;;
+          tab | right) TUI_BTN=$(((TUI_BTN + 1) % 3)) ;;
+          left) TUI_BTN=$(((TUI_BTN + 2) % 3)) ;;
+          enter)
+            case "$TUI_BTN" in
+              0) tui_goto 1 ;;
+              1) TUI_QUICK=1; tui_goto "$review" ;;
+              2) TUI_OVERLAY=quit TUI_QBTN=1 ;;
+            esac
+            ;;
         esac
         ;;
       menu:* | drivers | extras) tui_list_key ;;
@@ -1184,12 +1434,12 @@ tui_wizard() {
         case "$KEY" in
           tab | right) TUI_BTN=$(((TUI_BTN + 1) % 3)) ;;
           left) TUI_BTN=$(((TUI_BTN + 2) % 3)) ;;
-          back) tui_goto $((TUI_PAGE - 1)) ;;
+          back) tui_review_back ;;
           enter)
             case "$TUI_BTN" in
               0) return 0 ;;
               1) tui_pager_lines; TUI_OFF=0; pager=1 ;;
-              2) tui_goto $((TUI_PAGE - 1)) ;;
+              2) tui_review_back ;;
             esac
             ;;
         esac
@@ -1204,6 +1454,13 @@ tui_answers() {
   tui_sync
   export ASSUME=yes DEFER_FINGERPRINT=1 APPLY_DEFAULTS=1 PRESET_CHOICE SOFTWARE_ITEMS
   export DEFAULT_TERMINAL DEFAULT_BROWSER DEFAULT_FILES DEFAULT_EDITOR DEFAULT_SESSION DRIVER_ITEMS
+  # Next to another desktop: its login screen or Noctalia's, the look shared or not, and only the defaults picked here.
+  if alongside; then
+    if [[ -n "${TUI_ON[login-screen]:-}" ]]; then LOGIN_SCREEN=noctalia; else LOGIN_SCREEN=keep; fi
+    if [[ -n "${TUI_ON[share-look]:-}" ]]; then SHARE_LOOK=yes; else SHARE_LOOK=no; fi
+    DEFAULTS_CHANGED=${TUI_DEFAULTS_SET# }
+    export LOGIN_SCREEN SHARE_LOOK DEFAULTS_CHANGED
+  fi
   KEYBIND_OVERRIDES=$(tui_keybind_overrides)
   export KEYBIND_OVERRIDES
   # The monitor layout is saved only when you changed something, so an earlier layout made while docked stays.
@@ -1215,10 +1472,11 @@ tui_answers() {
   if [[ -n "${TUI_ON[nvidia]:-}" ]]; then export NVIDIA=yes; else export NVIDIA=no; fi
 }
 
-# tui_install: runs STEPS one by one in the background, drawing progress. Returns 1 when a step fails.
+# tui_install: runs STEPS one by one in the background, drawing progress. Returns 1 when a step fails. L switches
+# between the tips and the whole log.
 tui_install() {
   local i pid fn
-  TUI_STATE=()
+  TUI_STATE=() TUI_FULL_LOG=""
   for i in "${!STEPS[@]}"; do TUI_STATE[i]=todo; done
   mkdir -p "$(dirname "$LOG_FILE")"
   : >>"$LOG_FILE"
@@ -1235,6 +1493,10 @@ tui_install() {
     while kill -0 "$pid" 2>/dev/null; do
       tui_draw install
       tui_read_key 0.3
+      if [[ "$KEY" == click ]]; then tui_click; fi
+      if [[ "$KEY_CHAR" == [lL] ]]; then
+        if [[ -n "$TUI_FULL_LOG" ]]; then TUI_FULL_LOG=""; else TUI_FULL_LOG=1; fi
+      fi
     done
     if ! wait "$pid"; then TUI_STATE[i]=fail; return 1; fi
     TUI_STATE[i]="done"
@@ -1242,16 +1504,19 @@ tui_install() {
   return 0
 }
 
-# tui_finish OK: the last screen; reboots when asked.
+# tui_finish OK: the last screen; reboots when asked. Next to another desktop whose login screen stays, Exit comes
+# first: logging out is enough.
 tui_finish() {
-  local ok=$1 reboot=""
+  local ok=$1 reboot="" reboot_btn=0
+  if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then reboot_btn=1; fi
   TUI_BTN=0
   while true; do
     tui_draw "done" "$ok"
     tui_read_key 1
+    if [[ "$KEY" == click ]]; then tui_click; fi
     case "$KEY" in
       tab | right | left) [[ "$ok" == yes ]] && TUI_BTN=$(((TUI_BTN + 1) % 2)) ;;
-      enter) if [[ "$ok" == yes && "$TUI_BTN" == 0 ]]; then reboot=1; fi; break ;;
+      enter) if [[ "$ok" == yes && "$TUI_BTN" == "$reboot_btn" ]]; then reboot=1; fi; break ;;
       esc | q) break ;;
     esac
   done
@@ -1262,7 +1527,11 @@ tui_finish() {
   fi
   if [[ -n "${TUI_ON[fingerprint]:-}" ]]; then ANSWER_fingerprint=yes enroll_fingerprint; fi
   if [[ -n "$reboot" ]]; then systemctl reboot; fi
-  log "Done. Reboot to start Umbriel: systemctl reboot"
+  if [[ "$reboot_btn" == 1 ]]; then
+    log "Done. Log out; $(host_session_hint)"
+  else
+    log "Done. Reboot to start Umbriel: systemctl reboot"
+  fi
 }
 
 tui_main() {
@@ -1271,10 +1540,12 @@ tui_main() {
   kb_load
   mon_scan
   mon_load
-  tui_colors "$(tui_color_mode "${TERM:-}" "${COLORTERM:-}")"
+  TUI_MODE=$(tui_color_mode "${TERM:-}" "${COLORTERM:-}")
+  tui_colors "$TUI_MODE"
   tui_glyphs "${TERM:-}"
   tui_detect
   tui_defaults
+  tui_installed_scan
   tui_start
   if ! tui_wizard; then
     tui_stop
@@ -1287,9 +1558,400 @@ tui_main() {
   tui_stop
   echo "The installer needs your password once, for dnf and the system settings."
   sudo_session
+  host_remember
   save_choices
   tui_start
   if tui_install; then tui_finish yes; else tui_finish no; fi
+}
+
+# tui_hit ROW COL WIDTH ACTION: a place the mouse can click (see tui_click).
+tui_hit() {
+  [[ -z "${TUI_DIM:-}" ]] || return 0
+  TUI_HITS+=("$1 $2 $(($2 + $3 - 1)) $4")
+}
+
+# tui_click: the action of the clicked place, as a key: "goto N" opens page N, "row I" picks row I (and ticks it),
+# "btn I" presses button I, "key NAME" and "char C" act like that key. Nothing clickable there: KEY="".
+tui_click() {
+  local i row c1 c2 act arg
+  for ((i = ${#TUI_HITS[@]} - 1; i >= 0; i--)); do
+    read -r row c1 c2 act arg <<<"${TUI_HITS[i]}"
+    ((MOUSE_Y == row && MOUSE_X >= c1 && MOUSE_X <= c2)) || continue
+    KEY="" KEY_CHAR=""
+    case "$act" in
+      goto) tui_goto "$arg" ;;
+      row) TUI_SEL=$arg KEY=space ;;
+      btn) TUI_BTN=$arg KEY=enter ;;
+      key) KEY=$arg ;;
+      char) KEY=other KEY_CHAR=$arg ;;
+    esac
+    return 0
+  done
+  KEY=""
+}
+
+# The wizard's steps in groups; the sidebar opens the group of the current step and folds the others into a line.
+# "LABEL|first|last" by TUI_WIZARD index (tui_pages fills it).
+tui_groups() {
+  local n=${#TUI_WIZARD[@]} menus=$((${#CATEGORIES[@]}))
+  TUI_GROUPS=("|0|0" "Software|1|$menus" "System|$((menus + 1))|$((menus + 3))" "Look & keys|$((menus + 4))|$((menus + 5))"
+    "Review & install|$((menus + 6))|$((n - 1))")
+}
+
+# tui_step_count INDEX -> what a step holds, for the sidebar: the apps ticked in a menu, the drivers and extras
+# ticked, the monitors on, the look, the keybindings changed.
+tui_step_count() {
+  local page=${TUI_PAGES[$1]:-} id n=0 c
+  case "$page" in
+    menu:*) for id in ${TUI_MENU_IDS[${page#menu:}]}; do [[ -n "${TUI_ON[$id]:-}" ]] && n=$((n + 1)); done ;;
+    drivers) for id in $TUI_DRIVER_IDS; do [[ -n "${TUI_ON[$id]:-}" ]] && n=$((n + 1)); done ;;
+    extras) for id in $TUI_EXTRA_IDS; do [[ -n "${TUI_ON[$id]:-}" ]] && n=$((n + 1)); done ;;
+    monitors) for c in "${MON_ORDER[@]}"; do [[ -n "${MON_ON[$c]:-}" ]] && n=$((n + 1)); done ;;
+    look) [[ "${PRESET_CHOICE:-off}" != off ]] && echo "$PRESET_CHOICE"; return 0 ;;
+    keybinds) for id in "${KB_IDS[@]}"; do [[ "${KB_KEY[$id]}" != "${KB_DEFAULT[$id]}" ]] && n=$((n + 1)); done ;;
+    *) return 0 ;;
+  esac
+  ((n > 0)) && echo "$n"
+  return 0
+}
+
+# tui_key_action KEY -> the click action of a key shown in the footer.
+tui_key_action() {
+  case "$1" in
+    Enter) echo "key enter" ;; Backspace) echo "key back" ;; Esc) echo "key esc" ;; Space) echo "key space" ;;
+    Tab) echo "key tab" ;; D) echo "key d" ;; R) echo "char r" ;; L) echo "char l" ;; "?") echo "char ?" ;;
+    *) echo "" ;;
+  esac
+}
+
+# tui_card ROW COL WIDTH HEIGHT TITLE: a filled box (help, quit) on top of a dimmed screen.
+tui_card() {
+  local r
+  for ((r = $1; r < $1 + $4; r++)); do tui_put "$r" "$2" "$3" "fg,surface" "$(printf '%*s' "$3" '')"; done
+  tui_put "$1" "$2" "$3" "line,surface" "$G_TL$(tui_repeat "$G_H" $(($3 - 2)))$G_TR"
+  for ((r = $1 + 1; r < $1 + $4 - 1; r++)); do
+    tui_put "$r" "$2" 1 "line,surface" "$G_V"
+    tui_put "$r" $(($2 + $3 - 1)) 1 "line,surface" "$G_V"
+  done
+  tui_put $(($1 + $4 - 1)) "$2" "$3" "line,surface" "$G_BL$(tui_repeat "$G_H" $(($3 - 2)))$G_BR"
+  tui_put "$1" $(($2 + 2)) $(($3 - 4)) "accent,surface,b" " $5 "
+}
+
+# tui_overlay_help: the keys and the words the pages use, in plain language.
+tui_overlay_help() {
+  local w=$((TUI_W - 8 < 76 ? TUI_W - 8 : 76)) h=$((TUI_H - 4 < 24 ? TUI_H - 4 : 24)) r c line k v
+  local row=$(((TUI_H - h) / 2 + 1)) col=$(((TUI_W - w) / 2 + 1))
+  local -a lines=("KEYS|" "Up Down|move in a list (the mouse wheel too)" "Space|tick or untick, choose" "D|make it the default (★)"
+    "Enter|next page" "Backspace|previous page" "Esc, Q|quit (asks first; nothing has changed yet)"
+    "Mouse|click a row, a button or a step in the sidebar" "|" "WORDS|"
+    "Compositor|draws your windows; Umbriel is Noctalia's own" "Fallback|a second desktop on the login screen, for emergencies"
+    "Terra|a community repository for Fedora with newer apps" "Flathub|sandboxed apps that update on their own"
+    "Look|colors, fonts, bar and widgets; switch later any time")
+  if [[ -n "${HOST_LABEL:-}" ]]; then lines+=("$HOST_LABEL|stays as it is; Noctalia comes next to it"); fi
+  tui_card "$row" "$col" "$w" "$h" "Help"
+  r=$((row + 2)) c=$((col + 3))
+  for line in "${lines[@]}"; do
+    ((r < row + h - 2)) || break
+    k=${line%%|*} v=${line#*|}
+    if [[ -z "$v" ]]; then tui_put "$r" "$c" 20 "muted,surface,b" "$k"; else
+      tui_put "$r" "$c" 13 "bright,surface,b" "$k"
+      tui_put "$r" $((c + 14)) $((w - 18)) "fg,surface" "${v//★/$G_STAR}"
+    fi
+    r=$((r + 1))
+  done
+  tui_put $((row + h - 2)) "$c" $((w - 6)) "muted,surface" "Press ? or Esc to close."
+}
+
+# tui_overlay_quit: asks before throwing the choices away.
+tui_overlay_quit() {
+  local w=52 h=8 row col
+  row=$(((TUI_H - h) / 2 + 1)) col=$(((TUI_W - w) / 2 + 1))
+  tui_card "$row" "$col" "$w" "$h" "Quit the installer?"
+  tui_put $((row + 2)) $((col + 3)) $((w - 6)) "fg,surface" "Nothing has changed. Run it again any time;"
+  tui_put $((row + 3)) $((col + 3)) $((w - 6)) "fg,surface" "your choices so far are not kept."
+  local save=$TUI_C0
+  TUI_C0=$((col + 3))
+  tui_buttons $((row + 5)) "$TUI_QBTN" "Quit" "Stay"
+  TUI_C0=$save
+}
+
+tui_extras_alongside() {
+  local dm=${TUI_DM:-its login screen}
+  TUI_EXTRAS+=("login-screen|Noctalia login screen|Replace $dm with Noctalia's login screen. Without it, $dm stays and lists Umbriel as a session."
+    "share-look|The look in $HOST_LABEL too|Noctalia's colors, icons and fonts also for GTK and KDE apps in $HOST_LABEL. Without it, $HOST_LABEL keeps its own look and Noctalia styles only Umbriel.")
+}
+
+# tui_subtitle PAGE -> one line in plain words: what the page is for.
+tui_subtitle() {
+  case "$1" in
+    menu:desktop) echo "The compositor draws your windows. Tick one or more; $G_STAR is the one the login screen starts." ;;
+    menu:fallback)
+      if [[ -n "${HOST_LABEL:-}" ]]; then echo "$HOST_LABEL is already your fallback desktop, so nothing is needed here."; else
+        echo "A second, minimal desktop on the login screen, for when the compositor breaks. Optional."; fi ;;
+    menu:terminal) echo "Tick the terminals you want. $G_STAR opens with Super+Return." ;;
+    menu:browser) echo "Tick the browsers you want. $G_STAR is the one your links open in." ;;
+    menu:files) echo "File managers. $G_STAR opens your folders (Super+E)." ;;
+    menu:office) echo "Documents, PDFs, notes and text. $G_STAR opens text files (Super+T)." ;;
+    menu:media) echo "Music, video and pictures." ;;
+    menu:creative) echo "Drawing, photos, video editing and screen recording." ;;
+    menu:chat) echo "Messengers, calls and mail." ;;
+    menu:gaming) echo "Steam, launchers and tools that help games run." ;;
+    menu:dev) echo "Editors, IDEs, containers and developer tools." ;;
+    menu:langs) echo "Programming languages and their package managers." ;;
+    menu:ai) echo "Coding agents for the terminal; they install into your home folder." ;;
+    menu:utils) echo "Small tools for every day." ;;
+    drivers) echo "What this machine's hardware needs. The recommended ones are ticked." ;;
+    extras) echo "Things to set up besides the apps." ;;
+    *) echo "" ;;
+  esac
+}
+
+# tui_source_color LABEL -> the color a source is shown in: Fedora, RPM Fusion, Terra and Flathub each their own,
+# the rest (vendors, npm, downloads) muted.
+tui_source_color() {
+  case "$1" in Fedora) echo blue ;; "RPM Fusion") echo orange ;; Terra) echo purple ;; Flathub) echo green ;; *) echo muted ;; esac
+}
+
+# tui_installed_scan: TUI_INSTALLED[id] for apps and drivers already on the machine (their first package, or the
+# Flatpak), so a second run shows what is there. One rpm and one flatpak call.
+tui_installed_scan() {
+  local id pkg name
+  local -A first=() have=()
+  declare -gA TUI_INSTALLED=()
+  for id in "${CAT_IDS[@]}"; do
+    case "${CAT_SOURCE[$id]}" in npm | uvtool | script) continue ;; esac
+    first[$id]=${CAT_PACKAGES[$id]%% *}
+  done
+  for id in $TUI_DRIVER_IDS; do first[$id]=${DRV_PACKAGES[$id]%% *}; done
+  while read -r name; do [[ -n "$name" ]] && have[$name]=1; done < <(
+    rpm -q --qf '%{NAME}\n' "${first[@]}" 2>/dev/null | grep -v ' ' || true
+    flatpak list --app --columns=application 2>/dev/null || true
+  )
+  for id in "${!first[@]}"; do
+    pkg=${first[$id]}
+    [[ -n "${have[$pkg]:-}" ]] && TUI_INSTALLED[$id]=1
+  done
+  return 0
+}
+
+# tui_step_line N TITLE TEXT: a numbered step of "How it works".
+tui_step_line() {
+  tui_put "$TUI_ROW" "$TUI_C0" 3 "page,accent,b" " $1 "
+  tui_put "$TUI_ROW" $((TUI_C0 + 4)) 8 "bright,,b" "$2"
+  tui_put "$TUI_ROW" $((TUI_C0 + 13)) $((${TUI_TW:-$TUI_CW} - 13)) fg "$3"
+  TUI_ROW=$((TUI_ROW + 1))
+}
+
+# tui_row_label ID -> the name of an app, a driver or an extra.
+tui_row_label() {
+  if [[ -n "${CAT_LABEL[$1]:-}" ]]; then echo "${CAT_LABEL[$1]}"; elif [[ -n "${DRV_LABEL[$1]:-}" ]]; then echo "${DRV_LABEL[$1]}"; else tui_extra "$1" label; fi
+}
+
+# tui_details ID WIDE: what it is, where it comes from, whether it is installed, and the keys for it.
+tui_details() {
+  local id=$1 wide=$2 role src
+  if [[ -n "${CAT_LABEL[$id]:-}" ]]; then
+    tui_text fg "${CAT_ABOUT[$id]}"
+    ((wide)) || return 0
+    tui_gap
+    src=$(tui_source_label "$id")
+    tui_kv Source "$src" "$(tui_source_color "$src")"
+    case "${CAT_SOURCE[$id]}" in
+      script) ;;
+      *) tui_kv Package "${CAT_PACKAGES[$id]}" cyan ;;
+    esac
+    if [[ -n "${TUI_INSTALLED[$id]:-}" ]]; then tui_kv Status "already installed" cyan; fi
+    role=${CAT_ROLE[$id]:-}
+    tui_gap
+    tui_keyline Space "tick it"
+    if [[ -n "$role" ]]; then
+      if [[ "$role" == session ]]; then
+        if [[ "${TUI_DEFAULT[$role]:-}" == "$id" ]]; then tui_text accent "$G_STAR the login screen starts it"; else tui_keyline D "the login screen starts it"; fi
+      elif [[ "${TUI_DEFAULT[$role]:-}" == "$id" ]]; then
+        tui_text accent "$G_STAR the default $role"
+      else
+        tui_keyline D "make it the default $role"
+      fi
+    fi
+  elif [[ -n "${DRV_LABEL[$id]:-}" ]]; then
+    tui_text fg "${DRV_ABOUT[$id]}"
+    ((wide)) || return 0
+    tui_gap
+    tui_kv Found "${HW_FOUND[$id]}" fg
+    src=$(tui_source_label "$id")
+    tui_kv Source "$src" "$(tui_source_color "$src")"
+    tui_kv Package "${DRV_PACKAGES[$id]}" cyan
+    if [[ -n "${TUI_INSTALLED[$id]:-}" ]]; then tui_kv Status "already installed" cyan; fi
+  else
+    tui_text fg "$(tui_extra "$id" about)"
+    if [[ "$id" == fingerprint && -n "${HW_FOUND[fingerprint-reader]:-}" ]]; then tui_text muted "found: ${HW_FOUND[fingerprint-reader]}"; fi
+    if [[ -n "${TUI_OFF_WHY[$id]:-}" ]]; then tui_gap; tui_text muted "${TUI_OFF_WHY[$id]}"; fi
+  fi
+}
+
+# tui_kv KEY VALUE COLOR: a "Source  Terra" line in the details.
+tui_kv() {
+  ((TUI_ROW <= ${TUI_RLIMIT:-$TUI_R1})) || return 0
+  tui_put "$TUI_ROW" "$TUI_COL" 9 muted "$1"
+  tui_put "$TUI_ROW" $((TUI_COL + 9)) $((TUI_TW - 9)) "$3" "$2"
+  TUI_ROW=$((TUI_ROW + 1))
+}
+
+# tui_keyline KEY TEXT [WIDTH]: a key cap and what it does, the text WIDTH columns in (at least past the key).
+tui_keyline() {
+  local kw=${3:-9}
+  ((TUI_ROW <= ${TUI_RLIMIT:-$TUI_R1})) || return 0
+  ((${#1} + 3 > kw)) && kw=$((${#1} + 3))
+  tui_put "$TUI_ROW" "$TUI_COL" $((${#1} + 2)) "bright,line,b" " $1 "
+  tui_put "$TUI_ROW" $((TUI_COL + kw)) $((TUI_TW - kw)) fg "$2"
+  TUI_ROW=$((TUI_ROW + 1))
+}
+
+# tui_legend ROW: what the source colors mean.
+tui_legend() {
+  local col=$TUI_C0 s
+  tui_put "$1" "$col" 22 muted "Where apps come from:"
+  col=$((col + 22))
+  for s in Fedora "RPM Fusion" Terra Flathub; do
+    tui_put "$1" "$col" ${#s} "$(tui_source_color "$s")" "$s"
+    col=$((col + ${#s} + 2))
+  done
+  tui_put "$1" "$col" $((TUI_C0 + TUI_CW - col)) muted "vendor repos $G_DOT $G_INST installed"
+}
+
+# tui_group_of INDEX -> the name of the step's group, for the top bar.
+tui_group_of() {
+  local g label first last
+  for g in "${TUI_GROUPS[@]}"; do
+    IFS='|' read -r label first last <<<"$g"
+    if (($1 >= first && $1 <= last)); then echo "${label:-Welcome}"; return 0; fi
+  done
+}
+
+# tui_rgb HEX -> REPLY: the escape-code color for the color mode, as "38;2;r;g;b" style digits without the 38/48.
+tui_rgb() {
+  local r=$((16#${1:0:2})) g=$((16#${1:2:2})) b=$((16#${1:4:2}))
+  if [[ "$TUI_MODE" == truecolor ]]; then REPLY="2;$r;$g;$b"; return 0; fi
+  if ((r == g && g == b)); then
+    if ((r < 8)); then REPLY="5;16"; elif ((r > 248)); then REPLY="5;231"; else REPLY="5;$(((r - 8) * 24 / 247 + 232))"; fi
+    return 0
+  fi
+  REPLY="5;$((16 + 36 * ((r * 5 + 127) / 255) + 6 * ((g * 5 + 127) / 255) + (b * 5 + 127) / 255))"
+}
+
+# tui_preview ROW COL WIDTH HEIGHT NAME: NAME's preview in WIDTH x HEIGHT characters (nothing on the console, in a
+# dimmed screen or without a preview file).
+tui_preview() {
+  local row=$1 col=$2 w=$3 h=$4 name=$5 key file pw ph x y py1 py2 px line="" c1 c2 i
+  [[ "$TUI_MODE" != 16 && -z "${TUI_DIM:-}" ]] || return 0
+  file="$REPO_DIR/config/noctalia/previews/$name.txt"
+  [[ -f "$file" ]] || return 0
+  declare -gA TUI_PV_CACHE
+  key="$name:$w:$h:$TUI_MODE"
+  if [[ -z "${TUI_PV_CACHE[$key]:-}" ]]; then
+    local -a px_rows
+    mapfile -t px_rows <"$file"
+    read -r pw ph <<<"${px_rows[0]}"
+    local out=""
+    for ((y = 0; y < h; y++)); do
+      py1=$((1 + (2 * y) * ph / (2 * h))) py2=$((1 + (2 * y + 1) * ph / (2 * h)))
+      line=""
+      for ((x = 0; x < w; x++)); do
+        px=$(((x * pw / w) * 6))
+        tui_rgb "${px_rows[py1]:px:6}"; c1=$REPLY
+        tui_rgb "${px_rows[py2]:px:6}"; c2=$REPLY
+        line+="${E}[38;${c1};48;${c2}m▀"
+      done
+      out+="$line"$'\n'
+    done
+    TUI_PV_CACHE[$key]=$out
+  fi
+  i=0
+  while IFS= read -r line; do
+    TUI_BUF+="${E}[$((row + i));${col}H$line${E}[0m"
+    i=$((i + 1))
+  done <<<"${TUI_PV_CACHE[$key]%$'\n'}"
+}
+
+# tui_look_colors NAME -> the eight colors of a look's "# colors =" line (surface, card, text, accents), without #.
+tui_look_colors() {
+  sed -n 's/^# colors = //p' "$REPO_DIR/config/noctalia/presets/$1.toml" 2>/dev/null | tr -d '#'
+}
+
+# tui_swatches ROW COL NAME [SMALL]: the palette as blocks (three small dots with SMALL); nothing on the console.
+tui_swatches() {
+  local hex col=$2 i=0 w=3
+  [[ "$TUI_MODE" != 16 && -z "${TUI_DIM:-}" ]] || return 0
+  [[ -n "${4:-}" ]] && w=1
+  for hex in $(tui_look_colors "$3"); do
+    if [[ -n "${4:-}" ]] && ((i != 0 && i != 3 && i != 4)); then i=$((i + 1)); continue; fi
+    tui_rgb "$hex"
+    if [[ -n "${4:-}" ]]; then
+      TUI_BUF+="${E}[$1;${col}H${E}[0m${E}[38;${REPLY}m$G_SWATCH${E}[0m"
+    else
+      TUI_BUF+="${E}[$1;${col}H${E}[0m${E}[38;${REPLY}m$(tui_repeat "$G_FULL" "$w")${E}[0m"
+    fi
+    col=$((col + w + 1)) i=$((i + 1))
+  done
+}
+
+# The install steps in words for people.
+tui_step_title() {
+  case "$1" in
+    "Language, keyboard") echo "Language and keyboard" ;; Repositories) echo "Adding the package sources" ;;
+    Packages) echo "Installing packages" ;; "Flatpak apps") echo "Installing Flatpak apps" ;;
+    "Other apps") echo "Installing the other apps" ;; "Your configuration") echo "Setting up your desktop" ;;
+    System) echo "Setting up the system" ;; NVIDIA) echo "The NVIDIA driver" ;; "Optional steps") echo "Snapshots and extras" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# The tips while installing, with your own keys.
+tui_tips() {
+  TUI_TIPS=("${KB_KEY[launcher]:-Super+Space} opens the launcher. Type to find apps, files and emoji, or to work out a sum."
+    "${KB_KEY[terminal]:-Super+Return} opens your terminal, ${KB_KEY[browser]:-Super+W} the browser and ${KB_KEY[files]:-Super+E} your files."
+    "Switch the look any time: noctalia-preset lists them, noctalia-preset hanami picks one."
+    "One command updates everything: update (packages, Flatpaks, firmware, drivers and these defaults)."
+    "${KB_KEY[overview]:-Super+O} shows every desk and window at once; type there to start an app."
+    "${KB_KEY[clipboard]:-Super+V} brings back what you copied before, pictures too."
+    "Change any key later: keybinds lists them, keybinds set ACTION KEYS changes one."
+    "${KB_KEY[control-center]:-Super+X} opens the control center: Wi-Fi, Bluetooth, sound, night light."
+    "A snapshot is taken before and after every update, so a bad one can be rolled back."
+    "Docking a laptop? monitors arranges the screens and remembers the layout."
+    "${KB_KEY[screenshot]:-Print} takes a screenshot of an area, ${KB_KEY[record]:-Super+Shift+S} records the screen."
+    "The Plasma or GNOME session on the login screen is there for when something breaks.")
+}
+
+# tui_overlay_key: a key while the help or the quit question is open. Returns 1 to quit the installer.
+tui_overlay_key() {
+  local save
+  if [[ "$KEY" == click ]]; then
+    save=$TUI_BTN
+    tui_click
+    if [[ "$TUI_OVERLAY" == quit && "$KEY" == enter ]]; then TUI_QBTN=$TUI_BTN; fi
+    TUI_BTN=$save
+    # A click outside the help box closes it.
+    if [[ "$TUI_OVERLAY" == help && -z "$KEY" ]]; then TUI_OVERLAY=""; return 0; fi
+  fi
+  case "$TUI_OVERLAY" in
+    help)
+      if [[ "$KEY" == esc || "$KEY" == q || "$KEY" == enter || "$KEY_CHAR" == "?" ]]; then TUI_OVERLAY=""; fi
+      ;;
+    quit)
+      case "$KEY" in
+        tab | right | left) TUI_QBTN=$(((TUI_QBTN + 1) % 2)) ;;
+        enter) if ((TUI_QBTN == 0)); then return 1; fi; TUI_OVERLAY="" ;;
+        esc) TUI_OVERLAY="" ;;
+        *) case "$KEY_CHAR" in y | Y) return 1 ;; n | N) TUI_OVERLAY="" ;; esac ;;
+      esac
+      ;;
+  esac
+  return 0
+}
+
+# tui_review_back: from the review back to where you came from (the welcome screen after a quick install).
+tui_review_back() {
+  if [[ -n "$TUI_QUICK" ]]; then TUI_QUICK=""; tui_goto 0; TUI_BTN=1; else tui_goto $((TUI_PAGE - 1)); fi
 }
 
 tui_pages

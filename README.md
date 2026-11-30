@@ -21,6 +21,9 @@ all up to date.
 
 - **The Noctalia shell:** bar, launcher, control center, notifications, lock screen, desktop widgets and wallpapers,
   with its own login screen.
+- **Fresh or next to your desktop:** made for a minimal Fedora, and just as happy on Workstation or the KDE edition,
+  where GNOME or Plasma, its login screen, look and apps stay as they are. Run it again any time to add apps.
+  → [The installer](docs/installer.md)
 - **Your compositor:** Umbriel (default), Hyprland, niri and/or MangoWC, all with the same keybindings. Pick one on
   the login screen; a minimal KDE Plasma or GNOME session can stay as a fallback. → [Compositors](docs/compositors.md)
 - **12 looks:** each one changes the palette, font, bar, panels, desktop widgets, lock screen, window style and icons
@@ -73,12 +76,13 @@ know: macOS, GNOME, two r/unixporn rices and two anime looks.
 
 ## The installer
 
-Every app, driver, monitor, look and keybinding on its own page, with a review before anything changes.
+Every app, driver, monitor, look and keybinding on its own page, with a preview of each look, help on **?**, the
+mouse, a **Quick install** for the recommended choices and a review before anything changes.
 
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/installer-menus.jpg" alt="The installer's browser menu: a list to tick, where each app comes from, and the default"></td>
-<td width="50%"><img src="docs/screenshots/installer-looks.jpg" alt="The installer's look page with the twelve looks"></td>
+<td width="50%"><img src="docs/screenshots/installer-looks.jpg" alt="The installer's Look page: the twelve looks with their colors, and a preview of mocha drawn in the terminal"></td>
 </tr>
 </table>
 

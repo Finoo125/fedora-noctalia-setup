@@ -110,7 +110,11 @@ before=$FAILS
 printf '%s\n' '==> Packages' '[ 98/157] Installing umbriel-nightly' >"$LOG_FILE"
 TUI_STATE=("done" run skip) TUI_STEP=1 TUI_LOG_START=0
 tui_screen_install
-assert_true "the install shows dnf's counter"       grep -q "98 / 157" <<<"$(plain)"
+assert_true "the install shows dnf's counter"       grep -q "98 of 157" <<<"$(plain)"
+assert_true "as a percentage too"                   grep -q "62%" <<<"$(plain)"
+assert_true "the step in words"                    grep -q "Installing packages" <<<"$(plain)"
+assert_true "a tip while it runs"                  grep -q "While you wait" <<<"$(plain)"
+assert_true "skipped steps say why"                grep -q "not needed" <<<"$(plain)"
 assert_eq "2" "$TUI_DONE_STEPS" "done and skipped steps count as finished"
 
 # The keybindings page: change one, refuse a taken key, reset.
@@ -147,4 +151,77 @@ assert_eq "off" "$MON_LAPTOP_DOCKED" "L switches the laptop screen while docked"
 TUI_SEL=0; KEY=space KEY_CHAR=" "; tui_monitors_key; TUI_SEL=1; KEY=space KEY_CHAR=" "; tui_monitors_key
 assert_true "the last screen that is on stays on" test -n "${MON_ON[DP-5]}"
 assert_true "a change is saved at install" test -n "$TUI_MON_CHANGED"
+# The redesign: grouped steps, plain-language pages, clicks, help, the quit question, quick install, previews.
+TUI_PAGE=4; TUI_SEL=0; TUI_TOP=0; tui_screen_list
+assert_true "the sidebar opens the current group"   grep -q "SOFTWARE" <<<"$(plain)"
+assert_true "and folds the others into a line"      grep -q "Look & keys" <<<"$(plain)"
+assert_true "the page says what it is for"          grep -q "links open in" <<<"$(plain)"
+assert_true "ticked apps are counted"               grep -qE "[0-9]+ of 10 ticked" <<<"$(plain)"
+row=$(printf '%s\n' "${TUI_HITS[@]}" | awk '$4 == "row" && $5 == 1 {print $1; exit}')
+before=${TUI_ON[chromium]:-}
+MOUSE_Y=$row MOUSE_X=$((TUI_C0 + 4)); KEY=click; tui_click
+assert_eq "space|1" "$KEY|$TUI_SEL" "a click on a row picks it and ticks it"
+tui_list_key
+assert_false "chromium changed" test "${TUI_ON[chromium]:-}" == "$before"
+step=$(printf '%s\n' "${TUI_HITS[@]}" | awk '$4 == "goto" && $5 == 2 {print $1; exit}')
+MOUSE_Y=$step MOUSE_X=4; KEY=click; tui_click
+assert_eq "2" "$TUI_PAGE" "a click on a step in the sidebar opens it"
+TUI_PAGE=4; tui_screen_list
+MOUSE_Y=$TUI_H MOUSE_X=$(( $(printf '%s\n' "${TUI_HITS[@]}" | awk -v h="$TUI_H" '$1 == h && $4 == "key" && $5 == "enter" {print $2; exit}') + 1 ))
+KEY=click; tui_click
+assert_eq "enter" "$KEY" "the keys in the footer can be clicked"
+MOUSE_Y=1 MOUSE_X=1; KEY=click; tui_click
+assert_eq "" "$KEY" "a click on nothing does nothing"
+tui_read_key 1 <<<$'\e[<0;12;7M'
+assert_eq "click|12|7" "$KEY|$MOUSE_X|$MOUSE_Y" "a mouse click is read"
+tui_read_key 1 <<<$'\e[<65;12;7M'
+assert_eq "down" "$KEY" "the wheel scrolls"
+tui_read_key 1 <<<$'\e[<0;12;7m'
+assert_eq "other" "$KEY" "a release is no click"
+
+TUI_FOOT_HELP=1 TUI_DIM=1; tui_screen_list; TUI_DIM=""; tui_overlay_help; TUI_FOOT_HELP=""
+assert_true "? explains the keys"                   grep -q "tick or untick" <<<"$(plain)"
+assert_true "and the words"                         grep -q "Compositor" <<<"$(plain)"
+TUI_OVERLAY=quit TUI_QBTN=1 KEY=enter KEY_CHAR=""
+assert_true "Stay keeps the installer open" tui_overlay_key
+assert_eq "" "$TUI_OVERLAY" "and closes the question"
+TUI_OVERLAY=quit TUI_QBTN=0 KEY=enter
+assert_false "Quit quits" tui_overlay_key
+TUI_OVERLAY=quit KEY=other KEY_CHAR=n
+tui_overlay_key; assert_eq "" "$TUI_OVERLAY" "n stays too"
+TUI_OVERLAY=""
+TUI_QUICK=1 TUI_PAGE=20; tui_review_back
+assert_eq "0" "$TUI_PAGE" "back from a quick install's review goes to the welcome screen"
+TUI_QUICK="" TUI_PAGE=20; tui_review_back
+assert_eq "19" "$TUI_PAGE" "otherwise to the page before"
+
+assert_eq "8" "$(tui_look_colors mocha | wc -w)" "every look has its eight colors"
+tui_colors truecolor; TUI_BUF=""
+tui_preview 5 40 20 6 glass
+assert_eq "120" "$(grep -o '▀' <<<"$TUI_BUF" | wc -l)" "a preview is drawn with half blocks"
+assert_true "in true color"                         grep -q '38;2;' <<<"$TUI_BUF"
+assert_true "and cached"                            test -n "${TUI_PV_CACHE[glass:20:6:truecolor]:-}"
+tui_colors 256; TUI_BUF=""; tui_preview 5 40 20 6 glass
+assert_true "in 256 colors too"                     grep -q '38;5;' <<<"$TUI_BUF"
+tui_colors 16; TUI_BUF=""; tui_preview 5 40 20 6 glass
+assert_eq "" "$TUI_BUF" "not on the console"
+
+# Next to GNOME: it is named, its login screen and look stay unless chosen, and only picked defaults change.
+HOST_DESKTOP=gnome HOST_LABEL=GNOME TUI_DM=GDM
+tui_extras_alongside
+TUI_EXTRA_IDS=""; for e in "${TUI_EXTRAS[@]}"; do TUI_EXTRA_IDS+="${e%%|*} "; done
+tui_defaults
+TUI_BTN=0; tui_screen_welcome
+assert_true "the welcome screen names GNOME"        grep -q "GNOME found" <<<"$(plain)"
+assert_true "the fallback menu knows GNOME is there" test -n "${TUI_OFF_WHY[gnome]:-}"
+TUI_PAGE=16; TUI_SEL=0; TUI_TOP=0; tui_screen_list
+assert_true "the extras ask about GDM"              grep -q "Noctalia login screen" <<<"$(plain)"
+assert_true "and about the look in GNOME"           grep -q "The look in GNOME too" <<<"$(plain)"
+TUI_PAGE=4; TUI_SEL=1; KEY=d; tui_list_key
+(
+  tui_answers
+  assert_eq "keep|no" "$LOGIN_SCREEN|$SHARE_LOOK" "GDM and GNOME's look stay unless ticked"
+  assert_eq "browser" "$DEFAULTS_CHANGED" "only the default picked here changes"
+) || FAILS=$((FAILS + 1))
+HOST_DESKTOP="" HOST_LABEL=""
 finish

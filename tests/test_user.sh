@@ -7,6 +7,7 @@ source lib/catalog.sh
 source lib/locale.sh
 source lib/user.sh
 source lib/looks.sh
+source lib/host.sh
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 

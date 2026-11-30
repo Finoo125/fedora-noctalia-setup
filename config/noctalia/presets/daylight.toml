@@ -3,6 +3,7 @@
 # source = https://w.wallhaven.cc/full/5y/wallhaven-5ymyz7.jpg
 # icons = Papirus-Light
 # windows = corners=10 border=2 outer=0 gaps=14 shadow=on blur=on
+# colors = #f5f6f8 #e7ebf0 #1b2230 #2d5f8b #b85c7a #a87322 #3f7a4a #2a7f86
 [theme]
 mode            = "light"
 source          = "custom"

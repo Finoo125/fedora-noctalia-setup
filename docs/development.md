@@ -21,6 +21,7 @@ lib/
   keybinds.sh           the keybindings table and its translation into each compositor
   monitors.sh           monitors from /sys and their EDID, the layout, and its translation into each compositor
   looks.sh              a look's window style in each compositor, its icons, the palette links, renamed looks
+  host.sh               installing next to another desktop: what is found, remembered and left alone
   packages.sh           repositories, the base package lists, the dnf transactions, Flatpaks
   apps.sh               apps that install themselves (JetBrains Toolbox, Claude Code, ArtCraft, npm/PyPI tools)
   user.sh               per-user config: compositor stubs, looks, default apps, migration
@@ -30,7 +31,7 @@ lib/
 config/
   keybinds.tsv          the standard keybindings
   umbriel/ hypr/ niri/ mango/   compositor defaults (included by the user's own config)
-  noctalia/             Noctalia defaults, the looks (presets/) and their palettes (palettes/)
+  noctalia/             Noctalia defaults, the looks (presets/), their palettes (palettes/) and previews (previews/)
   xdg-desktop-portal/   portal settings per compositor
   ...                   terminals, GTK, MIME defaults, wallpapers, snapper
 tests/                  unit tests (test_*.sh) and CI-only container checks
@@ -56,7 +57,7 @@ docs/                   these guides
 | A menu | `CATEGORIES` in `lib/catalog.sh`; the installer builds its pages from it |
 | A driver | a row in `DRIVERS` and a match in `hw_scan` (`lib/drivers.sh`) |
 | A keybinding | a row in `config/keybinds.tsv`; a new window action needs a case in each `kb_*_action` |
-| A look | `config/noctalia/presets/NAME.toml` with `# wallpaper =`, `# source =`, `# icons =` and `# windows =` lines; its own palette in `config/noctalia/palettes/` |
+| A look | `config/noctalia/presets/NAME.toml` with `# wallpaper =`, `# source =`, `# icons =`, `# windows =` and `# colors =` lines; its own palette in `config/noctalia/palettes/`; a screenshot in `docs/screenshots/looks/NAME.jpg`, then `tests/look_previews.sh` for the installer's preview |
 | A compositor | a `desktop` row in the catalog, defaults in `config/NAME/`, a stub and portal file in `setup_compositors`, generators in `lib/keybinds.sh`, `lib/monitors.sh` and `lib/looks.sh`, its session in `session_name`, its panel command in `bin/dock-watch` |
 
 ## Tests and CI

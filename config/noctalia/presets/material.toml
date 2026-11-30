@@ -3,6 +3,7 @@
 # source = https://w.wallhaven.cc/full/gw/wallhaven-gw5ypd.jpg
 # icons = Papirus-Dark
 # windows = corners=20 border=3 outer=0 gaps=16 shadow=off blur=off
+# colors = #0f1416 #1b2022 #dee3e6 #85d2e7 #b2cbd3 #bfc4eb #004e5d #334a51
 # The one look that follows the wallpaper: Material's Tonal Spot stays readable with any picture.
 [theme]
 mode             = "dark"

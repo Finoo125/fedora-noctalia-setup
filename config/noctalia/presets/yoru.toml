@@ -3,6 +3,7 @@
 # source = https://w.wallhaven.cc/full/wy/wallhaven-wy6vqx.jpg
 # icons = Papirus-Dark
 # windows = corners=14 border=1 outer=0 gaps=14 shadow=on blur=on
+# colors = #0b1020 #141c34 #e8ecf7 #ffb36b #7cc7ff #c9a7ff #8fd6a8 #ff7a85
 [theme]
 mode            = "dark"
 source          = "custom"

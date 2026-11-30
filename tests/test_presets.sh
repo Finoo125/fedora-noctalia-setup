@@ -20,6 +20,9 @@ for f in "${presets[@]}"; do
   assert_true "$name sets every part of the window style" \
     grep -qE '^# windows = corners=[0-9]+ border=[0-9]+ outer=[0-9]+ gaps=[0-9]+ shadow=(on|off) blur=(on|off)$' "$f"
   assert_true "$name sets a font" grep -qE '^font_family *= *"[^"]+"' "$f"
+  assert_true "$name lists its eight colors" grep -qE '^# colors = (#[0-9a-f]{6} ){7}#[0-9a-f]{6}$' "$f"
+  assert_eq "80 44" "$(head -1 "config/noctalia/previews/$name.txt" 2>/dev/null)" "$name has an installer preview"
+  assert_eq "480" "$(sed -n '2,$p' "config/noctalia/previews/$name.txt" | awk '{print length}' | sort -u | paste -sd,)" "of 44 rows of 80 pixels"
   assert_false "$name keeps the template list of the base config" grep -q 'builtin_ids' "$f"
   assert_false "$name's widgets follow the screen that is on, not one connector" grep -q '^output = ' "$f"
   palette=$(sed -n 's/^custom_palette *= *"\(.*\)"/\1/p' "$f")
@@ -161,7 +164,7 @@ echo "$3 $4" >>"$HOME/gsettings"
 FAKE
 chmod +x "$tmp/bin/noctalia" "$tmp/bin/curl" "$tmp/bin/gsettings"
 echo /walls/old.jpg >"$tmp/home/wallpaper"
-run() { HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" XDG_STATE_HOME="$tmp/home/.local/state" \
+run() { HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" XDG_STATE_HOME="$tmp/home/.local/state" HOST_SESSION_DIRS="$tmp/none" \
   DBUS_SESSION_BUS_ADDRESS=fake PATH="$tmp/bin:$PATH" bin/noctalia-preset "$@"; }
 active="$tmp/home/.config/noctalia/30-preset.toml"
 

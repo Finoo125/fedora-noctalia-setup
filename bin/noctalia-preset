@@ -13,6 +13,10 @@ set -euo pipefail
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
 # shellcheck source=lib/looks.sh
 source "$REPO_DIR/lib/looks.sh"
+# shellcheck source=lib/host.sh
+source "$REPO_DIR/lib/host.sh"
+load_choices
+host_detect
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
 dirs=("$REPO_DIR/config/noctalia/presets" "$config_dir/noctalia-presets")
 active="$config_dir/noctalia/30-preset.toml"
@@ -72,7 +76,8 @@ list() {
 # Umbriel, niri and MangoWC reload on their own.
 style() {
   write_look_files "$config_dir" "${1:-}"
-  apply_look_desktop "${1:-}" || echo "Could not set the icon theme (gsettings)." >&2
+  # Next to another desktop its icons and GTK theme stay, unless the look is shared (see lib/host.sh).
+  if look_shared; then apply_look_desktop "${1:-}" || echo "Could not set the icon theme (gsettings)." >&2; fi
   if pgrep -x Hyprland >/dev/null 2>&1; then hyprctl reload >/dev/null 2>&1 || true; fi
 }
 

@@ -3,6 +3,7 @@
 # source = https://w.wallhaven.cc/full/ly/wallhaven-lyz3d2.png
 # icons = Papirus-Dark
 # windows = corners=0 border=1 outer=0 gaps=6 shadow=off blur=off
+# colors = #000000 #101216 #d7dbe4 #ff6a4d #9aa7c7 #8fc79a #e6c17a #2a2e38
 [theme]
 mode            = "dark"
 source          = "custom"

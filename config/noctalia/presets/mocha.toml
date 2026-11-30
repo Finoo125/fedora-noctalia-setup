@@ -3,6 +3,7 @@
 # source = https://w.wallhaven.cc/full/je/wallhaven-je8p85.jpg
 # icons = Papirus-Dark
 # windows = corners=12 border=2 outer=0 gaps=12 shadow=off blur=on
+# colors = #1e1e2e #313244 #cdd6f4 #cba6f7 #89b4fa #fab387 #a6e3a1 #f38ba8
 [theme]
 mode            = "dark"
 source          = "builtin"

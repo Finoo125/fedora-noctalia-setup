@@ -187,6 +187,8 @@ remove_replaced_apps() {
   local marker="$STATE_DIR/replaced-packages-removed" transaction extra
   local -a installed=()
   [[ -f "$marker" ]] && return 0
+  # Next to another desktop nothing is removed: those apps belong to it.
+  if alongside; then mkdir -p "$STATE_DIR"; : >"$marker"; return 0; fi
   # `|| true`: none installed is fine, and the process substitution would otherwise fire install.sh's ERR trap.
   # Apps chosen in a menu stay, even when an older install treated them as replaced.
   mapfile -t installed < <(rpm -q --qf '%{NAME}\n' "${REPLACED_PACKAGES[@]}" 2>/dev/null | grep -v ' ' |
