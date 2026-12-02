@@ -358,8 +358,6 @@ setup_user() {
   xdg-user-dirs-update
   mkdir -p "$HOME/.config/noctalia"
   ln -sfn "$REPO_DIR/config/noctalia/00-fedora-noctalia.toml" "$HOME/.config/noctalia/00-fedora-noctalia.toml"
-  mkdir -p "$HOME/.config/noctalia/templates"
-  ln -sfn "$REPO_DIR/config/noctalia/templates/luciole.toml" "$HOME/.config/noctalia/templates/luciole.toml"
   migrate_from_fedora_hyprland "$HOME/.config"
   while read -r src dest; do copy_once "$REPO_DIR/config/$src" "$HOME/.config/$dest"; done < <(user_config_files)
   setup_compositors "$HOME/.config"

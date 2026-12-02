@@ -107,15 +107,19 @@ blurred_desktop = true
 [wallpaper]
 transition = ["fade"]
 
-# Widget cards on the right: the month, then the music.
+# Widget cards on the right: the month, then the music. Noctalia has no right-edge anchor, so the positions are
+# for a 1280x720 screen (placement_*) and Noctalia scales them to the real one; absolute ones would hang off the
+# edge of smaller screens.
 [desktop_widgets]
 enabled      = true
 widget_order = ["deepsea_cal", "deepsea_media"]
 
 [desktop_widgets.widget.deepsea_cal]
 type       = "calendar"
-cx         = 1580.0
+cx         = 1060.0
 cy         = 220.0
+placement_width  = 1280.0
+placement_height = 720.0
 box_width  = 360.0
 box_height = 300.0
 [desktop_widgets.widget.deepsea_cal.settings]
@@ -126,8 +130,10 @@ background_radius  = 24.0
 
 [desktop_widgets.widget.deepsea_media]
 type       = "media_player"
-cx         = 1580.0
+cx         = 1060.0
 cy         = 461.0
+placement_width  = 1280.0
+placement_height = 720.0
 box_width  = 360.0
 box_height = 150.0
 [desktop_widgets.widget.deepsea_media.settings]
