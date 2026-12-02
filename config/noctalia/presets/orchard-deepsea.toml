@@ -1,4 +1,4 @@
-# Preset "orchard-deepsea": orchard after dark. Inter, the same menu bar, dock and widget cards in deep teal glass.
+# Preset "orchard-deepsea": orchard after dark. Inter, the same menu bar and dock, widget cards on the right, in deep teal glass.
 # wallpaper = ~/Pictures/Wallpapers/wallhaven-qrpygl-deepsea.jpg
 # source = https://w.wallhaven.cc/full/qr/wallhaven-qrpygl.jpg
 # tone = #02080b #4fb0bd
@@ -107,14 +107,14 @@ blurred_desktop = true
 [wallpaper]
 transition = ["fade"]
 
-# Widget cards on the left, like the macOS desktop: the month, the weather, the music.
+# Widget cards on the right: the month, then the music.
 [desktop_widgets]
 enabled      = true
-widget_order = ["deepsea_cal", "deepsea_weather", "deepsea_media"]
+widget_order = ["deepsea_cal", "deepsea_media"]
 
 [desktop_widgets.widget.deepsea_cal]
 type       = "calendar"
-cx         = 220.0
+cx         = 1580.0
 cy         = 220.0
 box_width  = 360.0
 box_height = 300.0
@@ -124,22 +124,10 @@ background_color   = "surface"
 background_opacity = 0.72
 background_radius  = 24.0
 
-[desktop_widgets.widget.deepsea_weather]
-type       = "weather"
-cx         = 220.0
-cy         = 471.0
-box_width  = 360.0
-box_height = 170.0
-[desktop_widgets.widget.deepsea_weather.settings]
-background_color   = "surface"
-background_opacity = 0.72
-background_radius  = 24.0
-shadow             = false
-
 [desktop_widgets.widget.deepsea_media]
 type       = "media_player"
-cx         = 220.0
-cy         = 647.0
+cx         = 1580.0
+cy         = 461.0
 box_width  = 360.0
 box_height = 150.0
 [desktop_widgets.widget.deepsea_media.settings]
