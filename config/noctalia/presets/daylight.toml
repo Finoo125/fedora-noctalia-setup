@@ -8,7 +8,6 @@
 mode            = "light"
 source          = "custom"
 custom_palette  = "Daylight"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "IBM Plex Sans"

@@ -9,7 +9,6 @@
 mode            = "light"
 source          = "custom"
 custom_palette  = "Orchard"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "Inter"
@@ -35,7 +34,7 @@ layout          = "simple"
 search_position = "top"
 
 [shell.window_switcher]
-style = "icons"
+style = "compact"
 
 [shell.screen_corners]
 enabled = true

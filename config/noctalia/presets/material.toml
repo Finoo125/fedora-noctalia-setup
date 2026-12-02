@@ -9,7 +9,6 @@
 mode             = "dark"
 source           = "wallpaper"
 wallpaper_scheme = "m3-tonal-spot"
-terminal_colors  = "standard"
 
 [shell]
 font_family         = "Roboto"
@@ -33,7 +32,7 @@ layout   = "full"
 app_grid = true
 
 [shell.window_switcher]
-style = "grid"
+style = "carousel"
 
 [bar.default]
 position             = "bottom"

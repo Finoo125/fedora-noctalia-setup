@@ -8,7 +8,6 @@
 mode            = "dark"
 source          = "builtin"
 builtin         = "Catppuccin"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "Fira Code"
@@ -28,7 +27,7 @@ layout          = "simple"
 search_position = "top"
 
 [shell.window_switcher]
-style = "grid"
+style = "carousel"
 
 # No bar background: every module is its own island, each in its own Catppuccin color.
 [bar.default]

@@ -8,7 +8,6 @@
 mode            = "dark"
 source          = "custom"
 custom_palette  = "Glass"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "Red Hat Text"

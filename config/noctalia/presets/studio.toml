@@ -8,7 +8,6 @@
 mode            = "dark"
 source          = "custom"
 custom_palette  = "Studio"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "Inter"
@@ -33,7 +32,7 @@ layout          = "simple"
 search_position = "top"
 
 [shell.window_switcher]
-style = "icons"
+style = "compact"
 
 # A thin bar floating 8 px from the edges, rounded on all sides, with the clock in the middle.
 [bar.default]
