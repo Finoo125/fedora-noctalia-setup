@@ -9,18 +9,12 @@ builtin = "Ayu"
 enable_builtin_templates = true
 # kcolorscheme: ~/.local/share/color-schemes/noctalia.colors for Dolphin and every KDE/Qt app (via the kde Qt theme),
 # merged into kdeglobals so the Plasma fallback has the same colors. It replaces the plain Qt (qt6ct) template.
-builtin_ids = ["gtk3", "gtk4", "kcolorscheme", "ghostty", "kitty", "btop", "umbriel", "hyprland", "niri", "mango", "foot", "alacritty"]
-# Firefox: Noctalia 5.4.1 has no built-in Firefox template; the pywalfox community template (fetched from
+builtin_ids = ["gtk3", "gtk4", "kcolorscheme", "ghostty", "kitty", "btop", "umbriel", "hyprland", "niri", "mango", "foot", "alacritty", "luciole"]
+# umbriel, hyprland, niri, mango: border and overview colors for each compositor (noctalia.toml/.lua/.kdl/.conf)
+# Firefox: Noctalia has no built-in Firefox template; the pywalfox community template (fetched from
 # api.noctalia.dev) feeds the Pywalfox extension, which Firefox also needs.
 enable_community_templates = true
 community_ids = ["pywalfox"]
-# umbriel, hyprland, niri, mango: border and overview colors for each compositor (noctalia.toml/.lua/.kdl/.conf)
-
-# Luciole's colors (~/.config/luciole/colors.toml). Noctalia 5.4.1 has no built-in Luciole template yet (only its main
-# branch does), so this renders upstream's copy, linked into ~/.config/noctalia/templates by install.sh.
-[theme.templates.user.luciole]
-input_path  = "$XDG_CONFIG_HOME/noctalia/templates/luciole.toml"
-output_path = "$XDG_CONFIG_HOME/luciole/colors.toml"
 
 [shell]
 polkit_agent = true   # password prompts for Btrfs Assistant, Discover and other admin actions
