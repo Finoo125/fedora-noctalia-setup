@@ -8,6 +8,7 @@
 #   noctalia-preset off      back to the plain setup and the wallpaper from before the first look
 # A preset's "# source = URL" line says where its wallpaper comes from; it is downloaded the first time the preset
 # is used. "# source = fedora-night" (or -day) makes it from Fedora's own wallpaper of the installed release.
+# "# tone = #DARK #LIGHT" turns it into a duotone between those two colors (so one picture can serve two looks).
 set -euo pipefail
 # shellcheck source=lib/common.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
@@ -34,10 +35,11 @@ preset_file() {
 
 # fetch_wallpaper FILE: gets a preset's wallpaper when it isn't there yet.
 fetch_wallpaper() {
-  local wall src jxl
+  local wall src jxl tone
   wall=$(look_header "$1" wallpaper)
   wall=${wall/#\~/$HOME}
   src=$(look_header "$1" source)
+  tone=$(look_header "$1" tone)
   if [[ -z "$wall" || -f "$wall" || -z "$src" ]]; then return 0; fi
   mkdir -p "$(dirname "$wall")"
   case "$src" in
@@ -60,6 +62,13 @@ fetch_wallpaper() {
       ;;
     *) echo "Unknown wallpaper source: $src" >&2; return 1 ;;
   esac
+  [[ -n "$tone" ]] || return 0
+  if ! magick "$wall" -colorspace gray +level-colors "${tone/ /,}" -gamma 0.85 -quality 92 "$wall.part"; then
+    rm -f "$wall" "$wall.part" # so the next use tries again
+    echo "Could not make the wallpaper's duotone (needs ImageMagick)" >&2
+    return 1
+  fi
+  mv "$wall.part" "$wall"
 }
 
 list() {
