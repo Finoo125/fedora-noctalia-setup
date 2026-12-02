@@ -13,7 +13,7 @@ all up to date.
 
 <img src="docs/screenshots/mocha-in-use.jpg" alt="The mocha look in use: a Catppuccin bar of floating islands over tiled translucent terminals with bat, fastfetch and btop" width="100%">
 
-<sub>The <code>mocha</code> look, one of twelve. Every screenshot here is a real install.</sub>
+<sub>The <code>mocha</code> look, one of thirteen. Every screenshot here is a real install.</sub>
 
 </div>
 
@@ -26,7 +26,7 @@ all up to date.
   → [The installer](docs/installer.md)
 - **Your compositor:** Umbriel (default), Hyprland, niri and/or MangoWC, all with the same keybindings. Pick one on
   the login screen; a minimal KDE Plasma or GNOME session can stay as a fallback. → [Compositors](docs/compositors.md)
-- **12 looks:** each one changes the palette, font, bar, panels, desktop widgets, lock screen, window style and icons
+- **13 looks:** each one changes the palette, font, bar, panels, desktop widgets, lock screen, window style and icons
   together, and the colors carry over to your terminals, GTK and KDE apps and Firefox. → [Looks](docs/looks.md)
 - **Your apps:** 14 menus with the popular choices for each job, from browsers and terminals to languages and AI
   agents. Stable sources first: Fedora and RPM Fusion, then Terra, then the vendor's own repo, Flathub only without an
@@ -38,10 +38,10 @@ all up to date.
 - **Safety nets:** btrfs snapshots before and after every update, optionally in the boot menu, and Pika Backup for
   real backups. → [Everyday use](docs/everyday.md)
 
-## Twelve looks
+## Thirteen looks
 
 Pick one in the installer, or switch any time: `noctalia-preset hanami`. Six styles of their own, then the ones people
-know: macOS, GNOME, two r/unixporn rices and two anime looks.
+know: macOS (light, and after dark), GNOME, two r/unixporn rices and two anime looks.
 
 <table>
 <tr>
@@ -63,6 +63,11 @@ know: macOS, GNOME, two r/unixporn rices and two anime looks.
 <td align="center"><a href="docs/screenshots/looks/hearth.jpg"><img src="docs/screenshots/looks/hearth.jpg" alt="hearth look"></a><br><b><code>hearth</code></b><br><sub>r/unixporn in Gruvbox, colored blocks</sub></td>
 <td align="center"><a href="docs/screenshots/looks/hanami.jpg"><img src="docs/screenshots/looks/hanami.jpg" alt="hanami look"></a><br><b><code>hanami</code></b><br><sub>pastel anime by day</sub></td>
 <td align="center"><a href="docs/screenshots/looks/yoru.jpg"><img src="docs/screenshots/looks/yoru.jpg" alt="yoru look"></a><br><b><code>yoru</code></b><br><sub>anime night over Tokyo</sub></td>
+</tr>
+<tr>
+<td align="center"><a href="docs/screenshots/looks/orchard-deepsea.jpg"><img src="docs/screenshots/looks/orchard-deepsea.jpg" alt="orchard-deepsea look"></a><br><b><code>orchard-deepsea</code></b><br><sub>orchard after dark, in deep teal glass</sub></td>
+<td></td>
+<td></td>
 </tr>
 </table>
 
@@ -116,7 +121,7 @@ Run it as your normal user. Nothing changes before you press **Install now** on 
 - [Compositors and fallback desktops](docs/compositors.md)
 - [Software](docs/software.md): the menus, sources, default apps, adding an app
 - [Drivers](docs/drivers.md): the hardware scan, NVIDIA and Secure Boot
-- [Looks](docs/looks.md): the twelve looks and how a look is made
+- [Looks](docs/looks.md): the thirteen looks and how a look is made
 - [Keybindings](docs/keybindings.md): the defaults and how to change them
 - [Monitors](docs/monitors.md): layout, rotation, laptops and docks
 - [Everyday use](docs/everyday.md): update, snapshots and backups, power, monitors, your own changes, moving from

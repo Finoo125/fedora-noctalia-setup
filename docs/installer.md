@@ -41,7 +41,7 @@ with the recommended apps and the glass look (on a second run it is **Review my 
 | Drivers | What the hardware scan found and recommends. See [Drivers](drivers.md). |
 | Extras | Fingerprint login (when a reader was found), hourly snapshots of `/home`, snapshots in the boot menu; next to another desktop also its login screen and look (see below). |
 | Monitors | Position, rotation, scale and on/off of each connected monitor, and the laptop screen while docked. See [Monitors](monitors.md). |
-| Look | One of the 12 looks, with a preview of each in a color terminal. See [Looks](looks.md). |
+| Look | One of the 13 looks, with a preview of each in a color terminal. See [Looks](looks.md). |
 | Keybindings | Every keybinding; change any of them. See [Keybindings](keybindings.md). |
 | Review | What will be added, set up and removed. **Show every package** lists them all. |
 | Install | Each step with its progress, the time left, tips about the new desktop and the latest lines of the log (**L** shows the whole log). |

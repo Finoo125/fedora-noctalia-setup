@@ -1,0 +1,149 @@
+# Preset "orchard-deepsea": orchard after dark. Inter, the same menu bar, dock and widget cards in deep teal glass.
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-qrpygl-deepsea.jpg
+# source = https://w.wallhaven.cc/full/qr/wallhaven-qrpygl.jpg
+# tone = #02080b #4fb0bd
+# icons = Papirus-Dark
+# windows = corners=14 border=0 outer=0 gaps=12 shadow=on blur=on
+# colors = #0e1a1e #16272c #e6f4f5 #5fc4cf #8fb6ff #e9d6b8 #9fb8bc #4fb0bd
+# Orchard's waves as a teal duotone (made from orchard's wallpaper on download); one teal, many depths.
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "OrchardDeepSea"
+
+[shell]
+font_family         = "Inter"
+corner_radius_scale = 1.25
+card_borders        = false
+button_borders      = false
+popup_borders       = false
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.45
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = false
+launcher_placement = "floating"
+launcher_position  = "center"
+
+# Like Spotlight: one search field in the middle.
+[shell.launcher]
+layout          = "simple"
+search_position = "top"
+
+[shell.window_switcher]
+style = "compact"
+
+[shell.screen_corners]
+enabled = true
+size    = 12
+
+# The menu bar: edge to edge, translucent; workspace dots on the left, the clock in the middle.
+[bar.default]
+position             = "top"
+thickness            = 36
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 0.66
+compositor_blur      = true
+shadow               = false
+capsule              = false
+font_weight          = 500
+start  = ["workspaces"]
+center = ["deepsea_clock"]
+end    = ["tray", "notifications", "clipboard", "network", "bluetooth", "volume", "brightness", "battery", "control-center", "session"]
+
+# Workspaces as quiet dots: the current one a short teal pill, ones with windows grey-teal, empty ones faint.
+[widget.workspaces]
+style            = "regular"
+show_labels      = false
+pill_scale       = 0.7
+active_pill_size = 2.6
+focused_color    = "primary"
+occupied_color   = "on_surface_variant"
+empty_color      = "#35555c"
+
+[widget.deepsea_clock]
+type   = "clock"
+format = "{:%a %d %b   %H:%M}"
+
+[dock]
+enabled            = true
+position           = "bottom"
+margin_edge        = 10
+icon_size          = 52
+magnification      = true
+magnification_scale = 1.5
+show_running       = true
+show_dots          = true
+launcher_position  = "end"
+background_opacity = 0.45
+compositor_blur    = true
+radius             = 24
+radius_top_left    = 24
+radius_top_right   = 24
+radius_bottom_left = 24
+radius_bottom_right = 24
+concave_edge_corners = false
+border             = "#5FC4CF38"
+border_width       = 1.0
+
+[notification]
+position = "top_right"
+
+[lockscreen]
+transition      = ["fade"]
+blurred_desktop = true
+
+[wallpaper]
+transition = ["fade"]
+
+# Widget cards on the left, like the macOS desktop: the month, the weather, the music.
+[desktop_widgets]
+enabled      = true
+widget_order = ["deepsea_cal", "deepsea_weather", "deepsea_media"]
+
+[desktop_widgets.widget.deepsea_cal]
+type       = "calendar"
+cx         = 220.0
+cy         = 220.0
+box_width  = 360.0
+box_height = 300.0
+[desktop_widgets.widget.deepsea_cal.settings]
+show_events        = false
+background_color   = "surface"
+background_opacity = 0.72
+background_radius  = 24.0
+
+[desktop_widgets.widget.deepsea_weather]
+type       = "weather"
+cx         = 220.0
+cy         = 471.0
+box_width  = 360.0
+box_height = 170.0
+[desktop_widgets.widget.deepsea_weather.settings]
+background_color   = "surface"
+background_opacity = 0.72
+background_radius  = 24.0
+shadow             = false
+
+[desktop_widgets.widget.deepsea_media]
+type       = "media_player"
+cx         = 220.0
+cy         = 647.0
+box_width  = 360.0
+box_height = 150.0
+[desktop_widgets.widget.deepsea_media.settings]
+background_color   = "surface"
+background_opacity = 0.72
+background_radius  = 24.0
+shadow             = false

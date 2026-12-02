@@ -19,13 +19,14 @@ noctalia-preset off        # back to plain Ayu and the wallpaper you had before
 | `terminal` | sharp mono, pure black, square | dark | JetBrains Mono | plain text bar | flat-art ridges with a red sun |
 | `neon` | retro synthwave with a pink glow | dark | Overpass | vertical neon capsules on the left | neon mountains and a glowing waterfall |
 | `orchard` | the macOS layout | light | Inter | translucent menu bar, a frosted dock | layered teal and orange waves |
+| `orchard-deepsea` | orchard after dark, deep teal glass | dark | Inter | translucent menu bar, a frosted dock | orchard's waves as a teal duotone |
 | `penguin` | GNOME | dark | Adwaita Sans | dark top bar, workspace pills, clock centered | GNOME's own "Adwaita" (dark) |
 | `mocha` | r/unixporn, Catppuccin Mocha | dark | Fira Code | floating islands, each module its own color | painted boat under pink clouds |
 | `hearth` | r/unixporn, Gruvbox | dark | IBM Plex Mono | bottom bar of colored blocks | orange pixel-art city |
 | `hanami` | pastel anime by day | light | Comfortaa | short pill bar in the middle | village under cherry blossoms |
 | `yoru` | anime at night | dark | Noto Serif CJK JP clock | see-through bottom bar; night light on | Tokyo under the Milky Way |
 
-Screenshots of every look, from a real install: [README](../README.md#twelve-looks), full size in
+Screenshots of every look, from a real install: [README](../README.md#thirteen-looks), full size in
 [screenshots/looks](screenshots/looks).
 
 `material` is the one look that takes its colors from the wallpaper (Material's Tonal Spot stays readable with any
@@ -62,6 +63,8 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
 
 - `# source` is downloaded the first time; `fedora-night` (or `fedora-day`) makes the wallpaper from the installed
   Fedora release's own one (needs the `fNN-backgrounds-base` package).
+- `# tone = #02080b #4fb0bd` (optional) turns the wallpaper into a duotone from the dark to the light color after
+  it is downloaded, so one picture can serve two looks (`orchard-deepsea` uses orchard's). Needs ImageMagick.
 - `# icons` is the icon theme of GTK and KDE apps.
 - `# windows` is the window style. It is written for every compositor you have, into a file its defaults include:
   `~/.config/umbriel/look.toml`, `~/.config/niri/look.kdl`, `~/.config/mango/look.conf` and `~/.config/hypr/look.lua`.

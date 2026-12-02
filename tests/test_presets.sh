@@ -7,7 +7,7 @@ source lib/looks.sh
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 presets=(config/noctalia/presets/*.toml)
-assert_eq "12" "${#presets[@]}" "twelve looks ship as presets"
+assert_eq "13" "${#presets[@]}" "thirteen looks ship as presets"
 assert_true "the default look's wallpaper is downloaded by the installer" grep -qx 'https://w.wallhaven.cc/full/rq/wallhaven-rq6j57.png' config/wallpapers.txt
 assert_eq "1" "$(grep -c 'w.wallhaven.cc' config/wallpapers.txt)" "the other looks' wallpapers are fetched on demand, not at install"
 for f in "${presets[@]}"; do
@@ -16,6 +16,9 @@ for f in "${presets[@]}"; do
   assert_true "$name says what it is" grep -q "^# Preset \"$name\": " "$f"
   assert_true "$name names its wallpaper" grep -q '^# wallpaper = ~/Pictures/Wallpapers/' "$f"
   assert_true "$name says where the wallpaper comes from" grep -qE '^# source = (https://|fedora-(day|night)$)' "$f"
+  if grep -q '^# tone = ' "$f"; then
+    assert_true "$name's duotone is two colors, dark first" grep -qE '^# tone = #[0-9a-f]{6} #[0-9a-f]{6}$' "$f"
+  fi
   assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita)$' "$f"
   assert_true "$name sets every part of the window style" \
     grep -qE '^# windows = corners=[0-9]+ border=[0-9]+ outer=[0-9]+ gaps=[0-9]+ shadow=(on|off) blur=(on|off)$' "$f"
