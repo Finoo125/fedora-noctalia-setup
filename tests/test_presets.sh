@@ -35,8 +35,9 @@ for f in "${presets[@]}"; do
   fi
 done
 
-roles="primary on_primary secondary on_secondary tertiary on_tertiary error on_error surface on_surface surface_container
-  on_surface_variant outline_variant shadow hover on_hover"
+# Noctalia's custom palette loader reads camelCase roles; snake_case ones are ignored and render as black in the templates.
+roles="primary onPrimary secondary onSecondary tertiary onTertiary error onError surface onSurface surfaceVariant
+  onSurfaceVariant outline shadow hover onHover"
 for p in config/noctalia/palettes/*.json; do
   name=$(basename "$p" .json)
   assert_true "palette $name is used by a look" grep -q "^custom_palette *= *\"$name\"" config/noctalia/presets/*.toml
@@ -48,6 +49,7 @@ assert d["version"] == 2 and "dark" in d
 for m in ("dark", "light"):
     if m in d:
         assert all(d[m][r].startswith("#") for r in roles), m
+        assert all(k in d[m]["terminal"] for k in ("cursorText", "selectionFg", "selectionBg")), m
         assert len(d[m]["terminal"]["normal"]) == 8 and len(d[m]["terminal"]["bright"]) == 8, m' "$p" $roles
   if have noctalia; then
     assert_true "Noctalia reads palette $name" sh -c "noctalia theme --theme-json '$p' --dark >/dev/null 2>&1"

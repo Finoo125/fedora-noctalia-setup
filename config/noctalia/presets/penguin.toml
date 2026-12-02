@@ -8,7 +8,6 @@
 mode            = "dark"
 source          = "custom"
 custom_palette  = "Penguin"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "Adwaita Sans"
@@ -35,7 +34,7 @@ layout   = "full"
 app_grid = true
 
 [shell.window_switcher]
-style = "icons"
+style = "compact"
 
 [bar.default]
 position             = "top"

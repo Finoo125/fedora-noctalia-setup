@@ -8,7 +8,6 @@
 mode            = "dark"
 source          = "custom"
 custom_palette  = "Neon"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "Overpass"
@@ -31,7 +30,7 @@ launcher_position  = "center"
 layout = "full"
 
 [shell.window_switcher]
-style = "grid"
+style = "carousel"
 
 # On the left, no background: only the capsules float, each with a pink edge.
 [bar.default]

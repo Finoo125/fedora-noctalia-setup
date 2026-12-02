@@ -8,7 +8,6 @@
 mode            = "dark"
 source          = "custom"
 custom_palette  = "Yoru"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "Noto Sans CJK JP"

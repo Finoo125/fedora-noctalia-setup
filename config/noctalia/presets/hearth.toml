@@ -9,7 +9,6 @@
 mode            = "dark"
 source          = "builtin"
 builtin         = "Gruvbox"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "IBM Plex Mono"

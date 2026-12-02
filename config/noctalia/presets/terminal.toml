@@ -8,7 +8,6 @@
 mode            = "dark"
 source          = "custom"
 custom_palette  = "Terminal"
-terminal_colors = "palette"
 
 [shell]
 font_family         = "JetBrains Mono"
