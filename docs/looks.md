@@ -18,15 +18,17 @@ noctalia-preset off        # back to plain Ayu and the wallpaper you had before
 | `glass` | frosted glass; the default look | dark | Red Hat Display and Text | floating glass bar | forest gorge with waterfalls |
 | `terminal` | sharp mono, pure black, square | dark | JetBrains Mono | plain text bar | flat-art ridges with a red sun |
 | `neon` | retro synthwave with a pink glow | dark | Overpass | vertical neon capsules on the left | neon mountains and a glowing waterfall |
-| `orchard` | the macOS layout | light | Inter | translucent menu bar, a frosted dock | layered teal and orange waves |
-| `orchard-deepsea` | orchard after dark, deep teal glass | dark | Inter | translucent menu bar, a frosted dock | orchard's waves as a teal duotone |
+| `orchard` | the macOS layout | light | Inter | translucent top bar: workspaces, clock centered; a frosted dock | layered teal and orange waves |
+| `orchard-deepsea` | orchard after dark, deep teal glass | dark | Inter | translucent top bar: workspaces, clock centered; a frosted dock | orchard's waves as a teal duotone |
+| `graphite` | macOS dark mode: graphite greys, the system blue | dark | Inter | translucent top bar: workspaces, clock centered; a frosted dock | snowy anime forest at night |
+| `golden-hour` | macOS at sunset: warm darks, sky blue | dark | Inter | frosted top bar: workspaces, clock centered; a dock that hides like macOS's once windows are open; a big thin clock on the lock screen | anime landscapes that follow the time of day: morning, day, sunset, night |
 | `penguin` | GNOME | dark | Adwaita Sans | dark top bar, workspace pills, clock centered | GNOME's own "Adwaita" (dark) |
 | `mocha` | r/unixporn, Catppuccin Mocha | dark | Fira Code | floating islands, each module its own color | painted boat under pink clouds |
 | `hearth` | r/unixporn, Gruvbox | dark | IBM Plex Mono | bottom bar of colored blocks | orange pixel-art city |
 | `hanami` | pastel anime by day | light | Comfortaa | short pill bar in the middle | village under cherry blossoms |
 | `yoru` | anime at night | dark | Noto Serif CJK JP clock | see-through bottom bar; night light on | Tokyo under the Milky Way |
 
-Screenshots of every look, from a real install: [README](../README.md#thirteen-looks), full size in
+Screenshots of every look, from a real install: [README](../README.md#fifteen-looks), full size in
 [screenshots/looks](screenshots/looks).
 
 `material` is the one look that takes its colors from the wallpaper (Material's Tonal Spot stays readable with any
@@ -65,7 +67,22 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
   Fedora release's own one (needs the `fNN-backgrounds-base` package).
 - `# tone = #02080b #4fb0bd` (optional) turns the wallpaper into a duotone from the dark to the light color after
   it is downloaded, so one picture can serve two looks (`orchard-deepsea` uses orchard's). Needs ImageMagick.
-- `# icons` is the icon theme of GTK and KDE apps.
+- `# icons` is the icon theme of GTK and KDE apps: Papirus (from Fedora) or Colloid (golden-hour's: rounded app icons
+  and sky-blue folders). The installer gets Colloid from its GitHub repository at a pinned tag and builds it into
+  `~/.local/share/icons` with Colloid's own script (no root). If a look's icon theme isn't installed, it shows
+  Papirus-Dark.
+- `# folders = orange` (optional, Papirus only) gives the folders one of Papirus' colors instead of blue, to match the
+  look's accent. It makes a small icon theme of your own, `~/.local/share/icons/Papirus-Dark-orange`, that links to
+  Papirus' orange folders and takes everything else from Papirus-Dark, so the system theme stays as it is (no root,
+  unlike `papirus-folders`). The colors: adwaita, black, blue, bluegrey, breeze, brown, carmine, cyan, darkcyan,
+  deeporange, green, grey, indigo, magenta, nordic, orange, palebrown, paleorange, pink, red, teal, violet, white,
+  yaru, yellow. Flatpak apps can't see your own icon themes and keep their default icons.
+- `# font = Inter 11` (optional) is the font of GTK and KDE apps; without it they use Noto Sans 11.
+- `# wallpaper-at = 06:00 ~/Pictures/Wallpapers/morning.jpg https://...` (optional, one line per time) gives the look a
+  wallpaper for each time of day, like macOS's dynamic wallpapers. All of them are downloaded with the look, the one
+  for the time is set, and a systemd user timer (`~/.config/systemd/user/look-wallpaper.timer`) runs
+  `noctalia-preset tick` at each time and at login. It only switches while one of the look's wallpapers shows, so a
+  wallpaper you pick yourself stays. Another look removes the timer.
 - `# windows` is the window style. It is written for every compositor you have, into a file its defaults include:
   `~/.config/umbriel/look.toml`, `~/.config/niri/look.kdl`, `~/.config/mango/look.conf` and `~/.config/hypr/look.lua`.
   What you set in your own compositor config still wins.

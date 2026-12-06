@@ -19,4 +19,12 @@ HOME="$tmp" write_desktop_entry demo "Demo App" "/opt/demo --flag" demo-icon "Gr
 entry=$(cat "$tmp/.local/share/applications/demo.desktop")
 assert_true "desktop entry has Exec" grep -qx 'Exec=/opt/demo --flag' <<<"$entry"
 assert_true "desktop entry has Name" grep -qx 'Name=Demo App' <<<"$entry"
+# The Colloid icons: a pinned tag; once installed at that tag, nothing is downloaded again.
+assert_true "Colloid is pinned to a tag" grep -qE '^ICON_THEME_TAG="[0-9]{4}-[0-9]{2}-[0-9]{2}"' lib/apps.sh
+mkdir -p "$tmp/icons/Colloid-Dark"; echo "$ICON_THEME_TAG" >"$tmp/icons/Colloid-Dark/.fedora-noctalia-setup-tag"
+assert_true "at the pinned tag it isn't downloaded again" bash -c \
+  'source lib/common.sh; source lib/apps.sh; ICON_DIR=$1; git() { exit 7; }; install_icon_theme' _ "$tmp/icons"
+echo 2000-01-01 >"$tmp/icons/Colloid-Dark/.fedora-noctalia-setup-tag"
+assert_false "an older one is" bash -c \
+  'source lib/common.sh; source lib/apps.sh; ICON_DIR=$1; git() { exit 7; }; install_icon_theme' _ "$tmp/icons"
 finish
