@@ -6,9 +6,13 @@
 #   noctalia-preset NAME     use NAME: its config, palette, wallpaper, window style and icons
 #   noctalia-preset fetch NAME  only get NAME's wallpaper (the installer uses it before Noctalia runs)
 #   noctalia-preset off      back to the plain setup and the wallpaper from before the first look
+#   noctalia-preset tick     the active look's wallpaper for the time of day (its timer runs it)
 # A preset's "# source = URL" line says where its wallpaper comes from; it is downloaded the first time the preset
 # is used. "# source = fedora-night" (or -day) makes it from Fedora's own wallpaper of the installed release.
 # "# tone = #DARK #LIGHT" turns it into a duotone between those two colors (so one picture can serve two looks).
+# "# wallpaper-at = HH:MM PATH URL" lines give a look a wallpaper for each time of day: all are downloaded with it,
+# the one for the time is set, and a systemd user timer (look-wallpaper.timer) switches them. It only switches while
+# one of the look's wallpapers shows: one you picked yourself stays.
 set -euo pipefail
 # shellcheck source=lib/common.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
@@ -33,13 +37,21 @@ preset_file() {
   return 1
 }
 
-# fetch_wallpaper FILE: gets a preset's wallpaper when it isn't there yet.
+# fetch_wallpaper FILE: gets a preset's wallpapers when they aren't there yet: its "# wallpaper" and its wallpaper-at
+# ones.
 fetch_wallpaper() {
-  local wall src jxl tone
+  local wall src tone t p u rc=0
   wall=$(look_header "$1" wallpaper)
-  wall=${wall/#\~/$HOME}
   src=$(look_header "$1" source)
   tone=$(look_header "$1" tone)
+  fetch_one "${wall/#\~/$HOME}" "$src" "$tone" || rc=1
+  while read -r t p u; do fetch_one "$p" "$u" "$tone" || rc=1; done < <(look_schedule "$1")
+  return $rc
+}
+
+# fetch_one PATH SOURCE TONE: one wallpaper, when it isn't there yet.
+fetch_one() {
+  local wall=$1 src=$2 tone=$3 jxl
   if [[ -z "$wall" || -f "$wall" || -z "$src" ]]; then return 0; fi
   mkdir -p "$(dirname "$wall")"
   case "$src" in
@@ -85,9 +97,27 @@ list() {
 # Umbriel, niri and MangoWC reload on their own.
 style() {
   write_look_files "$config_dir" "${1:-}"
+  apply_look_timer "$config_dir"
   # Next to another desktop its icons and GTK theme stay, unless the look is shared (see lib/host.sh).
   if look_shared; then apply_look_desktop "${1:-}" || echo "Could not set the icon theme (gsettings)." >&2; fi
   if pgrep -x Hyprland >/dev/null 2>&1; then hyprctl reload >/dev/null 2>&1 || true; fi
+}
+
+# tick: the active look's wallpaper for the time of day, while one of its wallpapers shows. At login Noctalia may not
+# answer yet, so it is asked again for up to a minute.
+tick() {
+  local f want current i
+  f=$(readlink -f "$active" 2>/dev/null) || return 0
+  [[ -f "$f" && -n "$(look_schedule "$f")" ]] || return 0
+  want=$(look_wallpaper_at "$f" "$(date +%H%M)")
+  [[ -f "$want" ]] || return 0
+  for ((i = 0; i < 30; i++)); do
+    current=$(noctalia msg wallpaper-get 2>/dev/null) && break
+    sleep 2
+  done
+  [[ -n "$current" && "$current" != "$want" ]] || return 0
+  grep -qxF "$current" <(look_wallpapers "$f") || return 0
+  noctalia msg wallpaper-set "$want" >/dev/null
 }
 
 # warn_overrides FILE: Noctalia's Settings window saves its changes in settings.toml, which wins over every look.
@@ -104,6 +134,7 @@ case "${1:-}" in
   fetch)
     f=$(preset_file "${2:-}") || { echo "No preset '${2:-}'." >&2; exit 1; }
     fetch_wallpaper "$f" ;;
+  tick) tick ;;
   off)
     forget_look_widgets "$settings" "${dirs[@]}" || true
     rm -f "$active"
@@ -127,8 +158,8 @@ case "${1:-}" in
     mkdir -p "$(dirname "$active")"
     ln -sfn "$f" "$active"
     style "$f"
-    wallpaper=$(look_header "$f" wallpaper)
-    [[ -n "$wallpaper" ]] && noctalia msg wallpaper-set "${wallpaper/#\~/$HOME}" >/dev/null
+    wallpaper=$(look_wallpaper_at "$f" "$(date +%H%M)")
+    [[ -n "$wallpaper" ]] && noctalia msg wallpaper-set "$wallpaper" >/dev/null
     warn_overrides "$f"
     echo "preset $1 active" ;;
 esac

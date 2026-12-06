@@ -7,7 +7,7 @@ source lib/looks.sh
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 presets=(config/noctalia/presets/*.toml)
-assert_eq "13" "${#presets[@]}" "thirteen looks ship as presets"
+assert_eq "15" "${#presets[@]}" "fifteen looks ship as presets"
 assert_true "the default look's wallpaper is downloaded by the installer" grep -qx 'https://w.wallhaven.cc/full/rq/wallhaven-rq6j57.png' config/wallpapers.txt
 assert_eq "1" "$(grep -c 'w.wallhaven.cc' config/wallpapers.txt)" "the other looks' wallpapers are fetched on demand, not at install"
 for f in "${presets[@]}"; do
@@ -19,7 +19,7 @@ for f in "${presets[@]}"; do
   if grep -q '^# tone = ' "$f"; then
     assert_true "$name's duotone is two colors, dark first" grep -qE '^# tone = #[0-9a-f]{6} #[0-9a-f]{6}$' "$f"
   fi
-  assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita)$' "$f"
+  assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita|Colloid|Colloid-Dark|Colloid-Light)$' "$f"
   assert_true "$name sets every part of the window style" \
     grep -qE '^# windows = corners=[0-9]+ border=[0-9]+ outer=[0-9]+ gaps=[0-9]+ shadow=(on|off) blur=(on|off)$' "$f"
   assert_true "$name sets a font" grep -qE '^font_family *= *"[^"]+"' "$f"
@@ -92,8 +92,69 @@ assert_true "Hyprland's defaults load the look" grep -qF '/.config/hypr/look.lua
 
 assert_eq "gsettings set org.gnome.desktop.interface icon-theme Papirus-Light
 gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3
-gsettings set org.gnome.desktop.interface color-scheme prefer-light" "$(look_desktop_settings config/noctalia/presets/hanami.toml)" "a light look gets light icons and GTK theme"
+gsettings set org.gnome.desktop.interface color-scheme prefer-light
+gsettings set org.gnome.desktop.interface font-name 'Noto Sans 11'
+gsettings set org.gnome.desktop.interface document-font-name 'Noto Sans 11'" "$(look_desktop_settings config/noctalia/presets/hanami.toml)" "a light look gets light icons and GTK theme"
+assert_eq "Inter 11" "$(look_font config/noctalia/presets/golden-hour.toml)" "golden-hour's apps use Inter"
+assert_true "and its gsettings set it" grep -qF "font-name 'Inter 11'" <<<"$(look_desktop_settings config/noctalia/presets/golden-hour.toml)"
+assert_eq "Noto Sans 11" "$(look_font config/noctalia/presets/graphite.toml)" "a look without a font line keeps Noto Sans"
+assert_eq "Noto Sans 11" "$(look_font "")" "and so does no look"
+printf '# font = Inter; rm -rf x 11\n' >"$tmp/badfont.toml"
+assert_eq "Noto Sans 11" "$(look_font "$tmp/badfont.toml")" "a font line that isn't a family and a size is ignored"
+
+# Wallpapers by the time of day.
+gh=config/noctalia/presets/golden-hour.toml
+assert_eq "0600 1000 1700 2000" "$(look_schedule "$gh" | cut -d' ' -f1 | paste -sd' ')" "golden-hour has four wallpapers in the day"
+assert_eq "$HOME/Pictures/Wallpapers/niko_p-3423825.jpg" "$(look_wallpaper_at "$gh" 0600)" "the morning one from 06:00"
+assert_eq "$HOME/Pictures/Wallpapers/niko_p-3149673.jpg" "$(look_wallpaper_at "$gh" 1959)" "the sunset one until 20:00"
+assert_eq "$HOME/Pictures/Wallpapers/niko_p-3149671.jpg" "$(look_wallpaper_at "$gh" 0300)" "before the first, the last of the day before"
+assert_eq "$(look_header config/noctalia/presets/graphite.toml wallpaper | sed "s|^~|$HOME|")" "$(look_wallpaper_at config/noctalia/presets/graphite.toml 0300)" \
+  "a look without them has its one wallpaper"
+assert_eq "4" "$(look_wallpapers "$gh" | sort -u | wc -l)" "its wallpapers, the main one counted once"
+printf '# wallpaper-at = 25:00 /a.jpg https://x\n# wallpaper-at = 07:00 /b.jpg\n# wallpaper-at = 08:00 /c.jpg https://x\n' >"$tmp/sched.toml"
+assert_eq "0800 /c.jpg https://x" "$(look_schedule "$tmp/sched.toml")" "lines without a real time or a URL are left out"
+assert_eq "4" "$(look_timer "$gh" | grep -c '^OnCalendar=\*-\*-\* [0-9][0-9]:[0-9][0-9]:00$')" "its timer fires at each time"
+assert_eq "" "$(look_timer config/noctalia/presets/graphite.toml)" "a look without them has no timer"
 assert_true "no look: dark Papirus" grep -q 'icon-theme Papirus-Dark' <<<"$(look_desktop_settings "")"
+
+# Folder colors: "# folders = COLOR" makes a Papirus theme with COLOR folders in ~/.local/share/icons.
+for f in "${presets[@]}"; do
+  folders=$(look_header "$f" folders)
+  [[ -z "$folders" ]] && continue
+  assert_true "$(basename "$f" .toml)'s folder color $folders is one of Papirus'" grep -qw -- "$folders" <<<"$LOOK_FOLDER_COLORS"
+  assert_true "$(basename "$f" .toml)'s folder color goes with Papirus" grep -q '^# icons = Papirus' "$f"
+done
+printf '# icons = Papirus-Dark\n# folders = nordic\n' >"$tmp/nordic.toml"
+assert_eq "Papirus-Dark-nordic" "$(look_icon_theme "$tmp/nordic.toml")" "a look with nordic (soft blue) folders"
+assert_eq "Colloid-Dark" "$(look_icon_theme config/noctalia/presets/golden-hour.toml)" "golden-hour has the Colloid icons"
+mkdir -p "$tmp/data/icons/Foo" "$tmp/sysdata/icons/Bar"; : >"$tmp/data/icons/Foo/index.theme"; : >"$tmp/sysdata/icons/Bar/index.theme"
+assert_true "an icon theme in your own folder is installed" env XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/sysdata" bash -c \
+  'source lib/looks.sh; icon_theme_installed Foo'
+assert_true "so is one in XDG_DATA_DIRS" env XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/sysdata" bash -c \
+  'source lib/looks.sh; icon_theme_installed Bar'
+assert_false "one in neither isn't" env XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/sysdata" bash -c \
+  'source lib/looks.sh; icon_theme_installed Baz'
+assert_eq "Papirus-Dark" "$(look_icon_theme config/noctalia/presets/graphite.toml)" "a look without folder color keeps Papirus"
+assert_true "the nordic look's gsettings name its theme" grep -q 'icon-theme Papirus-Dark-nordic' \
+  <<<"$(look_desktop_settings "$tmp/nordic.toml")"
+printf '# icons = Adwaita\n# folders = orange\n' >"$tmp/adwaita.toml"
+assert_eq "Adwaita" "$(look_icon_theme "$tmp/adwaita.toml")" "folder colors are for Papirus only"
+sys="$tmp/sys/Papirus-Dark" && mkdir -p "$sys/48x48/places"
+printf '[Icon Theme]\nName=Papirus-Dark\nInherits=breeze-dark,hicolor\n' >"$sys/index.theme"
+touch "$sys/48x48/places/"{folder-blue,folder-orange,folder-blue-documents,user-blue-home,user-orange-home}.svg
+ln -s folder-blue.svg "$sys/48x48/places/folder.svg"
+ln -s folder.svg "$sys/48x48/places/inode-directory.svg"
+ln -s folder-blue-documents.svg "$sys/48x48/places/folder-documents.svg"
+ln -s user-blue-home.svg "$sys/48x48/places/user-home.svg"
+ln -s 48x48 "$sys/48x48@2x"
+assert_true "the folder theme is made" make_folder_theme Papirus-Dark orange "$tmp/icons" "$tmp/sys"
+out="$tmp/icons/Papirus-Dark-orange"
+assert_true "it inherits the theme it colors" grep -qx 'Inherits=Papirus-Dark' "$out/index.theme"
+assert_eq "$sys/48x48/places/folder-orange.svg" "$(readlink "$out/48x48/places/folder.svg")" "folder is orange"
+assert_eq "$sys/48x48/places/folder-orange.svg" "$(readlink "$out/48x48@2x/places/inode-directory.svg")" "a link to a link to blue too, in every size"
+assert_eq "$sys/48x48/places/user-orange-home.svg" "$(readlink "$out/48x48/places/user-home.svg")" "the home folder too"
+assert_false "a folder without an orange icon stays blue (inherited)" test -e "$out/48x48/places/folder-documents.svg"
+assert_false "a color Papirus doesn't have is refused" make_folder_theme Papirus-Dark plaid "$tmp/icons" "$tmp/sys"
 assert_eq "glass" "$(look_renamed waterfall)" "waterfall became glass"
 assert_false "a current look isn't renamed" look_renamed glass
 for pair in "${LOOK_RENAMED[@]}"; do
@@ -141,13 +202,55 @@ assert_eq "" "$(saved_widget_ids "$tmp/saved.toml")" "no saved widget is left"
 assert_false "nor their order" grep -q '"wf_time"' "$tmp/saved.toml"
 assert_true "the result is valid TOML" python3 -I -c 'import sys, tomllib; tomllib.load(open(sys.argv[1], "rb"))' "$tmp/saved.toml"
 assert_true "the grid stays" grep -q 'cell_size = 16' "$tmp/saved.toml"
-assert_true "the lock screen's widgets stay" grep -q 'lockscreen-login-box@eDP-1' "$tmp/saved.toml"
+assert_false "the login box Noctalia placed on the lock screen goes too" grep -q 'lockscreen' "$tmp/saved.toml"
 assert_true "other settings stay" grep -q 'avatar_path = "x"' "$tmp/saved.toml"
 printf '[desktop_widgets]\nwidget_order = ["glass_time", "desktop-widget-7"]\n[desktop_widgets.widget.glass_time]\ntype = "clock"\n[desktop_widgets.widget.desktop-widget-7]\ntype = "clock"\n' >"$tmp/own.toml"
 cp "$tmp/own.toml" "$tmp/own.before"
 assert_false "with a widget of your own, nothing is removed" forget_look_widgets "$tmp/own.toml" config/noctalia/presets
 assert_eq "$(cat "$tmp/own.before")" "$(cat "$tmp/own.toml")" "the file stays as it was"
 assert_false "no saved widgets, nothing to do" forget_look_widgets "$tmp/missing.toml" config/noctalia/presets
+
+# The lock screen's widgets: a look's and the login boxes are forgotten with the whole section, your own keep it.
+assert_true "golden-hour has a lock screen clock" grep -qx golden_lock_time <<<"$(lock_widget_ids config/noctalia/presets)"
+cat >"$tmp/lock.toml" <<'TOML'
+[lockscreen_widgets]
+enabled = false
+widget_order = [
+    "lockscreen-login-box@eDP-1",
+    "golden_lock_time"
+]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        layout = "regular"
+
+    [lockscreen_widgets.widget.golden_lock_time]
+    type = "clock"
+
+[shell]
+avatar_path = "x"
+TOML
+assert_eq "lockscreen-login-box@eDP-1 golden_lock_time" "$(saved_lock_widget_ids "$tmp/lock.toml" | paste -sd' ')" "the saved lock screen widgets are found"
+assert_true "a look's lock screen widgets are removed" forget_look_lock_widgets "$tmp/lock.toml" config/noctalia/presets
+assert_false "with the whole section" grep -q 'lockscreen' "$tmp/lock.toml"
+assert_true "other settings stay" grep -q 'avatar_path = "x"' "$tmp/lock.toml"
+assert_true "the result is valid TOML" python3 -I -c 'import sys, tomllib; tomllib.load(open(sys.argv[1], "rb"))' "$tmp/lock.toml"
+printf '[lockscreen_widgets]\nenabled = true\n[lockscreen_widgets.widget.lockscreen-widget-3]\ntype = "clock"\n' >"$tmp/ownlock.toml"
+cp "$tmp/ownlock.toml" "$tmp/ownlock.before"
+assert_false "with a lock screen widget of your own, nothing is removed" forget_look_lock_widgets "$tmp/ownlock.toml" config/noctalia/presets
+assert_eq "$(cat "$tmp/ownlock.before")" "$(cat "$tmp/ownlock.toml")" "that file stays as it was"
+printf '[lockscreen_widgets]\nenabled = true\n[lockscreen_widgets.widget.golden_lock_time]\ntype = "clock"\n[lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]\ntype = "login_box"\n' >"$tmp/savedlock.toml"
+assert_eq "" "$(look_overrides config/noctalia/presets/golden-hour.toml "$tmp/savedlock.toml")" \
+  "the lock screen widgets Noctalia saved from the look aren't reported as your own"
+assert_eq "lockscreen_widgets.enabled" "$(look_overrides config/noctalia/presets/golden-hour.toml "$tmp/ownlock.toml")" \
+  "with a lock screen widget of your own they are"
+printf '[shell]\navatar_path = "x"\n' >"$tmp/nolock.toml"
+assert_false "no lock screen section, nothing to do" forget_look_lock_widgets "$tmp/nolock.toml" config/noctalia/presets
 
 # noctalia-preset against a fake noctalia that remembers the wallpaper, a fake curl and a fake gsettings.
 mkdir -p "$tmp/bin" "$tmp/home/.config/noctalia-presets" "$tmp/home/.config/umbriel"
@@ -168,7 +271,15 @@ cat >"$tmp/bin/gsettings" <<'FAKE'
 #!/usr/bin/env bash
 echo "$3 $4" >>"$HOME/gsettings"
 FAKE
-chmod +x "$tmp/bin/noctalia" "$tmp/bin/curl" "$tmp/bin/gsettings"
+cat >"$tmp/bin/date" <<'FAKE'
+#!/usr/bin/env bash
+if [[ "$1" == +%H%M ]]; then echo "${FAKE_TIME:-1200}"; else exec /usr/bin/date "$@"; fi
+FAKE
+cat >"$tmp/bin/systemctl" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >>"$HOME/systemctl"
+FAKE
+chmod +x "$tmp/bin/noctalia" "$tmp/bin/curl" "$tmp/bin/gsettings" "$tmp/bin/date" "$tmp/bin/systemctl"
 echo /walls/old.jpg >"$tmp/home/wallpaper"
 run() { HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" XDG_STATE_HOME="$tmp/home/.local/state" HOST_SESSION_DIRS="$tmp/none" \
   DBUS_SESSION_BUS_ADDRESS=fake PATH="$tmp/bin:$PATH" bin/noctalia-preset "$@"; }
@@ -181,6 +292,7 @@ assert_eq "$tmp/home/Pictures/Wallpapers/wallhaven-rq6j57.png" "$(cat "$tmp/home
 assert_eq "$PWD/config/noctalia/palettes/Glass.json" "$(readlink "$tmp/home/.config/noctalia/palettes/Glass.json")" "its palette is linked where Noctalia looks"
 assert_true "its window style is written" grep -qx 'corner_radius = 16' "$tmp/home/.config/umbriel/look.toml"
 assert_true "its icons are set" grep -qx 'icon-theme Papirus-Dark' "$tmp/home/gsettings"
+assert_true "and the apps' font" grep -qx 'font-name Noto Sans 11' "$tmp/home/gsettings"
 assert_true "the list marks glass active" grep -q '^\* glass ' <<<"$(run)"
 run hanami >/dev/null 2>&1
 assert_true "a look's wallpaper is downloaded the first time" test -f "$tmp/home/Pictures/Wallpapers/wallhaven-9o6py8.png"
@@ -197,6 +309,29 @@ assert_true "a look's widgets Noctalia saved are removed when switching" grep -q
 assert_eq "" "$(saved_widget_ids "$tmp/home/.local/state/noctalia/settings.toml")" "and are gone from settings.toml"
 printf '[desktop_widgets]\nwidget_order = ["mine"]\n' >"$tmp/home/.local/state/noctalia/settings.toml"
 assert_true "Settings changes that hide the look are pointed out" grep -q 'desktop_widgets.widget_order' <<<"$(run hanami 2>&1)"
+rm -f "$tmp/home/.local/state/noctalia/settings.toml"
+units="$tmp/home/.config/systemd/user" walls="$tmp/home/Pictures/Wallpapers"
+assert_false "a look without wallpapers by the time starts no timer" test -e "$tmp/home/systemctl"
+FAKE_TIME=0700 run golden-hour >/dev/null 2>&1
+assert_eq "4" "$(ls "$walls"/niko_p-*.jpg | wc -l)" "a look's wallpapers for the day are all downloaded"
+assert_eq "$walls/niko_p-3423825.jpg" "$(cat "$tmp/home/wallpaper")" "the one for the time is set"
+assert_true "its timer is written" grep -q '^OnCalendar=\*-\*-\* 17:00:00$' "$units/look-wallpaper.timer"
+assert_true "with a service that ticks" grep -qF "ExecStart=\"$PWD/bin/noctalia-preset\" tick" "$units/look-wallpaper.service"
+assert_true "and started" grep -qx -- '--user enable look-wallpaper.timer' "$tmp/home/systemctl"
+FAKE_TIME=1800 run tick
+assert_eq "$walls/niko_p-3149673.jpg" "$(cat "$tmp/home/wallpaper")" "a tick sets the wallpaper for the time"
+echo /walls/mine.jpg >"$tmp/home/wallpaper"
+FAKE_TIME=2100 run tick
+assert_eq "/walls/mine.jpg" "$(cat "$tmp/home/wallpaper")" "a wallpaper you picked yourself stays"
+mkdir -p "$units/graphical-session.target.wants"
+ln -sfn "$units/look-wallpaper.timer" "$units/graphical-session.target.wants/look-wallpaper.timer"
+run hanami >/dev/null 2>&1
+assert_false "the next look removes the timer" test -e "$units/look-wallpaper.timer"
+assert_false "and its service" test -e "$units/look-wallpaper.service"
+assert_false "and the link that started it" test -L "$units/graphical-session.target.wants/look-wallpaper.timer"
+assert_true "and stops it" grep -qx -- '--user stop look-wallpaper.timer' "$tmp/home/systemctl"
+FAKE_TIME=2100 run tick
+assert_eq "$walls/wallhaven-9o6py8.png" "$(cat "$tmp/home/wallpaper")" "a tick does nothing for a look without them"
 run off >/dev/null
 assert_false "off removes the preset" test -e "$active"
 assert_eq "/walls/old.jpg" "$(cat "$tmp/home/wallpaper")" "off brings back the wallpaper from before the first preset"

@@ -210,6 +210,7 @@ apply_preset() {
   if [[ "$1" == off ]]; then
     rm -f "$active"
     write_look_files "$HOME/.config"
+    apply_look_timer "$HOME/.config"
     if look_shared; then apply_look_desktop "" || warn "Could not set the icon theme."; fi
     return 0
   fi
@@ -218,6 +219,7 @@ apply_preset() {
   mkdir -p "$(dirname "$active")"
   ln -sfn "$file" "$active"
   write_look_files "$HOME/.config" "$file"
+  apply_look_timer "$HOME/.config"
   if look_shared; then apply_look_desktop "$file" || warn "Could not set the icon theme of $1."; fi
 }
 

@@ -1,0 +1,149 @@
+# Preset "graphite": macOS in dark mode. Inter, graphite greys and the system blue, a menu bar, a frosted dock, a music player.
+# wallpaper = ~/Pictures/Wallpapers/anime-4-dao_dao-2838235.png
+# source = https://cdn.donmai.us/original/d8/70/d87012c02f7ab0b5e6f68f4f83eb9b33.png
+# icons = Papirus-Dark
+# windows = corners=12 border=0 outer=0 gaps=12 shadow=on blur=on
+# colors = #1e1e1e #2c2c2e #ececec #0a84ff #64d2ff #30d158 #bf5af2 #98989d
+# A snowy anime forest at night by dao_dao (pixiv 55005860, 2667x1500); neutral greys and the system blue, like
+# the dark mode of macOS, where orchard-deepsea goes teal.
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "Graphite"
+
+# Popovers with a hairline edge, as in macOS's dark mode.
+[shell]
+font_family         = "Inter"
+corner_radius_scale = 1.15
+card_borders        = false
+button_borders      = false
+popup_borders       = true
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.55
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = true
+launcher_placement = "floating"
+launcher_position  = "center"
+
+# Like Spotlight: one search field in the middle.
+[shell.launcher]
+layout          = "simple"
+search_position = "top"
+
+[shell.window_switcher]
+style = "compact"
+
+[shell.screen_corners]
+enabled = true
+size    = 10
+
+# The menu bar: edge to edge, dark and translucent; the workspaces on the left, the date and time in the middle,
+# the status icons on the right.
+[bar.default]
+position             = "top"
+thickness            = 38
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 0.5
+compositor_blur      = true
+shadow               = false
+capsule              = false
+font_weight          = 500
+start  = ["workspaces"]
+center = ["graphite_clock"]
+end    = ["tray", "bluetooth", "volume", "network", "battery", "control-center"]
+
+# Workspaces as numbered rounded squares: the current one wider and in the system blue, ones with windows a shade
+# lighter than empty ones.
+[widget.workspaces]
+style              = "regular"
+show_labels        = true
+label_source       = "id"
+pill_scale         = 0.9
+active_pill_size   = 2.4
+inactive_pill_size = 1.3
+capsule_radius     = 7.0
+focused_color      = "primary"
+occupied_color     = "#48484a"
+empty_color        = "#2c2c2e"
+
+[widget.graphite_clock]
+type   = "clock"
+format = "{:%a %d %b   %H:%M}"
+
+# The dock: dark frosted glass with a hairline edge, magnified under the pointer, a dot under running apps.
+[dock]
+enabled             = true
+position            = "bottom"
+margin_edge         = 8
+icon_size           = 50
+magnification       = true
+magnification_scale = 1.5
+show_running        = true
+show_dots           = true
+launcher_position   = "start"
+background_opacity  = 0.38
+compositor_blur     = true
+radius              = 22
+radius_top_left     = 22
+radius_top_right    = 22
+radius_bottom_left  = 22
+radius_bottom_right = 22
+concave_edge_corners = false
+border              = "#FFFFFF2E"
+border_width        = 1.0
+
+[notification]
+position = "top_right"
+
+[lockscreen]
+transition      = ["fade"]
+blurred_desktop = true
+
+[wallpaper]
+transition = ["fade"]
+
+# Widget cards on the right: the month, and a music player under it. Positions are for a 1800x1200 screen (a
+# Framework 13 at 160%); at startup Noctalia scales them to the real screen (placement_*).
+[desktop_widgets]
+enabled      = true
+widget_order = ["graphite_cal", "graphite_media"]
+
+[desktop_widgets.widget.graphite_cal]
+type       = "calendar"
+cx         = 1590.0
+cy         = 216.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 360.0
+box_height = 312.0
+[desktop_widgets.widget.graphite_cal.settings]
+show_events        = false
+background_color   = "surface"
+background_opacity = 0.62
+background_radius  = 22.0
+
+[desktop_widgets.widget.graphite_media]
+type       = "media_player"
+cx         = 1590.0
+cy         = 480.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 360.0
+box_height = 168.0
+[desktop_widgets.widget.graphite_media.settings]
+background_color   = "surface"
+background_opacity = 0.62
+background_radius  = 22.0
+shadow             = false

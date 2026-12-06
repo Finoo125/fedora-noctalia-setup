@@ -1,0 +1,205 @@
+# Preset "golden-hour": macOS at sunset. Inter, warm darks and the blue of the sky, a frosted menu bar, a dock, widget cards on the right.
+# wallpaper = ~/Pictures/Wallpapers/niko_p-3149673.jpg
+# source = https://cdn.donmai.us/original/be/08/be089444b8bce4a92ea12beb88ae4dd3.jpg
+# wallpaper-at = 06:00 ~/Pictures/Wallpapers/niko_p-3423825.jpg https://cdn.donmai.us/original/2e/b9/2eb9ef080d11ac636449b556e6d241bc.jpg
+# wallpaper-at = 10:00 ~/Pictures/Wallpapers/niko_p-3149677.jpg https://cdn.donmai.us/original/10/b5/10b5e3f1fd8a978ac75f13bc5938af8c.jpg
+# wallpaper-at = 17:00 ~/Pictures/Wallpapers/niko_p-3149673.jpg https://cdn.donmai.us/original/be/08/be089444b8bce4a92ea12beb88ae4dd3.jpg
+# wallpaper-at = 20:00 ~/Pictures/Wallpapers/niko_p-3149671.jpg https://cdn.donmai.us/original/b9/69/b969e23deb9d25e4964d4b381ac38bd8.jpg
+# icons = Colloid-Dark
+# font = Inter 11
+# windows = corners=12 border=0 outer=0 gaps=12 shadow=on blur=on
+# colors = #221b1a #2f2523 #f6eee6 #8fbcf0 #ffb35c #f48fb1 #ff8a4c #b9a89c
+# An anime town at sunset by niko_p (4300x2795, 3:2): a bridge, power lines and an orange sky. The layout of graphite
+# with the warm darks of the evening; the accent is the soft blue above the sunset, amber the second color. Through
+# the day, like macOS's dynamic wallpapers, three more of niko_p's landscapes take turns with it: hills in the
+# morning light, a road with a cherry tree by day, a city from a balcony at night.
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "GoldenHour"
+
+# Popovers with a hairline edge, as in macOS's dark mode.
+[shell]
+font_family         = "Inter"
+corner_radius_scale = 1.15
+card_borders        = false
+button_borders      = false
+popup_borders       = true
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.55
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = true
+launcher_placement = "floating"
+launcher_position  = "center"
+
+# Like Spotlight: one search field in the middle.
+[shell.launcher]
+layout          = "simple"
+search_position = "top"
+
+[shell.window_switcher]
+style = "compact"
+
+[shell.screen_corners]
+enabled = true
+size    = 10
+
+# The menu bar: edge to edge, frosted warm dark; the workspaces on the left, the date and time in the middle, the
+# status icons on the right.
+[bar.default]
+position             = "top"
+thickness            = 38
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 0.6
+compositor_blur      = true
+shadow               = false
+capsule              = false
+font_weight          = 500
+start  = ["workspaces"]
+center = ["golden_clock"]
+end    = ["tray", "bluetooth", "volume", "network", "battery", "control-center"]
+
+# Workspaces as numbered rounded squares: the current one wider and in sky blue, ones with windows a shade lighter than
+# empty ones.
+[widget.workspaces]
+style              = "regular"
+show_labels        = true
+label_source       = "id"
+pill_scale         = 0.9
+active_pill_size   = 2.4
+inactive_pill_size = 1.3
+capsule_radius     = 7.0
+focused_color      = "primary"
+occupied_color     = "#4a3c37"
+empty_color        = "#2f2523"
+
+[widget.golden_clock]
+type   = "clock"
+format = "{:%a %d %b   %H:%M}"
+
+# The dock: warm frosted glass with a hairline edge, magnified under the pointer, a dot under running apps. It hides
+# like macOS's: windows get the full height (no reserved space). On an empty workspace it stays; once a window is open
+# it slides away, and comes back over the windows when the pointer rests on the bottom edge for a moment (smart
+# auto-hide, which has the same edge reveal).
+[dock]
+enabled             = true
+auto_hide           = false
+smart_auto_hide     = true
+reserve_space       = false
+auto_hide_reveal_delay_ms = 150
+position            = "bottom"
+margin_edge         = 8
+icon_size           = 50
+magnification       = true
+magnification_scale = 1.5
+show_running        = true
+show_dots           = true
+launcher_position   = "start"
+background_opacity  = 0.5
+compositor_blur     = true
+radius              = 22
+radius_top_left     = 22
+radius_top_right    = 22
+radius_bottom_left  = 22
+radius_bottom_right = 22
+concave_edge_corners = false
+border              = "#FFDCBE33"
+border_width        = 1.0
+# Every icon the same size and brightness, with a soft shadow under it, whether its app is open or not.
+inactive_scale      = 1.0
+inactive_opacity    = 1.0
+icon_shadow         = true
+
+[notification]
+position = "top_right"
+
+# The lock screen as on a Mac: the wallpaper stays sharp, the date and a big, thin clock over it, the login box (with
+# what's playing) at the bottom, where Noctalia puts it on every screen.
+[lockscreen]
+transition      = ["fade"]
+blurred_desktop = false
+tint_intensity  = 0.15
+blur_intensity  = 0.0
+
+[lockscreen_widgets]
+enabled = true
+
+[lockscreen_widgets.widget.golden_lock_date]
+type       = "clock"
+cx         = 900.0
+cy         = 150.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 520.0
+box_height = 48.0
+[lockscreen_widgets.widget.golden_lock_date.settings]
+format      = "{:%A, %d %B}"
+center_text = true
+color       = "on_surface"
+background_opacity = 0.0
+font_family = "Inter Display Light"
+
+[lockscreen_widgets.widget.golden_lock_time]
+type       = "clock"
+cx         = 900.0
+cy         = 290.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 600.0
+box_height = 220.0
+[lockscreen_widgets.widget.golden_lock_time.settings]
+format      = "{:%H:%M}"
+center_text = true
+color       = "on_surface"
+font_family = "Inter Thin"
+background_opacity = 0.0
+
+[wallpaper]
+transition = ["fade"]
+
+# Widget cards on the right, over the dark house wall of the wallpaper: the month, and a music player under it.
+# Positions are for a 1800x1200 screen (a Framework 13 at 160%); at startup Noctalia scales them to the real screen
+# (placement_*).
+[desktop_widgets]
+enabled      = true
+widget_order = ["golden_cal", "golden_media"]
+
+[desktop_widgets.widget.golden_cal]
+type       = "calendar"
+cx         = 1590.0
+cy         = 236.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 360.0
+box_height = 312.0
+[desktop_widgets.widget.golden_cal.settings]
+show_events        = false
+background_color   = "surface"
+background_opacity = 0.6
+background_radius  = 22.0
+
+[desktop_widgets.widget.golden_media]
+type       = "media_player"
+cx         = 1590.0
+cy         = 500.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 360.0
+box_height = 168.0
+[desktop_widgets.widget.golden_media.settings]
+background_color   = "surface"
+background_opacity = 0.6
+background_radius  = 22.0
+shadow             = false

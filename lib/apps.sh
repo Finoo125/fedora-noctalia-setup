@@ -8,6 +8,8 @@ NERD_FONT_DIR="$HOME/.local/share/fonts/JetBrainsMonoNerd" # Fedora packages no 
 CURSOR_REPO="https://github.com/Finoo125/Classic-pointer-cursors.git"
 CURSOR_TAG="v1.0" # bump to update the cursors
 CURSOR_THEMES=(Classic-pointer Classic-pointer-dark)
+ICON_THEME_REPO="https://github.com/vinceliuice/Colloid-icon-theme.git"
+ICON_THEME_TAG="2026-08-10" # bump to update the Colloid icons
 ICON_DIR="$HOME/.local/share/icons"
 
 # sha256_ok FILE SUMS_FILE -> 0 when FILE's sha256 is listed for its basename in SUMS_FILE.
@@ -94,6 +96,26 @@ install_cursors() {
   rm -rf "$tmp"
 }
 
+# install_icon_theme: the Colloid icons (golden-hour's: Colloid, Colloid-Light and Colloid-Dark) from a pinned tag, made
+# by their own install script into ~/.local/share/icons, no root. A stamp names the tag, so bumping it updates them.
+install_icon_theme() {
+  local tmp stamp="$ICON_DIR/Colloid-Dark/.fedora-noctalia-setup-tag"
+  [[ "$(cat "$stamp" 2>/dev/null)" == "$ICON_THEME_TAG" ]] && return 0
+  tmp=$(mktemp -d)
+  if ! git clone -q -c advice.detachedHead=false --depth 1 --branch "$ICON_THEME_TAG" "$ICON_THEME_REPO" "$tmp/src"; then
+    warn "Could not download the Colloid icons; looks that use them show Papirus instead."
+    rm -rf "$tmp"
+    return 0
+  fi
+  mkdir -p "$ICON_DIR"
+  if bash "$tmp/src/install.sh" -d "$ICON_DIR" -s default >/dev/null; then
+    echo "$ICON_THEME_TAG" >"$stamp"
+  else
+    warn "Could not install the Colloid icons; looks that use them show Papirus instead."
+  fi
+  rm -rf "$tmp"
+}
+
 # install_npm_tools: the chosen command-line agents from npm, for your user (~/.local/bin). Every run (and `update`)
 # brings them to their latest version.
 install_npm_tools() {
@@ -120,6 +142,7 @@ install_apps() {
   install_uv_tools
   install_nerd_font
   install_cursors
+  install_icon_theme
 }
 
 # install_artcraft: official AppImage, checksum-verified, never run as root.
