@@ -1,0 +1,199 @@
+# Preset "comet": a comet over a summer night, after Your Name. Inter, night navy, ice cyan and violet, a frosted menu bar, a dock.
+# wallpaper = ~/Pictures/Wallpapers/Comets-of-that-night.jpg
+# source = https://raw.githubusercontent.com/JaKooLit/Wallpaper-Bank/c5e1780c29adca428dc4ca2d970bd1a6a09f18f3/wallpapers/Comets-of-that-night.jpg
+# icons = Colloid-Dark
+# font = Inter 11
+# windows = corners=12 border=0 outer=0 gaps=5 shadow=on blur=on
+# colors = #0b1420 #13202f #e4eff6 #7cdcf0 #c58be8 #ff8a6b #5fa8e8 #93a9bb
+# The night sky of the wallpaper: near-black navy surfaces, the ice cyan of the comet as the accent, the violet of its
+# tail second, and the orange of the small red fragment third. The layout is golden-hour's.
+[theme]
+mode            = "dark"
+source          = "custom"
+custom_palette  = "Comet"
+
+# Popovers with a hairline edge, as in macOS's dark mode.
+[shell]
+font_family         = "Inter"
+corner_radius_scale = 1.15
+card_borders        = false
+button_borders      = false
+popup_borders       = true
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.55
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = true
+launcher_placement = "floating"
+launcher_position  = "center"
+
+# Like Spotlight: one search field in the middle.
+[shell.launcher]
+layout          = "simple"
+search_position = "top"
+
+[shell.window_switcher]
+style = "compact"
+
+[shell.screen_corners]
+enabled = true
+size    = 10
+
+# The menu bar: edge to edge, frosted night navy; the workspaces on the left, the date and time in the middle, the
+# status icons on the right.
+[bar.default]
+position             = "top"
+thickness            = 38
+margin_edge          = 0
+margin_ends          = 0
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 0.6
+compositor_blur      = true
+shadow               = false
+capsule              = false
+font_weight          = 500
+start  = ["workspaces"]
+center = ["comet_clock"]
+end    = ["tray", "bluetooth", "volume", "network", "battery", "control-center"]
+
+# Workspaces as slim bars without numbers, all in the cyan of the accent: the current one longer and bright, ones
+# with windows in a muted cyan, empty ones in a dim slate.
+[widget.workspaces]
+style              = "regular"
+show_labels        = false
+scale              = 1.2
+pill_scale         = 0.8
+active_pill_size   = 2.8
+inactive_pill_size = 1.5
+capsule_radius     = 7.0
+focused_color      = "primary"
+occupied_color     = "#3f7f96"
+empty_color        = "#51667a"
+
+[widget.comet_clock]
+type   = "clock"
+format = "{:%a %d %b   %H:%M}"
+
+# The dock: dark frosted glass with a hairline edge, magnified under the pointer, a dot under running apps. It hides
+# like macOS's: windows get the full height (no reserved space). On an empty workspace it stays; once a window is open
+# it slides away, and comes back over the windows when the pointer rests on the bottom edge for a moment (smart
+# auto-hide, which has the same edge reveal).
+[dock]
+enabled             = true
+auto_hide           = false
+smart_auto_hide     = true
+reserve_space       = false
+auto_hide_reveal_delay_ms = 150
+position            = "bottom"
+margin_edge         = 8
+icon_size           = 50
+magnification       = true
+magnification_scale = 1.5
+show_running        = true
+show_dots           = true
+launcher_position   = "start"
+background_opacity  = 0.5
+compositor_blur     = true
+radius              = 22
+radius_top_left     = 22
+radius_top_right    = 22
+radius_bottom_left  = 22
+radius_bottom_right = 22
+concave_edge_corners = false
+border              = "#CFF1FF2E"
+border_width        = 1.0
+# Every icon the same size and brightness, with a soft shadow under it, whether its app is open or not.
+inactive_scale      = 1.0
+inactive_opacity    = 1.0
+icon_shadow         = true
+
+[notification]
+position = "top_right"
+
+# The lock screen as on a Mac: the wallpaper stays sharp, the date and a big, thin clock over it, the login box (with
+# what's playing) at the bottom, where Noctalia puts it on every screen.
+[lockscreen]
+transition      = ["fade"]
+blurred_desktop = false
+tint_intensity  = 0.15
+blur_intensity  = 0.0
+
+[lockscreen_widgets]
+enabled = true
+
+[lockscreen_widgets.widget.comet_lock_date]
+type       = "clock"
+cx         = 900.0
+cy         = 150.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 520.0
+box_height = 48.0
+[lockscreen_widgets.widget.comet_lock_date.settings]
+format      = "{:%A, %d %B}"
+center_text = true
+color       = "on_surface"
+background_opacity = 0.0
+font_family = "Inter Display Light"
+
+[lockscreen_widgets.widget.comet_lock_time]
+type       = "clock"
+cx         = 900.0
+cy         = 290.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 600.0
+box_height = 220.0
+[lockscreen_widgets.widget.comet_lock_time.settings]
+format      = "{:%H:%M}"
+center_text = true
+color       = "on_surface"
+font_family = "Inter Thin"
+background_opacity = 0.0
+
+[wallpaper]
+transition = ["fade"]
+
+# Widget cards on the right, over the clouds of the wallpaper: the month, and a music player under it.
+# Positions are for a 1800x1200 screen (a Framework 13 at 160%); at startup Noctalia scales them to the real screen
+# (placement_*).
+[desktop_widgets]
+enabled      = true
+widget_order = ["comet_cal", "comet_media"]
+
+[desktop_widgets.widget.comet_cal]
+type       = "calendar"
+cx         = 1590.0
+cy         = 236.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 360.0
+box_height = 312.0
+[desktop_widgets.widget.comet_cal.settings]
+show_events        = false
+background_color   = "surface"
+background_opacity = 0.6
+background_radius  = 22.0
+
+[desktop_widgets.widget.comet_media]
+type       = "media_player"
+cx         = 1590.0
+cy         = 500.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 360.0
+box_height = 168.0
+[desktop_widgets.widget.comet_media.settings]
+background_color   = "surface"
+background_opacity = 0.6
+background_radius  = 22.0
+shadow             = false

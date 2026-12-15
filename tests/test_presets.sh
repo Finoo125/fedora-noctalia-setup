@@ -7,7 +7,7 @@ source lib/looks.sh
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 presets=(config/noctalia/presets/*.toml)
-assert_eq "15" "${#presets[@]}" "fifteen looks ship as presets"
+assert_eq "16" "${#presets[@]}" "sixteen looks ship as presets"
 assert_true "the default look's wallpaper is downloaded by the installer" grep -qx 'https://w.wallhaven.cc/full/rq/wallhaven-rq6j57.png' config/wallpapers.txt
 assert_eq "1" "$(grep -c 'w.wallhaven.cc' config/wallpapers.txt)" "the other looks' wallpapers are fetched on demand, not at install"
 for f in "${presets[@]}"; do
