@@ -22,13 +22,14 @@ noctalia-preset off        # back to plain Ayu and the wallpaper you had before
 | `orchard-deepsea` | orchard after dark, deep teal glass | dark | Inter | translucent top bar: workspaces, clock centered; a frosted dock | orchard's waves as a teal duotone |
 | `graphite` | macOS dark mode: graphite greys, the system blue | dark | Inter | translucent top bar: workspaces, clock centered; a frosted dock | snowy anime forest at night |
 | `golden-hour` | macOS at sunset: warm darks, sky blue | dark | Inter | frosted top bar: workspaces, clock centered; a dock that hides like macOS's once windows are open; a big thin clock on the lock screen | anime landscapes that follow the time of day: morning, day, sunset, night |
+| `comet` | a comet over a summer night: navy, ice cyan, violet | dark | Inter | golden-hour's: frosted top bar, a dock that hides like macOS's, a big thin clock on the lock screen | anime night sky with a comet |
 | `penguin` | GNOME | dark | Adwaita Sans | dark top bar, workspace pills, clock centered | GNOME's own "Adwaita" (dark) |
 | `mocha` | r/unixporn, Catppuccin Mocha | dark | Fira Code | floating islands, each module its own color | painted boat under pink clouds |
 | `hearth` | r/unixporn, Gruvbox | dark | IBM Plex Mono | bottom bar of colored blocks | orange pixel-art city |
 | `hanami` | pastel anime by day | light | Comfortaa | short pill bar in the middle | village under cherry blossoms |
 | `yoru` | anime at night | dark | Noto Serif CJK JP clock | see-through bottom bar; night light on | Tokyo under the Milky Way |
 
-Screenshots of every look, from a real install: [README](../README.md#fifteen-looks), full size in
+Screenshots of every look, from a real install: [README](../README.md#sixteen-looks), full size in
 [screenshots/looks](screenshots/looks).
 
 `material` is the one look that takes its colors from the wallpaper (Material's Tonal Spot stays readable with any
