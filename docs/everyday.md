@@ -13,7 +13,7 @@ defaults, looks and fixes arrive. Your choices, keybindings and config files sta
 ## Snapshots and backups
 
 - **System:** snapper snapshots `/` before and after every package change. Browse and restore them in Btrfs Assistant
-  → Snapper → root.
+  → Snapper → root. The newest 30 or so stay; older ones are deleted automatically.
 - **Boot menu (optional, Extras):** [grub-btrfs](https://github.com/Antynea/grub-btrfs) adds a **Fedora snapshots**
   submenu to GRUB, to start the system as it was before an update even when it no longer boots normally.
 - **Your files (optional, Extras):** hourly snapshots of `/home`, 12 hourly and 7 daily kept. Restore a deleted or
