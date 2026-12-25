@@ -63,7 +63,7 @@ tui_glyphs() {
   else
     G_DONE='✓' G_CUR='●' G_TODO='○' G_RUN='◐' G_FAIL='✗' G_SKIP='–' G_LOCK='■' G_V='│' G_H='─' G_TL='╭' G_TR='╮'
     G_BL='╰' G_BR='╯' G_FULL='█' G_EMPTY='░' G_DOT='·' G_PTR='▸' G_UP='↑' G_DOWN='↓' G_STAR='★'
-    G_ON='■' G_OFF='□' G_RON='◉' G_ROFF='○' G_LINE='━' G_MOON='☾ ' G_SUN='☀' G_MARK='▌' G_SWATCH='■' G_INST='✓'
+    G_ON='■' G_OFF='□' G_RON='◉' G_ROFF='○' G_LINE='━' G_MOON='◐ ' G_SUN='☀' G_MARK='▌' G_SWATCH='■' G_INST='✓'
   fi
 }
 

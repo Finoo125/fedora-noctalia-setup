@@ -20,6 +20,14 @@ run `update`.
 4. After the first boot, make sure you're online (`nmtui` for Wi-Fi).
 
 ```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Finoo125/fedora-noctalia-setup/main/get.sh)
+```
+
+[`get.sh`](../get.sh) checks your Fedora version, installs git if it is missing, downloads the project to
+`~/.local/share/fedora-noctalia-setup` and starts `install.sh` there. Later you can start that file directly, or run the
+same command again: it updates the project first. By hand it is:
+
+```bash
 sudo dnf install -y git
 git clone https://github.com/Finoo125/fedora-noctalia-setup ~/.local/share/fedora-noctalia-setup
 ~/.local/share/fedora-noctalia-setup/install.sh

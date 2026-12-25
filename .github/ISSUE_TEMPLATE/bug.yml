@@ -1,0 +1,45 @@
+name: Something is broken
+description: The installer stopped, or the desktop doesn't do what it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: start
+    attributes:
+      label: Where did you start?
+      options:
+        - A fresh, minimal Fedora
+        - Next to GNOME (Workstation)
+        - Next to KDE Plasma
+        - Next to another desktop
+    validations:
+      required: true
+  - type: dropdown
+    id: compositor
+    attributes:
+      label: Compositor
+      options:
+        - Umbriel
+        - Hyprland
+        - niri
+        - It didn't get that far
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      description: Laptop or PC, and the graphics card.
+      placeholder: Framework 13, Intel graphics
+  - type: textarea
+    id: log
+    attributes:
+      label: Last lines of the log
+      description: "The output of: tail -n 40 ~/.cache/fedora-noctalia-setup/install.log (it can contain your user name)"
+      render: text

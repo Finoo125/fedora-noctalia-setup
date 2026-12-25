@@ -30,8 +30,21 @@ noctalia-preset off        # back to plain Ayu and the wallpaper you had before
 | `hanami` | pastel anime by day | light | Comfortaa | short pill bar in the middle | village under cherry blossoms |
 | `yoru` | anime at night | dark | Noto Serif CJK JP clock | see-through bottom bar; night light on | Tokyo under the Milky Way |
 
-Screenshots of every look, from a real install: [README](../README.md#seventeen-looks), full size in
+Screenshots of every look, from a real install: [README](../README.md#looks), full size in
 [screenshots/looks](screenshots/looks).
+
+With windows open:
+
+<table>
+<tr>
+<td width="50%"><img src="screenshots/mocha-in-use.jpg" alt="The mocha look with bat, fastfetch and btop in tiled terminals"><br><sub><code>mocha</code> with tiled terminals</sub></td>
+<td width="50%"><img src="screenshots/glass-in-use.jpg" alt="The glass look with fastfetch and the control center open"><br><sub><code>glass</code> with the control center</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="screenshots/hanami-in-use.jpg" alt="The hanami look with the launcher open"><br><sub><code>hanami</code> with the launcher</sub></td>
+<td width="50%"><img src="screenshots/terminal-in-use.jpg" alt="The terminal look with btop and fastfetch"><br><sub><code>terminal</code> with btop and fastfetch</sub></td>
+</tr>
+</table>
 
 `material` is the one look that takes its colors from the wallpaper (Material's Tonal Spot stays readable with any
 picture). `mocha` and `hearth` use Noctalia's built-in Catppuccin and Gruvbox palettes; the others have their own
