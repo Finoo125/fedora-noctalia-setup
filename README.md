@@ -2,162 +2,208 @@
 
 # fedora-noctalia-setup
 
-**A fresh Fedora Minimal install, turned into a complete [Noctalia](https://github.com/noctalia-dev) desktop.**<br>
-One full-screen installer for your compositor, apps, drivers, monitors, keybindings and look. One command keeps it
-all up to date.
+### A beautiful tiling desktop for Fedora, with one command.
+
+A friendly installer and 17 looks, for a fresh Fedora or next to your GNOME or KDE.
 
 [![CI](https://github.com/Finoo125/fedora-noctalia-setup/actions/workflows/ci.yml/badge.svg)](https://github.com/Finoo125/fedora-noctalia-setup/actions/workflows/ci.yml)
 ![Fedora 45](https://img.shields.io/badge/Fedora-45-51a2da?logo=fedora&logoColor=white)
 ![Wayland](https://img.shields.io/badge/Wayland-Umbriel%20·%20Hyprland%20·%20niri-8a6dd6)
 ![License: MIT](https://img.shields.io/badge/license-MIT-e6b450)
 
-<img src="docs/screenshots/mocha-in-use.jpg" alt="The mocha look in use: a Catppuccin bar of floating islands over tiled translucent terminals with bat, fastfetch and btop" width="100%">
+**[Install](#install)** · **[Looks](#looks)** · **[First steps](#first-steps)** · **[Questions](#questions)** · **[Docs](docs/README.md)**
 
-<sub>The <code>mocha</code> look, one of seventeen. Every screenshot here is a real install.</sub>
+<img src="docs/screenshots/looks.webp" alt="The same desktop in eight of its looks, one after the other: mocha, daylight, neon, hanami, hearth, glass, comet and terminal" width="100%">
 
 </div>
 
-## What you get
-
-- **The Noctalia shell:** bar, launcher, control center, notifications, lock screen, desktop widgets and wallpapers,
-  with its own login screen.
-- **Fresh or next to your desktop:** made for a minimal Fedora, and just as happy on Workstation or the KDE edition,
-  where GNOME or Plasma, its login screen, look and apps stay as they are. Run it again any time to add apps.
-  → [The installer](docs/installer.md)
-- **Your compositor:** Umbriel (default), Hyprland and/or niri, all with the same keybindings. Pick one on the
-  login screen; a minimal KDE Plasma or GNOME session can stay as a fallback. → [Compositors](docs/compositors.md)
-- **17 looks:** each one changes the palette, font, bar, panels, desktop widgets, lock screen, window style and icons
-  together, and the colors carry over to your terminals, GTK and KDE apps and Firefox. → [Looks](docs/looks.md)
-- **Your apps:** 14 menus with the popular choices for each job, from browsers and terminals to languages and AI
-  agents. Stable sources first: Fedora and RPM Fusion, then Terra, then the vendor's own repo, Flathub only without an
-  RPM. → [Software](docs/software.md)
-- **Your drivers:** a hardware scan offers NVIDIA, AMD and Intel GPU drivers, Wi-Fi, webcams, input devices,
-  controllers and smart card readers. → [Drivers](docs/drivers.md)
-- **Your monitors and keys:** monitors detected and arranged with a preview, docked or not; any keybinding changed
-  in the installer or with `keybinds set`. → [Monitors](docs/monitors.md) · [Keybindings](docs/keybindings.md)
-- **Safety nets:** btrfs snapshots before and after every update, optionally in the boot menu, and Pika Backup for
-  real backups. → [Everyday use](docs/everyday.md)
-
-## Seventeen looks
-
-Pick one in the installer, or switch any time: `noctalia-preset hanami`. Six styles of their own, then the ones people
-know: macOS (light, after dark in teal, in its own dark mode, and at sunset), GNOME, two r/unixporn rices, two anime looks,
-and two for the night: a comet and a firefly.
-
-<table>
-<tr>
-<td width="33%" align="center"><a href="docs/screenshots/looks/studio.jpg"><img src="docs/screenshots/looks/studio.jpg" alt="studio look"></a><br><b><code>studio</code></b><br><sub>quiet minimal, close to macOS</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/daylight.jpg"><img src="docs/screenshots/looks/daylight.jpg" alt="daylight look"></a><br><b><code>daylight</code></b><br><sub>bright, a serif clock on Mount Fuji</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/material.jpg"><img src="docs/screenshots/looks/material.jpg" alt="material look"></a><br><b><code>material</code></b><br><sub>Material You, colors from any wallpaper</sub></td>
-</tr>
-<tr>
-<td align="center"><a href="docs/screenshots/looks/glass.jpg"><img src="docs/screenshots/looks/glass.jpg" alt="glass look"></a><br><b><code>glass</code></b> (default)<br><sub>frosted glass over a waterfall</sub></td>
-<td align="center"><a href="docs/screenshots/looks/terminal.jpg"><img src="docs/screenshots/looks/terminal.jpg" alt="terminal look"></a><br><b><code>terminal</code></b><br><sub>sharp mono, pure black, one red accent</sub></td>
-<td align="center"><a href="docs/screenshots/looks/neon.jpg"><img src="docs/screenshots/looks/neon.jpg" alt="neon look"></a><br><b><code>neon</code></b><br><sub>retro synthwave, vertical neon bar</sub></td>
-</tr>
-<tr>
-<td align="center"><a href="docs/screenshots/looks/orchard.jpg"><img src="docs/screenshots/looks/orchard.jpg" alt="orchard look"></a><br><b><code>orchard</code></b><br><sub>the macOS layout: menu bar, dock, widgets</sub></td>
-<td align="center"><a href="docs/screenshots/looks/penguin.jpg"><img src="docs/screenshots/looks/penguin.jpg" alt="penguin look"></a><br><b><code>penguin</code></b><br><sub>GNOME, with GNOME's own wallpaper</sub></td>
-<td align="center"><a href="docs/screenshots/looks/mocha.jpg"><img src="docs/screenshots/looks/mocha.jpg" alt="mocha look"></a><br><b><code>mocha</code></b><br><sub>r/unixporn in Catppuccin, island bar</sub></td>
-</tr>
-<tr>
-<td align="center"><a href="docs/screenshots/looks/hearth.jpg"><img src="docs/screenshots/looks/hearth.jpg" alt="hearth look"></a><br><b><code>hearth</code></b><br><sub>r/unixporn in Gruvbox, colored blocks</sub></td>
-<td align="center"><a href="docs/screenshots/looks/hanami.jpg"><img src="docs/screenshots/looks/hanami.jpg" alt="hanami look"></a><br><b><code>hanami</code></b><br><sub>pastel anime by day</sub></td>
-<td align="center"><a href="docs/screenshots/looks/yoru.jpg"><img src="docs/screenshots/looks/yoru.jpg" alt="yoru look"></a><br><b><code>yoru</code></b><br><sub>anime night over Tokyo</sub></td>
-</tr>
-<tr>
-<td align="center"><a href="docs/screenshots/looks/orchard-deepsea.jpg"><img src="docs/screenshots/looks/orchard-deepsea.jpg" alt="orchard-deepsea look"></a><br><b><code>orchard-deepsea</code></b><br><sub>orchard after dark, in deep teal glass</sub></td>
-<td align="center"><a href="docs/screenshots/looks/graphite.jpg"><img src="docs/screenshots/looks/graphite.jpg" alt="graphite look"></a><br><b><code>graphite</code></b><br><sub>macOS dark mode: graphite greys, the system blue</sub></td>
-<td align="center"><a href="docs/screenshots/looks/golden-hour.jpg"><img src="docs/screenshots/looks/golden-hour.jpg" alt="golden-hour look"></a><br><b><code>golden-hour</code></b><br><sub>macOS at sunset: warm darks, sky blue</sub></td>
-</tr>
-<tr>
-<td align="center"><a href="docs/screenshots/looks/comet.jpg"><img src="docs/screenshots/looks/comet.jpg" alt="comet look"></a><br><b><code>comet</code></b><br><sub>a comet at night: navy, ice cyan, violet</sub></td>
-<td align="center"><a href="docs/screenshots/looks/hotaru.jpg"><img src="docs/screenshots/looks/hotaru.jpg" alt="hotaru look"></a><br><b><code>hotaru</code></b><br><sub>warm anthracite, firefly yellow, a clock behind a samurai's hat (stand-in picture)</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="33%"><img src="docs/screenshots/glass-in-use.jpg" alt="The glass look with fastfetch and the control center open"><br><sub><code>glass</code> with the control center open</sub></td>
-<td width="33%"><img src="docs/screenshots/hanami-in-use.jpg" alt="The hanami look with the launcher open"><br><sub><code>hanami</code> with the launcher open</sub></td>
-<td width="33%"><img src="docs/screenshots/terminal-in-use.jpg" alt="The terminal look with btop and fastfetch"><br><sub><code>terminal</code> with btop and fastfetch</sub></td>
-</tr>
-</table>
-
-## The installer
-
-Every app, driver, monitor, look and keybinding on its own page, with a preview of each look, help on **?**, the
-mouse, a **Quick install** for the recommended choices and a review before anything changes.
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/installer-menus.jpg" alt="The installer's browser menu: a list to tick, where each app comes from, and the default"></td>
-<td width="50%"><img src="docs/screenshots/installer-looks.jpg" alt="The installer's Look page: a list of looks with their colors, and a preview of mocha drawn in the terminal"></td>
-</tr>
-</table>
-
 ## Install
 
-On a fresh Fedora 45 minimal install (**Fedora Custom Operating System** in the Fedora installer; btrfs, online):
+You need **Fedora 45** and an internet connection. Open a terminal and run this as your normal user:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Finoo125/fedora-noctalia-setup/main/get.sh)
+```
+
+It downloads the project (and git, if you don't have it) and opens the installer. **Nothing else changes until you press
+_Install now_**, and before that you see everything it will add, set up and remove.
+
+| Where you start | What to do | What you get |
+|---|---|---|
+| **You use GNOME or KDE** and want to try tiling | Run the command, choose **Quick install** | A second desktop to pick on the login screen. Yours keeps its login screen, look and apps. |
+| **A fresh, minimal Fedora** | [Install Fedora's minimal system](docs/installer.md#before-you-start), then run the command | The complete desktop: apps, drivers, login screen and snapshots. |
+
+<details>
+<summary><b>Rather look first, or do it by hand?</b></summary>
+
+<br>
+
+Read [`get.sh`](get.sh), or download the project yourself:
 
 ```bash
 sudo dnf install -y git
 git clone https://github.com/Finoo125/fedora-noctalia-setup ~/.local/share/fedora-noctalia-setup
-~/.local/share/fedora-noctalia-setup/install.sh
-systemctl reboot
+~/.local/share/fedora-noctalia-setup/install.sh --dry-run   # shows what it would do
+~/.local/share/fedora-noctalia-setup/install.sh             # opens the installer
 ```
 
-Run it as your normal user. Nothing changes before you press **Install now** on its review page, and
-`install.sh --dry-run` shows what it would do. Details: [The installer](docs/installer.md).
+</details>
 
-## Commands
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/installer-menus.jpg" alt="The installer's browser menu: a list to tick, where each app comes from, and the default"></td>
+<td width="50%"><img src="docs/screenshots/installer-looks.jpg" alt="The installer's Look page: a list of looks with their colors, and a preview drawn in the terminal"></td>
+</tr>
+<tr>
+<td align="center"><sub>Tick the apps you want, with the keyboard or the mouse</sub></td>
+<td align="center"><sub>See a look before you choose it</sub></td>
+</tr>
+</table>
+
+## Why you might like it
+
+- **Windows arrange themselves.** Open an app and it takes its place; move around with the keyboard or the mouse.
+  Choose [Umbriel, Hyprland or niri](docs/compositors.md), all with the same shortcuts.
+- **Everything matches.** A [look](docs/looks.md) changes the bar, launcher, lock screen, wallpaper, windows and
+  icons together, and your terminal and apps follow its colors.
+- **It is still plain Fedora.** [Apps](docs/software.md) come as normal packages from Fedora, RPM Fusion and Terra. A
+  hardware scan offers the [drivers](docs/drivers.md) your PC needs.
+- **You can go back.** Btrfs [snapshots](docs/everyday.md#snapshots-and-backups) before and after every update, and one
+  command, `update`, for everything.
+
+The desktop itself is [Noctalia](https://github.com/noctalia-dev): bar, launcher, control center, notifications and lock
+screen in one. This project installs it and sets it up.
+
+## Looks
+
+Pick one in the installer and switch any time, for example `noctalia-preset hanami`.
+
+<table>
+<tr>
+<td width="33%" align="center"><a href="docs/screenshots/looks/glass.jpg"><img src="docs/screenshots/looks/glass.jpg" alt="glass look"></a><br><b><code>glass</code></b> (default)<br><sub>frosted glass over a waterfall</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/mocha.jpg"><img src="docs/screenshots/looks/mocha.jpg" alt="mocha look"></a><br><b><code>mocha</code></b><br><sub>r/unixporn in Catppuccin, island bar</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/neon.jpg"><img src="docs/screenshots/looks/neon.jpg" alt="neon look"></a><br><b><code>neon</code></b><br><sub>retro synthwave, vertical neon bar</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center"><a href="docs/screenshots/looks/daylight.jpg"><img src="docs/screenshots/looks/daylight.jpg" alt="daylight look"></a><br><b><code>daylight</code></b><br><sub>bright, a serif clock on Mount Fuji</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/hanami.jpg"><img src="docs/screenshots/looks/hanami.jpg" alt="hanami look"></a><br><b><code>hanami</code></b><br><sub>pastel anime by day</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/hearth.jpg"><img src="docs/screenshots/looks/hearth.jpg" alt="hearth look"></a><br><b><code>hearth</code></b><br><sub>r/unixporn in Gruvbox, colored blocks</sub></td>
+</tr>
+</table>
+
+<details>
+<summary><b>Show the other eleven looks</b>: macOS in four moods, GNOME, Material You, anime nights and more</summary>
+
+<br>
+
+<table>
+<tr>
+<td width="33%" align="center"><a href="docs/screenshots/looks/studio.jpg"><img src="docs/screenshots/looks/studio.jpg" alt="studio look"></a><br><b><code>studio</code></b><br><sub>quiet minimal, close to macOS</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/material.jpg"><img src="docs/screenshots/looks/material.jpg" alt="material look"></a><br><b><code>material</code></b><br><sub>Material You, colors from any wallpaper</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/terminal.jpg"><img src="docs/screenshots/looks/terminal.jpg" alt="terminal look"></a><br><b><code>terminal</code></b><br><sub>sharp mono, pure black, one red accent</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center"><a href="docs/screenshots/looks/orchard.jpg"><img src="docs/screenshots/looks/orchard.jpg" alt="orchard look"></a><br><b><code>orchard</code></b><br><sub>the macOS layout: menu bar, dock, widgets</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/penguin.jpg"><img src="docs/screenshots/looks/penguin.jpg" alt="penguin look"></a><br><b><code>penguin</code></b><br><sub>GNOME, with GNOME's own wallpaper</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/yoru.jpg"><img src="docs/screenshots/looks/yoru.jpg" alt="yoru look"></a><br><b><code>yoru</code></b><br><sub>anime night over Tokyo</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center"><a href="docs/screenshots/looks/orchard-deepsea.jpg"><img src="docs/screenshots/looks/orchard-deepsea.jpg" alt="orchard-deepsea look"></a><br><b><code>orchard-deepsea</code></b><br><sub>orchard after dark, in deep teal glass</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/graphite.jpg"><img src="docs/screenshots/looks/graphite.jpg" alt="graphite look"></a><br><b><code>graphite</code></b><br><sub>macOS dark mode: graphite greys, the system blue</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/golden-hour.jpg"><img src="docs/screenshots/looks/golden-hour.jpg" alt="golden-hour look"></a><br><b><code>golden-hour</code></b><br><sub>macOS at sunset: warm darks, sky blue</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center"><a href="docs/screenshots/looks/comet.jpg"><img src="docs/screenshots/looks/comet.jpg" alt="comet look"></a><br><b><code>comet</code></b><br><sub>a comet at night: navy, ice cyan, violet</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/hotaru.jpg"><img src="docs/screenshots/looks/hotaru.jpg" alt="hotaru look"></a><br><b><code>hotaru</code></b><br><sub>warm anthracite, firefly yellow, a clock behind a samurai's hat (the picture is a stand-in)</sub></td>
+</tr>
+</table>
+
+</details>
+
+## First steps
+
+Umbriel shows all shortcuts at your first login. These are enough to start:
+
+| Keys | What they do |
+|---|---|
+| **Super + Space** | Launcher: apps, files, emoji, sums |
+| **Super + Return** | Terminal |
+| **Super + E** / **Super + W** | Files / browser |
+| **Super + arrow keys** | Go to the window on that side; with **Shift**, move the window there |
+| **Super + 1** … **5** | Switch desks; with **Shift**, take the window along |
+| **Super + X** | Wi-Fi, Bluetooth, sound, night light |
+| **Super + Q** | Close the window |
+
+And in a terminal:
 
 | Command | What it does |
 |---|---|
-| `update` | Packages, Flatpaks, firmware, drivers and this repo's defaults, in one go |
-| `noctalia-preset [NAME\|off]` | List or switch looks |
-| `keybinds [set ACTION KEYS\|reset]` | List or change keybindings |
-| `monitors` | Arrange monitors (plug in the dock first) |
-| `install.sh --scan` | List the hardware that needs extra drivers |
+| `update` | Updates packages, Flatpaks, firmware, drivers and this setup, in one go |
+| `noctalia-preset` | Lists the looks and switches between them |
+| `keybinds` | Lists the [shortcuts](docs/keybindings.md) and changes them |
+| `monitors` | Arranges your [monitors](docs/monitors.md) |
 
-## Documentation
+## Questions
 
-- [The installer](docs/installer.md): before you start, the pages, your choices, plain mode
-- [Compositors and fallback desktops](docs/compositors.md)
-- [Software](docs/software.md): the menus, sources, default apps, adding an app
-- [Drivers](docs/drivers.md): the hardware scan, NVIDIA and Secure Boot
-- [Looks](docs/looks.md): the seventeen looks and how a look is made
-- [Keybindings](docs/keybindings.md): the defaults and how to change them
-- [Monitors](docs/monitors.md): layout, rotation, laptops and docks
-- [Everyday use](docs/everyday.md): update, snapshots and backups, power, monitors, your own changes, moving from
-  fedora-hyprland
-- [If something breaks](docs/troubleshooting.md)
-- [Development](docs/development.md): layout, conventions, tests and CI
+<details>
+<summary><b>Will it break my GNOME or KDE?</b></summary>
+<br>
 
-## Credits
+It is made not to. It installs next to them, removes none of your apps and leaves their settings and login screen as they
+are, unless you tick otherwise. We test this in a virtual machine with both.
+[How it works next to another desktop](docs/installer.md#next-to-gnome-kde-or-another-desktop)
 
-- [Noctalia](https://github.com/noctalia-dev) (shell, Umbriel, Luciole, greeter), [Terra](https://terrapkg.com),
-  [RPM Fusion](https://rpmfusion.org), [Hyprland](https://hypr.land), [niri](https://github.com/YaLTeR/niri).
-- Keybinding set originally from [CachyOS](https://github.com/CachyOS/cachyos-hypr-noctalia), written fresh.
-- Installer layout inspired by [Abijspy/noctalia-installer](https://github.com/Abijspy/noctalia-installer), the
-  [Noctalia Fedora Remix](https://sourceforge.net/projects/noctalia-fedora-remix/) and Dux Shell's installer.
-- Palettes: [Catppuccin](https://catppuccin.com) and [Gruvbox](https://github.com/morhetz/gruvbox) (Noctalia's
-  built-in versions), the others made for these looks.
-- Icons: [Colloid](https://github.com/vinceliuice/Colloid-icon-theme) and
-  [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme).
-- Wallpapers belong to their authors and are downloaded when used, not stored here (the screenshots show them): the
-  looks' from [wallhaven.cc](https://wallhaven.cc), [GNOME](https://gitlab.gnome.org/GNOME/gnome-backgrounds),
-  [AngelJumbo/gruvbox-wallpapers](https://github.com/AngelJumbo/gruvbox-wallpapers),
-  [JaKooLit/Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank) (`comet`),
-  [Danbooru](https://danbooru.donmai.us) (`graphite` by dao_dao, `golden-hour` by niko_p) and PlayStation's image server
-  (`hotaru`, key art of Beast of Reincarnation, © GAME FREAK inc.), the others from
-  [AngelJumbo/gruvbox-wallpapers](https://github.com/AngelJumbo/gruvbox-wallpapers),
-  [D3Ext/aesthetic-wallpapers](https://github.com/D3Ext/aesthetic-wallpapers),
-  [dharmx/walls](https://github.com/dharmx/walls),
-  [vyrx-dev/Wallpapers](https://github.com/vyrx-dev/Wallpapers) and
-  [JaKooLit/Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank).
+</details>
+<details>
+<summary><b>How do I get back to my old desktop?</b></summary>
+<br>
 
-## License
+Log out and pick it on the login screen. An uninstaller doesn't exist yet: the packages stay until you remove them with
+`dnf`.
 
-MIT for the code and configs in this repo, except `extras/hotaru/build.py`, which is GPL-3.0-or-later because it
-contains an outline from the Colloid icon theme. Wallpapers belong to their authors.
+</details>
+<details>
+<summary><b>How long does it take?</b></summary>
+<br>
+
+In our virtual machine, about 3 minutes next to GNOME or KDE and 10 minutes for the full desktop on a fresh Fedora. Most of
+it is downloading, so on a slower connection plan 20 minutes or more.
+
+</details>
+<details>
+<summary><b>Does it work with NVIDIA?</b></summary>
+<br>
+
+The installer offers RPM Fusion's driver for GTX 16, RTX 20 and newer cards, with help for Secure Boot. It hasn't been
+tested on real NVIDIA hardware yet, so [tell us how it went](https://github.com/Finoo125/fedora-noctalia-setup/issues).
+[Drivers](docs/drivers.md#nvidia)
+
+</details>
+<details>
+<summary><b>Which Fedora do I need?</b></summary>
+<br>
+
+Fedora 45 or newer: Workstation, the KDE edition, a spin or the minimal install. Fedora 44 and the Atomic editions
+(Silverblue, Kinoite) don't work.
+
+</details>
+<details>
+<summary><b>What if something fails?</b></summary>
+<br>
+
+One app that can't be downloaded doesn't stop the install. The last page lists it with a **Try again** button.
+[If something breaks](docs/troubleshooting.md)
+
+</details>
+
+## Take part
+
+A bug, an idea for a look, an app that is missing? [Open an issue](https://github.com/Finoo125/fedora-noctalia-setup/issues/new/choose),
+or read [how to contribute](.github/CONTRIBUTING.md). If you like the project, a star helps others find it.
+
+Thanks to [Noctalia](https://github.com/noctalia-dev), [Terra](https://terrapkg.com),
+[RPM Fusion](https://rpmfusion.org), [Hyprland](https://hypr.land), [niri](https://github.com/YaLTeR/niri) and
+[everyone else this is built on](docs/credits.md).
+
+**License:** MIT, except `extras/hotaru/build.py` (GPL-3.0-or-later, because it contains an outline from the Colloid icon
+theme). Wallpapers belong to their authors.

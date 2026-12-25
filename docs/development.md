@@ -6,6 +6,7 @@ installer is re-run by `update`, so it must never overwrite what the user change
 ## Layout
 
 ```
+get.sh                  the one-line install: checks the system, downloads the project, starts install.sh
 install.sh              entry point: the full-screen installer, --plain, --dry-run, --scan
 bin/
   update                one command for all updates
@@ -66,7 +67,7 @@ docs/                   these guides
 
 ```bash
 bash tests/run.sh                                     # every unit test
-shellcheck install.sh bin/* lib/*.sh tests/*.sh       # lint
+shellcheck get.sh install.sh bin/* lib/*.sh tests/*.sh       # lint
 ./install.sh --dry-run                                # what an install would do
 ```
 

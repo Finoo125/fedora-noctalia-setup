@@ -1,0 +1,22 @@
+name: An idea
+description: A look, an app, a driver or anything else you would like to see.
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - A look
+        - An app or a driver
+        - The installer
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: For a look, add a picture or a link. For an app, say where it is packaged (Fedora, Terra, Flathub).
+    validations:
+      required: true

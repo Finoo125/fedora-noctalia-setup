@@ -5,11 +5,25 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 source tests/lib.sh
 
-for f in README.md docs/*.md; do
+# anchors FILE -> the names GitHub gives the file's headings in links
+anchors() { sed -n 's/^##* //p' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9 _-]//g; s/ /-/g'; }
+for f in README.md docs/*.md .github/CONTRIBUTING.md; do
   while read -r link; do
     target="$(dirname "$f")/${link%%#*}"
+    if [[ "$link" == \#* ]]; then target=$f; fi
     assert_true "$f links to an existing $link" test -e "$target"
-  done < <(grep -oE '\]\([^)#:]+\.md(#[^)]*)?\)' "$f" | sed -E 's/^\]\(//; s/\)$//')
+    if [[ "$link" == *#* ]]; then
+      assert_true "$f: the heading of $link exists" grep -qxF "${link#*#}" <<<"$(anchors "$target")"
+    fi
+  done < <(grep -oE '\]\(([^):#]+\.(md|sh))?(#[^)]*)?\)' "$f" | sed -E 's/^\]\(//; s/\)$//')
+done
+for f in docs/*.md; do
+  [[ "$f" == docs/README.md ]] && continue
+  assert_true "the documentation's start page lists $f" grep -qF "](${f#docs/})" docs/README.md
+done
+command='bash <(curl -fsSL https://raw.githubusercontent.com/Finoo125/fedora-noctalia-setup/main/get.sh)'
+for f in README.md docs/installer.md get.sh; do
+  assert_true "$f has the one-line install" grep -qF "$command" "$f"
 done
 
 for p in config/noctalia/presets/*.toml; do
