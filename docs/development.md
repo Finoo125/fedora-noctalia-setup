@@ -14,6 +14,7 @@ bin/
   monitors              arrange monitors (the installer's Monitors page on its own)
   open-default          start the default browser, file manager or editor (installed to /usr/local/bin)
   dock-watch            laptop panel off while docked, when chosen (installed to /usr/local/bin)
+  hotaru-icons          the Hotaru icon set: on, off, update, style
 lib/
   common.sh             logging, ask/ask_once, copy_once/write_once/write_root, choices, state migration
   catalog.sh            the menus: every app, its source, packages and default; vendor repos
@@ -34,6 +35,7 @@ config/
   noctalia/             Noctalia defaults, the looks (presets/), their palettes (palettes/) and previews (previews/)
   xdg-desktop-portal/   portal settings per compositor
   ...                   terminals, GTK, MIME defaults, wallpapers, snapper
+extras/hotaru/          the generator of the Hotaru icons, with matching colors and dock
 tests/                  unit tests (test_*.sh) and CI-only container checks
 docs/                   these guides
 ```
