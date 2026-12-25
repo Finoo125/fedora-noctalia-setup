@@ -16,10 +16,9 @@ CATEGORIES=("desktop|Compositors" "fallback|Fallback desktop" "terminal|Terminal
 # be the default app for that job; the keybinds and "open with" follow the default. "session" is the compositor the
 # login screen starts.
 CATALOG=(
-  "desktop|umbriel|Umbriel|1|session|terra|umbriel-nightly xdg-desktop-portal-umbriel-nightly xwayland-satellite|Noctalia's own compositor: effects, overview, linked desks. Nightly build from Terra."
+  "desktop|umbriel|Umbriel|1|session|terra|umbriel xdg-desktop-portal-umbriel xwayland-satellite|Noctalia's own compositor: effects, overview, linked desks. From Terra."
   "desktop|hyprland|Hyprland|0|session|copr:lionheartp/Hyprland|hyprland hyprland-uwsm uwsm xdg-desktop-portal-hyprland hyprland-guiutils hyprpicker|Dynamic tiling with animations and blur. From the lionheartp COPR, which Hyprland recommends for Fedora."
   "desktop|niri|niri|0|session|dnf|niri xdg-desktop-portal-gnome xwayland-satellite|Scrollable tiling: windows in columns on an endless strip. Fedora's own package."
-  "desktop|mango|MangoWC|0|session|terra|mangowm xdg-desktop-portal-wlr xwayland-satellite wlr-randr|Light dwl-based compositor with tags, scroller layout and blur. From Terra."
 
   "fallback|plasma|KDE Plasma|1||noweak|plasma-workspace plasma-desktop kwin plasma-systemsettings kscreen plasma-nm plasma-pa powerdevil bluedevil polkit-kde xdg-desktop-portal-kde|Minimal Plasma session on the login screen, for when the compositor or a game misbehaves. Same colors and passwords."
   "fallback|gnome|GNOME|0||noweak|gnome-shell gnome-session-wayland-session gnome-control-center xdg-desktop-portal-gnome|Minimal GNOME session on the login screen: the shell and its settings, no extra apps. GDM's library comes along; GDM stays off."
@@ -41,7 +40,7 @@ CATALOG=(
   "browser|edge|Microsoft Edge|0|browser|repo:edge|microsoft-edge-stable|Microsoft's browser, from Microsoft's repo."
   "browser|ungoogled|Ungoogled Chromium|0|browser|flatpak|io.github.ungoogled_software.ungoogled_chromium|Chromium without Google services."
 
-  "files|luciole|Luciole|1|files|terra|luciole-nightly|Noctalia's file manager, also the file dialogs. Nightly build."
+  "files|luciole|Luciole|1|files|terra|luciole|Noctalia's file manager, also the file dialogs."
   "files|dolphin|Dolphin|1|files|dnf|dolphin|KDE's file manager: network shares, phones, cameras; Plasma uses it."
   "files|nautilus|Nautilus|0|files|dnf|nautilus|GNOME's file manager."
   "files|nemo|Nemo|0|files|dnf|nemo|Cinnamon's file manager, two panes."
@@ -107,7 +106,7 @@ CATALOG=(
   "dev|docker|Docker|0||repo:docker|docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin|Docker Engine and Compose; starts on first use."
   "dev|podman|Podman + Distrobox|1||dnf|podman distrobox|Containers without a daemon; other distros in a box."
   "dev|jetbrains|JetBrains Toolbox|1||script|install_jetbrains_toolbox|Installs and updates IntelliJ, PyCharm and friends."
-  "dev|dbeaver|DBeaver|1||flatpak|io.dbeaver.DBeaverCommunity|Database client."
+  "dev|dbeaver|DBeaver|1||terra|dbeaver-bin|Database client."
   "dev|codium|VSCodium|0|editor|terra|codium|VS Code without Microsoft's telemetry."
   "dev|zed|Zed|0|editor|terra|zed|Fast editor with collaboration and AI."
   "dev|neovim|Neovim|0||dnf|neovim|Vim, modernized."
@@ -115,8 +114,8 @@ CATALOG=(
   "dev|helix|Helix|0||dnf|helix|Modal editor with language support built in."
 
   "langs|cpp|C and C++|1||dnf|gcc gcc-c++ make cmake gdb clang|GCC, Clang, Make, CMake and GDB."
-  "langs|python|Python|1||dnf|uv python3 python3.12 python3.13|Python 3.12 to 3.14 and uv."
-  "langs|node|JavaScript and TypeScript|1||dnf|nodejs24 nodejs24-npm pnpm typescript|Node.js 24 LTS, npm, pnpm and TypeScript."
+  "langs|python|Python|1||dnf|uv python3 python3.12 python3.13 python3.14|Python 3.12 to 3.15 and uv."
+  "langs|node|JavaScript and TypeScript|1||dnf|nodejs26 nodejs26-npm pnpm typescript|Node.js 26 LTS, npm, pnpm and TypeScript."
   "langs|deno|Deno|0||terra|deno|JavaScript and TypeScript runtime with tooling built in."
   "langs|java|Java|0||dnf|java-25-openjdk-devel maven|OpenJDK 25 LTS and Maven."
   "langs|kotlin|Kotlin|0||terra|kotlin gradle|Kotlin compiler and Gradle."
@@ -140,7 +139,7 @@ CATALOG=(
   "ai|codex|Codex|0||terra|codex|OpenAI's coding agent in the terminal."
   "ai|gemini|Gemini CLI|0||npm|@google/gemini-cli|Google's coding agent in the terminal."
   "ai|copilot|GitHub Copilot CLI|0||npm|@github/copilot|GitHub's coding agent in the terminal."
-  "ai|opencode|OpenCode|0||terra|opencode|Open-source coding agent for any model provider."
+  "ai|opencode|OpenCode|0||terra|opencode-cli|Open-source coding agent for any model provider."
   "ai|goose|Goose|0||dnf|goose|Open-source agent for code and everyday tasks, any model."
   "ai|aider|Aider|0||uvtool|aider-chat|Pair programming in the terminal, commits with git."
   "ai|qwen|Qwen Code|0||npm|@qwen-code/qwen-code|Alibaba's coding agent for Qwen models."
@@ -152,7 +151,7 @@ CATALOG=(
   "utils|bitwarden|Bitwarden|1||flatpak|com.bitwarden.desktop|Password manager with sync."
   "utils|keepassxc|KeePassXC|0||dnf|keepassxc|Password manager in a local file."
   "utils|missioncenter|Mission Center|1||terra|mission-center|CPU, memory, disk and GPU monitor."
-  "utils|localsend|LocalSend|1||flatpak|org.localsend.localsend_app|Send files to phones and PCs nearby."
+  "utils|localsend|LocalSend|1||terra|localsend-bin|Send files to phones and PCs nearby."
   "utils|gearlever|Gear Lever|1||flatpak|it.mijorus.gearlever|Manages AppImages."
   "utils|pika|Pika Backup|1||flatpak|org.gnome.World.PikaBackup|Encrypted backups to a drive or server."
   "utils|flatseal|Flatseal|1||dnf|flatseal|Flatpak permissions."
@@ -209,6 +208,9 @@ setup_vendor_repo() {
     *) warn "No vendor repo named $1." ;;
   esac
 }
+
+# The Python the "uvtool" apps run on. Aider needs one older than 3.13; on Fedora's own its dependencies don't build.
+UVTOOL_PYTHON=3.12
 
 # The catalog as lookup tables, built once: CAT_<FIELD>[id]; CAT_IDS keeps the order.
 declare -gA CAT_MENU CAT_LABEL CAT_DEFAULT CAT_ROLE CAT_SOURCE CAT_PACKAGES CAT_ABOUT
@@ -269,8 +271,8 @@ chosen_by_source() {
         tr ' ' '\n' <<<"$pkgs"
         ;;
       # npm and uv install the command-line agents, so they come along.
-      rpm:npm) printf '%s\n' nodejs24 nodejs24-npm ;;
-      rpm:uvtool) echo uv ;;
+      rpm:npm) printf '%s\n' nodejs26 nodejs26-npm ;;
+      rpm:uvtool) printf '%s\n' uv "python$UVTOOL_PYTHON" ;;
       script:script) echo "$pkgs" ;;
       repo:repo:*) echo "${source#repo:}" ;;
       copr:copr:*) echo "${source#copr:}" ;;
@@ -280,6 +282,26 @@ chosen_by_source() {
 
 # all_by_source KIND -> like chosen_by_source, for every app in the catalog (CI checks they all exist).
 all_by_source() { SOFTWARE_ITEMS="${CAT_IDS[*]}" chosen_by_source "$1"; }
+
+# session_label -> the name of the compositor the login screen starts.
+session_label() {
+  local id
+  id=$(default_for session)
+  echo "${CAT_LABEL[${id:-umbriel}]}"
+}
+
+# retire_mangowc: MangoWC was a compositor choice until December 2026. Takes it out of the saved choices; a machine that
+# had nothing else gets Umbriel. Returns 0 when it changed something. The mangowm package and ~/.config/mango stay, but
+# that config includes defaults this repo no longer has, so its session no longer works as it did.
+retire_mangowc() {
+  local id items=" ${SOFTWARE_ITEMS:-} "
+  [[ "$items" == *" mango "* ]] || return 1
+  read -r SOFTWARE_ITEMS <<<"${items/ mango / }"
+  if [[ "${DEFAULT_SESSION:-}" == mango ]]; then DEFAULT_SESSION=""; fi
+  id=$(default_for session)
+  if [[ -z "$id" ]]; then SOFTWARE_ITEMS="umbriel${SOFTWARE_ITEMS:+ $SOFTWARE_ITEMS}"; fi
+  warn "MangoWC is no longer part of this setup. The login screen will start $(session_label); mangowm and ~/.config/mango stay until you remove them."
+}
 
 # default_for ROLE -> the chosen default app id for ROLE: DEFAULT_<ROLE>, else the first chosen app with that role.
 default_for() {

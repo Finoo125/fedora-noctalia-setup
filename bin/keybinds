@@ -14,7 +14,7 @@ source "$REPO_DIR/lib/keybinds.sh"
 load_choices
 kb_load
 
-# apply: save, rewrite every compositor's file; niri, MangoWC and Umbriel reload by themselves, Hyprland is told.
+# apply: save, rewrite every compositor's file; niri and Umbriel reload by themselves, Hyprland is told.
 apply() {
   save_keybinds
   write_keybinds "${XDG_CONFIG_HOME:-$HOME/.config}"

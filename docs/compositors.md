@@ -4,15 +4,15 @@ The compositor draws the windows; Noctalia is the shell on top (bar, launcher, n
 You can install several compositors and pick one on the login screen each time. The one marked ★ in the installer
 starts by default.
 
-| | Umbriel | Hyprland | niri | MangoWC |
-|---|---|---|---|---|
-| Style | Noctalia's own: effects, overview, five linked desks | dynamic tiling with animations and blur | scrollable tiling: columns on an endless strip | dwl-based, tags, scroller layout, blur |
-| Package | `umbriel-nightly` | `hyprland` (with `uwsm`) | `niri` | `mangowm` |
-| Source | Terra (nightly: no releases yet) | lionheartp COPR | Fedora | Terra |
-| Portals | Umbriel + GTK | Hyprland + GTK | GNOME + GTK | wlr + GTK |
-| Your config | `~/.config/umbriel/config.toml` | `~/.config/hypr/hyprland.lua` | `~/.config/niri/config.kdl` | `~/.config/mango/config.conf` |
-| Repo defaults | `config/umbriel/defaults.toml` | `config/hypr/*.lua` | `config/niri/defaults.kdl` | `config/mango/defaults.conf` |
-| Check a config | `umbriel config validate` | `Hyprland --verify-config` | `niri validate` | `mango -c FILE -p` |
+| | Umbriel | Hyprland | niri |
+|---|---|---|---|
+| Style | Noctalia's own: effects, overview, five linked desks | dynamic tiling with animations and blur | scrollable tiling: columns on an endless strip |
+| Package | `umbriel` | `hyprland` (with `uwsm`) | `niri` |
+| Source | Terra | lionheartp COPR | Fedora |
+| Portals | Umbriel + GTK | Hyprland + GTK | GNOME + GTK |
+| Your config | `~/.config/umbriel/config.toml` | `~/.config/hypr/hyprland.lua` | `~/.config/niri/config.kdl` |
+| Repo defaults | `config/umbriel/defaults.toml` | `config/hypr/*.lua` | `config/niri/defaults.kdl` |
+| Check a config | `umbriel config validate` | `Hyprland --verify-config` | `niri validate` |
 
 **Hyprland** is not packaged by Fedora 45 or Terra. Hyprland's own wiki points Fedora users to the lionheartp COPR, so
 that COPR is added when you tick Hyprland, and removed again (with fedora-hyprland's leftovers) when you don't.
@@ -26,7 +26,7 @@ that COPR is added when you tick Hyprland, and removed again (with fedora-hyprla
   `~/.config/xdg-desktop-portal/<compositor>-portals.conf`.
 - Qt and KDE apps in Noctalia's colors (`QT_QPA_PLATFORMTHEME=kde`), the Classic Pointer cursor, natural scrolling,
   and the system keyboard layout.
-- X11 apps through xwayland-satellite (niri, MangoWC, Umbriel) or Hyprland's own XWayland.
+- X11 apps through xwayland-satellite (niri, Umbriel) or Hyprland's own XWayland.
 - Your [monitor layout](monitors.md), with the laptop screen off while docked if you chose that.
 
 ## Your config and the defaults
@@ -41,8 +41,10 @@ defaults update with `update`. Delete the file and run `install.sh` to get a fre
   requires them. It runs through uwsm, whose environment is `~/.config/uwsm/env`. A fedora-hyprland stub found there
   is replaced once, the old one kept as `hyprland.lua.fedora-hyprland`.
 - **niri:** `include` (niri 26.04 or newer); later settings win, binds override by key.
-- **MangoWC:** `source=` lines; the keyboard layout and variant are written into your file because MangoWC doesn't read
-  the system keymap.
+
+MangoWC was a fourth choice until December 2026. If it was yours, the next `update` says so and drops it from your
+choices, with Umbriel in its place when you had no other. The `mangowm` package and `~/.config/mango` stay until you
+remove them, but that config includes defaults this repo no longer has.
 
 ## Fallback desktops
 

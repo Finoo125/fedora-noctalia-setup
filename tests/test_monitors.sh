@@ -58,18 +58,44 @@ assert_eq "HDMI-A-1" "${MON_ORDER[3]}" "a monitor seen for the first time joins 
 
 # Each compositor's format.
 rm -rf "$drm/card1-HDMI-A-1"; mon_scan "$drm" "$tmp/pnp.ids"; mon_load; mon_layout
-umb=$(mon_umbriel) nir=$(mon_niri) man=$(mon_mango) hyp=$(mon_hypr)
+umb=$(mon_umbriel) nir=$(mon_niri) hyp=$(mon_hypr)
 assert_true "Umbriel: by name, turned"  grep -qF '[output."HP Inc. HP E27q G5 CNK2210ABC"]' <<<"$umb"
 assert_true "Umbriel: transform 270"    grep -qx 'transform = "270"' <<<"$umb"
 assert_true "Umbriel: the panel by connector" grep -qF '[output."eDP-1"]' <<<"$umb"
 assert_true "niri: position"            grep -qx '    position x=1440 y=0' <<<"$nir"
-assert_true "MangoWC: make, model, serial, rotation" grep -qF 'monitor_rule=make:^HP Inc\.$,model:^HP E27q G5$,serial:^CNK2210ABC$,x:0,y:0,scale:1,rr:3' <<<"$man"
 assert_true "Hyprland: by description"  grep -qF 'output = "desc:HP Inc. HP X27i CNC0123XYZ"' <<<"$hyp"
 assert_true "Hyprland: the panel goes off while docked" grep -qF 'hl.on("monitor.removed"' <<<"$hyp"
 MON_LAPTOP_DOCKED=on
 assert_false "Hyprland: no panel logic when it stays on" grep -qF 'monitor.removed' <<<"$(mon_hypr)"
 MON_ON[eDP-1]=""
-assert_true "a monitor that is off"     grep -qx 'monitor_rule=name:^eDP-1$,disable:1' <<<"$(mon_mango)"
+assert_true "a monitor that is off"     grep -qx 'enabled = false' <<<"$(mon_umbriel)"
+MON_ON[eDP-1]=1 MON_LAPTOP_DOCKED=off
+
+# On the go: saving or updating with only the laptop keeps the desk's monitors and every position.
+mon_save
+docked=$(mon_layout; mon_umbriel)
+(
+  fake_monitor "$tmp/away" eDP-1 1920x1200 CSO 1506 "" "" 30
+  mon_scan "$tmp/away" "$tmp/pnp.ids"; mon_load
+  assert_eq "eDP-1" "${MON_ORDER[*]}" "undocked, the page shows only the laptop"
+  SOFTWARE_ITEMS="umbriel niri" write_monitors "$tmp/out"
+  assert_eq "$docked" "$(cat "$tmp/out/umbriel/monitors.toml")" "an update on the go keeps the rules for the desk"
+  assert_true "for every compositor" grep -q 'HP X27i' "$tmp/out/niri/monitors.kdl"
+  assert_eq "eDP-1" "${MON_ORDER[*]}" "and the caller's monitors"
+  MON_SCALE[eDP-1]=2; mon_save
+  SOFTWARE_ITEMS="umbriel" write_monitors "$tmp/out" saved
+  assert_eq "$(sort <<<"${docked/scale = 1.5/scale = 2}")" "$(sort "$tmp/out/umbriel/monitors.toml")" "a new laptop scale changes nothing else"
+  # A file from before the positions were in it, with a monitor missing: the rules made at the desk stay.
+  sed -i 's/^\(monitor=\([^|]*|\)\{5\}[^|]*\)|.*/\1/' "$MONITORS_FILE"
+  echo "# from the desk" >"$tmp/out/umbriel/monitors.toml"
+  mon_scan() { MON_IDS=(eDP-1); }
+  SOFTWARE_ITEMS="umbriel" write_monitors "$tmp/out"
+  assert_eq "# from the desk" "$(cat "$tmp/out/umbriel/monitors.toml")" "an older layout file never loses them either"
+  exit "$FAILS"
+) || FAILS=$((FAILS + $?))
+
+# The command itself starts (it needs every lib its pages use).
+assert_true "monitors --list runs" env XDG_CONFIG_HOME="$tmp/none" bin/monitors --list
 assert_eq "1.5" "$(hypr_scale 1920 1200 1.5)" "Hyprland keeps a scale that divides the screen"
 assert_eq "1.56667" "$(hypr_scale 2256 1504 1.5)" "and snaps one that doesn't (Framework 13)"
 
@@ -82,6 +108,8 @@ if ! grep -qs closed /proc/acpi/button/lid/*/state; then
   assert_eq "on" "$(XDG_CONFIG_HOME="$tmp/cfg" DOCK_WATCH_DRM="$drm" HYPRLAND_INSTANCE_SIGNATURE="" bin/dock-watch --once)" "docked and set to on: the panel stays on"
 fi
 rm -rf "$drm/card1-DP-7" "$drm/card1-DP-8"
+# shellcheck disable=SC2016 # looks for the script's text
+assert_false "the lid is checked every 5 seconds, not 10 (\$? after \`if ! read\` is always 0)" grep -q '^ *if ! read' bin/dock-watch
 printf 'laptop-docked=off\n' >"$tmp/cfg/fedora-noctalia-setup/monitors.conf"
 assert_eq "on" "$(XDG_CONFIG_HOME="$tmp/cfg" DOCK_WATCH_DRM="$drm" HYPRLAND_INSTANCE_SIGNATURE="" bin/dock-watch --once)" "undocked: the panel is always on"
 finish

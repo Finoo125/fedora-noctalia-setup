@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Started with the session by Umbriel, niri and MangoWC. While an external monitor is connected (docked), it turns the
+# Started with the session by Umbriel and niri. While an external monitor is connected (docked), it turns the
 # laptop panel off when you chose "off when docked" in `monitors`, and also while the lid is closed; undocked, the
 # panel is always on. It reacts to monitors being plugged in (udev) and checks the lid every few seconds.
 # Hyprland does the same in ~/.config/hypr/monitors.lua. On a desktop (no laptop panel) it exits at once.
@@ -44,7 +44,7 @@ set_panel() {
   elif [[ -n "${NIRI_SOCKET:-}" ]]; then
     niri msg output "$1" "$2"
   else
-    wlr-randr --output "$1" "--$2"
+    return 1
   fi
 }
 
@@ -61,6 +61,7 @@ apply() {
 apply
 while true; do
   # A udev event (a monitor plugged in or out) or five seconds (the lid); without udev, every five seconds.
-  if ! read -r -t 5 _; then (($? > 128)) || sleep 5; fi
+  # (Not `if ! read`: the ! would replace read's status, which tells a timeout from a closed pipe.)
+  read -r -t 5 _ || { (($? > 128)) || sleep 5; }
   apply
 done < <(udevadm monitor --udev --subsystem-match=drm 2>/dev/null)

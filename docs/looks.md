@@ -97,7 +97,7 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
   `noctalia-preset` cuts it out (needs ImageMagick) and writes both for each screen into
   `~/.config/noctalia/31-look-front.toml`. The clock in the preset is the one for when that isn't possible.
 - `# windows` is the window style. It is written for every compositor you have, into a file its defaults include:
-  `~/.config/umbriel/look.toml`, `~/.config/niri/look.kdl`, `~/.config/mango/look.conf` and `~/.config/hypr/look.lua`.
+  `~/.config/umbriel/look.toml`, `~/.config/niri/look.kdl` and `~/.config/hypr/look.lua`.
   What you set in your own compositor config still wins.
 
 The active look is linked as `~/.config/noctalia/30-preset.toml`, so it updates with `update`; a look that was renamed

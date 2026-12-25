@@ -97,7 +97,7 @@ list() {
 }
 
 # style FILE|"": the parts of a look outside Noctalia: compositor window style and icons. Hyprland is told to reload;
-# Umbriel, niri and MangoWC reload on their own.
+# Umbriel and niri reload on their own.
 style() {
   write_look_files "$config_dir" "${1:-}"
   write_look_front "$config_dir" "$STATE_DIR" "${1:-}"

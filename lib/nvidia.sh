@@ -57,13 +57,25 @@ gpu_env() {
   fi
 }
 
-# Secure Boot: the module must be signed with our key, so the key is created and queued before the driver builds.
+# Secure Boot: the module must be signed with our key, so the key is created before the driver builds.
 nvidia_secure_boot() {
   have mokutil || sudo dnf install -y mokutil
-  mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled' || return 0
+  grep -q 'SecureBoot enabled' <<<"$(mokutil --sb-state 2>/dev/null)" || return 0
   sudo dnf install -y "${DNF_SECUREBOOT[@]}"
   sudo test -f "$NVIDIA_KEY" || sudo kmodgenca -a
-  if mokutil --test-key "$NVIDIA_KEY" 2>/dev/null | grep -q 'already enrolled'; then return 0; fi
+  # The full-screen installer enrolls it after it closes (tui_finish): its steps have no terminal to type in.
+  if [[ -z "${DEFER_MOK:-}" ]]; then nvidia_enroll_key; fi
+}
+
+# nvidia_enroll_key: queues the key for enrollment at the next boot, with a one-time password you type. Nothing to do
+# without Secure Boot or a key, or once it is enrolled or queued. Only root can read the key's folder.
+nvidia_enroll_key() {
+  local state
+  have mokutil || return 0
+  grep -q 'SecureBoot enabled' <<<"$(mokutil --sb-state 2>/dev/null)" || return 0
+  sudo test -f "$NVIDIA_KEY" || return 0
+  state=$(sudo mokutil --test-key "$NVIDIA_KEY" 2>&1 || true)
+  if grep -q 'already' <<<"$state"; then return 0; fi
   cat <<'EOF'
 
 Secure Boot is on, so the NVIDIA driver has to be signed with your own key.

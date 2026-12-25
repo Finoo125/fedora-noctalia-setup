@@ -105,14 +105,15 @@ write_root() {
   printf '%s\n' "$2" | sudo tee "$1" >/dev/null
 }
 
-# fedora_version_ok OS_RELEASE_FILE -> status 0 when it describes Fedora 44 or newer.
+# fedora_version_ok OS_RELEASE_FILE -> status 0 when it describes Fedora 45 or newer. Fedora 44's Noctalia (5.4) can't
+# read the looks' palettes: every color would come out black.
 fedora_version_ok() {
   local id version
   # shellcheck source=/dev/null
   id=$(. "$1" && echo "${ID:-}")
   # shellcheck source=/dev/null
   version=$(. "$1" && echo "${VERSION_ID:-0}")
-  [[ "$id" == fedora && "$version" =~ ^[0-9]+$ ]] && ((version >= 44))
+  [[ "$id" == fedora && "$version" =~ ^[0-9]+$ ]] && ((version >= 45))
 }
 
 # newest_version: stdin = version strings, one per line -> the highest one.

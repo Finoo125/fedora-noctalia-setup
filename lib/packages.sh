@@ -1,16 +1,21 @@
 # shellcheck shell=bash
 # Package sources and package lists. Every function here is safe to run again.
 
-# Terra brings only what Fedora and RPM Fusion don't package: the Noctalia parts without a Fedora package (Umbriel
-# and Luciole have no releases upstream yet, so their nightly builds are the only ones), gpu-screen-recorder (Noctalia's
-# screen recorder plugin) and the catalog's Terra apps.
-TERRA_BASE=(noctalia-greeter umbriel-nightly xdg-desktop-portal-umbriel-nightly gpu-screen-recorder)
+# Terra brings only what Fedora and RPM Fusion don't package: the Noctalia parts without a Fedora package, gpu-screen-recorder
+# (Noctalia's screen recorder plugin) and the catalog's Terra apps.
+TERRA_BASE=(noctalia-greeter umbriel xdg-desktop-portal-umbriel gpu-screen-recorder)
+# What Terra's driver packages need from Terra themselves (kernel modules, daemon, firmware). Without them here,
+# includepkgs hides them and the driver can't be installed.
+TERRA_DEPS=(openrazer python3-openrazer akmod-openrazer kmod-openrazer akmod-xone kmod-xone)
+# "OLD NEW": packages that changed their name; an installed OLD conflicts with NEW, so it is swapped first. Umbriel and
+# Luciole have had releases since December 2026 (nightlies before, luciole-git from fedora-hyprland's COPR).
+RENAMED_PACKAGES=("umbriel-nightly umbriel" "luciole-nightly luciole" "luciole-git luciole" "opencode opencode-cli")
 OLD_COPR="lionheartp/Hyprland"
 OLD_COPR_ID="copr:copr.fedorainfracloud.org:lionheartp:Hyprland"
 
 DNF_BASE=(dnf5-plugins flatpak pciutils jq)
-# The desktop: Noctalia (shell, stable from Fedora) and its login screen. The compositors (Umbriel, Hyprland, niri,
-# MangoWC) and the fallback desktops (Plasma, GNOME) are menus in lib/catalog.sh.
+# The desktop: Noctalia (shell, stable from Fedora) and its login screen. The compositors (Umbriel, Hyprland, niri)
+# and the fallback desktops (Plasma, GNOME) are menus in lib/catalog.sh.
 DNF_DESKTOP=(xdg-desktop-portal-gtk noctalia greetd noctalia-greeter
   pipewire pipewire-pulseaudio wireplumber bluez NetworkManager-wifi nm-connection-editor tuned-ppd upower
   gnome-keyring gnome-keyring-pam gcr dconf ddcutil bolt polkit qt6-qtwayland plasma-breeze-qt6 adw-gtk3-theme papirus-icon-theme
@@ -56,7 +61,7 @@ REPLACED_PACKAGES=(hyprland hyprland-guiutils hyprland-uwsm uwsm xdg-desktop-por
   luciole-git Thunar thunar-archive-plugin thunar-volman tumbler file-roller qview papers
   gnome-text-editor gnome-calculator gnome-software gnome-software-fedora-langpacks gnome-disk-utility gparted xfce-polkit
   vlc qt6ct gvfs-fuse gvfs-nfs gvfs-mtp gvfs-afc gvfs-gphoto2 gvfs-archive)
-# adw-gtk3 for GTK3 Flatpaks (DBeaver); without it they fall back to light Adwaita. Noctalia switches between the two.
+# adw-gtk3 for GTK3 Flatpaks; without it they fall back to light Adwaita. Noctalia switches between the two.
 FLATPAK_THEMES=(org.gtk.Gtk3theme.adw-gtk3 org.gtk.Gtk3theme.adw-gtk3-dark)
 
 # all_dnf_packages -> every dnf package the installer may install, one per line (CI checks they exist).
@@ -71,7 +76,7 @@ all_dnf_packages() {
 # terra_allow -> Terra's includepkgs: the Noctalia parts and every catalog app from Terra (chosen or not, so a later
 # choice works without touching the repo again).
 terra_allow() {
-  local -a pkgs=("${TERRA_BASE[@]}")
+  local -a pkgs=("${TERRA_BASE[@]}" "${TERRA_DEPS[@]}")
   mapfile -t -O "${#pkgs[@]}" pkgs < <(all_by_source terra; all_driver_packages terra)
   printf '%s*,' "${pkgs[@]}" | sed 's/,$//'
 }
@@ -121,7 +126,7 @@ setup_repos() {
   fi
   # COPRs only for what is chosen (Hyprland); fedora-hyprland's Hyprland COPR goes when Hyprland isn't.
   for repo in $(chosen_by_source copr); do sudo dnf copr enable -y "$repo"; done
-  if ! chosen_by_source copr | grep -qx "$OLD_COPR" && dnf repo list --all 2>/dev/null | grep -q "^$OLD_COPR_ID "; then
+  if ! chosen_by_source copr | grep -qx "$OLD_COPR" && grep -q "^$OLD_COPR_ID " <<<"$(dnf repo list --all 2>/dev/null)"; then
     sudo dnf copr remove -y "$OLD_COPR"
   fi
   if ! rpm -q terra-release >/dev/null 2>&1; then
@@ -138,11 +143,22 @@ setup_repos() {
   sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 }
 
+# swap_renamed_packages: replaces installed packages by their new name, when the new one is wanted.
+swap_renamed_packages() {
+  local pair old new wanted
+  wanted=$(main_dnf_packages)
+  for pair in "${RENAMED_PACKAGES[@]}"; do
+    read -r old new <<<"$pair"
+    if grep -qxF "$new" <<<"$wanted" && rpm -q "$old" >/dev/null 2>&1; then
+      sudo dnf swap -y --allowerasing "$old" "$new"
+    fi
+  done
+}
+
 install_packages() {
   local pkgs
   mapfile -t pkgs < <(main_dnf_packages)
-  # fedora-hyprland had Luciole from the COPR; both builds own the same files, so swap before the big install.
-  if rpm -q luciole-git >/dev/null 2>&1; then sudo dnf swap -y luciole-git luciole-nightly; fi
+  swap_renamed_packages
   sudo dnf install -y "${pkgs[@]}"
   # RPM Fusion's full ffmpeg replaces Fedora's ffmpeg-free; the multimedia group adds the matching GStreamer plugins.
   sudo dnf install -y --allowerasing ffmpeg
@@ -208,6 +224,28 @@ remove_replaced_apps() {
   : >"$marker"
 }
 
+# "APP FLATPAK": apps that came from Flathub until Terra had an RPM (December 2026).
+MOVED_FLATPAKS=("dbeaver io.dbeaver.DBeaverCommunity" "localsend org.localsend.localsend_app")
+
+# moved_flatpaks: once per app, for a machine that still has its Flatpak next to the new RPM: DBeaver's connections are
+# copied over (never onto existing ones), and you are told how to remove the Flatpak. It isn't removed for you.
+moved_flatpaks() {
+  local pair id app marker old new="$HOME/.local/share/DBeaverData"
+  for pair in "${MOVED_FLATPAKS[@]}"; do
+    read -r id app <<<"$pair"
+    marker="$STATE_DIR/moved-flatpak-$id"
+    if [[ -f "$marker" ]] || ! item_on "$id" || ! flatpak info "$app" >/dev/null 2>&1; then continue; fi
+    old="$HOME/.var/app/$app/data/DBeaverData"
+    if [[ "$id" == dbeaver && -d "$old" && ! -e "$new" ]]; then
+      mkdir -p "$(dirname "$new")"
+      cp -a "$old" "$new" || warn "Could not copy all of DBeaver's settings from $old."
+    fi
+    warn "${CAT_LABEL[$id]} now comes from Terra. The Flatpak is still installed too; remove it with: flatpak uninstall $app"
+    mkdir -p "$STATE_DIR"
+    : >"$marker"
+  done
+}
+
 install_flatpaks() {
   local -a apps
   mapfile -t apps < <(chosen_by_source flatpak)
@@ -218,4 +256,5 @@ install_flatpaks() {
   flatpak override --user --filesystem=xdg-data/icons:ro \
     --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro --filesystem=xdg-config/kdeglobals:ro \
     --env=QT_QPA_PLATFORMTHEME=kde
+  moved_flatpaks
 }

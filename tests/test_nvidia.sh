@@ -35,15 +35,30 @@ assert_true  "dedicated sets VA-API to nvidia" grep -qx 'LIBVA_DRIVER_NAME=nvidi
 
 # Module build: for the newest installed kernel (the one the next boot uses), with its headers, and retried with --force.
 calls=(); module_ok=no
-rpm() { printf '6.19.8-300.fc44.x86_64\n7.0.2-200.fc44.x86_64\n'; }
+rpm() { printf '6.19.8-300.fc45.x86_64\n7.0.2-200.fc45.x86_64\n'; }
 modinfo() { [[ $module_ok == yes ]]; }
 sudo() { calls+=("$*"); if [[ "$1" == akmods ]]; then module_ok=yes; fi; }
 nvidia_build
 built=$(printf '%s\n' "${calls[@]}")
-assert_true "headers for the newest kernel are installed" grep -qx 'dnf install -y kernel-devel-7.0.2-200.fc44.x86_64' <<<"$built"
-assert_true "module is force-built for the newest kernel" grep -qx 'akmods --force --kernels 7.0.2-200.fc44.x86_64' <<<"$built"
+assert_true "headers for the newest kernel are installed" grep -qx 'dnf install -y kernel-devel-7.0.2-200.fc45.x86_64' <<<"$built"
+assert_true "module is force-built for the newest kernel" grep -qx 'akmods --force --kernels 7.0.2-200.fc45.x86_64' <<<"$built"
 calls=()
 nvidia_build
 assert_eq "" "${calls[*]}" "an existing module isn't rebuilt on every run"
 unset -f rpm modinfo sudo
+
+# The Secure Boot key: asked for once, never by the full-screen installer's steps, which have no terminal.
+mok=""
+# shellcheck disable=SC2032 # sudo is a function here too
+mokutil() { if [[ "$1" == --sb-state ]]; then echo "SecureBoot enabled"; else echo "$mok"; return 1; fi; }
+have() { return 0; }
+sudo() { case "$1" in mokutil) if [[ "$2" == --import ]]; then echo IMPORT; else "$@"; fi ;; esac; }
+mok="key.der is not enrolled"
+assert_true  "a new key is queued for enrollment"     grep -qx IMPORT <<<"$(nvidia_secure_boot)"
+assert_false "not while the TUI installs"             grep -qx IMPORT <<<"$(DEFER_MOK=1; nvidia_secure_boot)"
+mok="key.der is already enrolled"
+assert_eq "" "$(nvidia_enroll_key)" "an enrolled key isn't asked for again"
+mok="key.der is already in the enrollment request"
+assert_eq "" "$(nvidia_enroll_key)" "nor a queued one"
+unset -f mokutil have sudo
 finish

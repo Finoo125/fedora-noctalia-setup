@@ -31,7 +31,7 @@ lib/
   tui.sh                the full-screen installer
 config/
   keybinds.tsv          the standard keybindings
-  umbriel/ hypr/ niri/ mango/   compositor defaults (included by the user's own config)
+  umbriel/ hypr/ niri/  compositor defaults (included by the user's own config)
   noctalia/             Noctalia defaults, the looks (presets/), their palettes (palettes/) and previews (previews/)
   xdg-desktop-portal/   portal settings per compositor
   ...                   terminals, GTK, MIME defaults, wallpapers, snapper
@@ -79,6 +79,6 @@ CI (GitHub Actions) runs three jobs:
 |---|---|
 | lint-and-test | shellcheck and every unit test |
 | packages | in a Fedora 45 container with the real repos: every package of every menu and driver exists, every Flatpak, npm and PyPI package exists; the default install pulls in no other desktop, the fallbacks no other login manager |
-| compositors | installs Umbriel, Hyprland, niri and MangoWC and has each validate the config, keybindings and monitor layout the installer writes |
+| compositors | installs Umbriel, Hyprland and niri and has each validate the config, keybindings and monitor layout the installer writes |
 
 To run a container check locally: `podman run --rm -v "$PWD":/repo:ro,Z fedora:45 bash -c 'cp -r /repo /work && cd /work && bash tests/compositors.sh'`.

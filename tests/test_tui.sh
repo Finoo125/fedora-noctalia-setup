@@ -107,7 +107,7 @@ before=$FAILS
   [[ $FAILS -eq $before ]]
 ) || FAILS=$((FAILS + 1))
 
-printf '%s\n' '==> Packages' '[ 98/157] Installing umbriel-nightly' >"$LOG_FILE"
+printf '%s\n' '==> Packages' '[ 98/157] Installing umbriel' >"$LOG_FILE"
 TUI_STATE=("done" run skip) TUI_STEP=1 TUI_LOG_START=0
 tui_screen_install
 assert_true "the install shows dnf's counter"       grep -q "98 of 157" <<<"$(plain)"
@@ -116,6 +116,41 @@ assert_true "the step in words"                    grep -q "Installing packages"
 assert_true "a tip while it runs"                  grep -q "While you wait" <<<"$(plain)"
 assert_true "skipped steps say why"                grep -q "not needed" <<<"$(plain)"
 assert_eq "2" "$TUI_DONE_STEPS" "done and skipped steps count as finished"
+
+# A step that fails stops the install, at the command that failed. Run the way tui_main does, under set -e.
+steps() {
+  LOG_FILE="$tmp/steps.log" bash -c 'set -Eeuo pipefail
+    source lib/common.sh; for l in lib/*.sh; do [[ $l == lib/common.sh ]] || source "$l"; done
+    LOG_FILE=$1; tui_draw() { return 1; }; tui_read_key() { KEY="" KEY_CHAR=""; sleep 0.05; }
+    good() { echo good; }; bad() { false; echo "went on"; }; after() { echo "next step"; }
+    STEPS=("One|good" "Two|$2" "Three|after"); tui_install; echo "$TUI_OK ${TUI_STATE[*]}"' _ "$tmp/steps.log" "$1"
+}
+assert_eq "yes done done done" "$(steps good)" "every step worked"
+: >"$tmp/steps.log"
+assert_eq "no done fail todo" "$(steps bad)" "a failed step is reported, the ones after it don't run"
+assert_false "and it stops at the failed command" grep -q 'went on' "$tmp/steps.log"
+assert_false "tui_install is never called in a condition, where set -e is off" grep -nE '(if|!|&&|\|\|) *tui_install *(;|$|&&|\|\|)|^ *tui_install *(&&|\|\|)' lib/tui.sh
+
+# "No" to fingerprint login or the NVIDIA driver is remembered, so update doesn't ask again.
+remember_no() {
+  STATE_DIR="$tmp/no" TUI_OFF_WHY=() HW_FOUND=([nvidia]="NVIDIA GPU") TUI_ON[fingerprint]="" TUI_ON[nvidia]=""
+  tui_remember_no
+  assert_true "both are remembered" test -f "$STATE_DIR/declined-fingerprint" -a -f "$STATE_DIR/declined-nvidia"
+  TUI_ON[fingerprint]=1 TUI_ON[nvidia]=1; tui_remember_no
+  assert_false "and forgotten when ticked again" test -f "$STATE_DIR/declined-fingerprint" -o -f "$STATE_DIR/declined-nvidia"
+  HW_FOUND=() TUI_OFF_WHY=([fingerprint]="no reader found") TUI_ON[fingerprint]="" TUI_ON[nvidia]=""; tui_remember_no
+  assert_false "what wasn't offered is no answer" test -f "$STATE_DIR/declined-fingerprint" -o -f "$STATE_DIR/declined-nvidia"
+}
+before=$FAILS
+(remember_no; [[ $FAILS -eq $before ]]) || FAILS=$((FAILS + 1))
+
+# The Look page scrolls: at 80x24 its list is longer than the screen.
+TUI_PAGE=18; PRESET_CHOICE=glass; tui_goto 18
+for i in "${!TUI_PRESETS[@]}"; do
+  TUI_SEL=$i; tui_screen_look; name=${TUI_PRESETS[i]}
+  [[ "$name" == off ]] && name="none, plain Ayu"
+  assert_true "the Look page shows $name when it is picked" grep -qE "> *\(.\) *$name|▸ *[◉○] *$name" <<<"$(plain)"
+done
 
 # The keybindings page: change one, refuse a taken key, reset.
 kb_load

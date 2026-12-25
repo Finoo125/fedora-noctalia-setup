@@ -1,6 +1,6 @@
 # Keybindings
 
-The same keybindings work in every compositor (Umbriel, Hyprland, niri, MangoWC). Super is the Windows key.
+The same keybindings work in every compositor (Umbriel, Hyprland, niri). Super is the Windows key.
 
 ## Change them
 
@@ -15,7 +15,7 @@ The same keybindings work in every compositor (Umbriel, Hyprland, niri, MangoWC)
   keybinds reset browser        # back to the default (keybinds reset: all of them)
   ```
 
-  Changes apply at once: niri, MangoWC and Umbriel reload their config by themselves, Hyprland is told to.
+  Changes apply at once: niri and Umbriel reload their config by themselves, Hyprland is told to.
 
 Keys are written as modifiers and a key joined with `+`. Modifiers: `Super`, `Ctrl`, `Alt`, `Shift` (`Win` and `Mod`
 mean Super). Keys: letters, digits, `F1`–`F12`, `Return`, `Space`, `Escape`, `Tab`, `BackSpace`, `Delete`, `Home`,
@@ -115,7 +115,7 @@ terminal: the ones marked with ★ in the installer (see [Software](software.md)
 Each compositor also keeps a few of its own: mouse drag with Super+left/right button (all), Super+J swaps with the
 main window (Umbriel, Hyprland), Super+Alt+1/2 focus the portrait/main monitor (Umbriel, Hyprland), Super+R cycles
 column widths (niri), Super+Minus/Plus zoom (Hyprland), Super+P color picker (Hyprland), Super+Shift+Escape passes all
-keys to the window, for games and VMs (Umbriel, niri), three-finger swipes switch desks (Umbriel, MangoWC). niri has
+keys to the window, for games and VMs (Umbriel, niri), three-finger swipes switch desks (Umbriel, Hyprland). niri has
 no scratchpad and Hyprland no overview, so those two keys do nothing there.
 
 ## How it works
@@ -127,7 +127,6 @@ command (`noctalia msg ...`) or a window action that `lib/keybinds.sh` translate
 |---|---|---|
 | Umbriel | `~/.config/umbriel/keybinds.toml` | `config/umbriel/defaults.toml` |
 | niri | `~/.config/niri/keybinds.kdl` | `config/niri/defaults.kdl` |
-| MangoWC | `~/.config/mango/keybinds.conf` | `config/mango/defaults.conf` |
 | Hyprland | `~/.config/hypr/keybinds.lua` | `config/hypr/binds.lua` |
 
 The generated files are rewritten on every `install.sh` run and `keybinds` change; don't edit them. Your changes live

@@ -14,7 +14,8 @@ HOST_DESKTOP=${HOST_DESKTOP:-} HOST_LABEL=${HOST_LABEL:-}
 # Other desktops' session files: "file-name-pattern|id|label". Our own compositors are not in the list.
 HOST_SESSIONS=("gnome*|gnome|GNOME" "plasma*|plasma|KDE Plasma" "xfce*|xfce|Xfce" "cinnamon*|cinnamon|Cinnamon"
   "mate*|mate|MATE" "lxqt*|lxqt|LXQt" "budgie*|budgie|Budgie" "sway*|sway|Sway" "i3*|i3|i3" "cosmic*|cosmic|COSMIC"
-  "lxde*|lxde|LXDE" "openbox*|openbox|Openbox" "river*|river|river" "labwc*|labwc|labwc")
+  "lxde*|lxde|LXDE" "openbox*|openbox|Openbox" "river*|river|river" "labwc*|labwc|labwc"
+  "mango*|mango|MangoWC")
 
 # host_scan SESSION_DIR... -> "id label" of the first other desktop with a session file there, or nothing.
 host_scan() {
@@ -68,12 +69,12 @@ look_shared() { ! alongside || [[ "${SHARE_LOOK:-no}" == yes ]]; }
 # only for the roles you picked a default for (DEFAULTS_CHANGED, from the installer).
 default_changed() { ! alongside || [[ " ${DEFAULTS_CHANGED:-} " == *" $1 "* ]]; }
 
-# host_session_hint -> how to start Umbriel from the other desktop's login screen.
+# host_session_hint -> how to start the default compositor from the other desktop's login screen.
 host_session_hint() {
   case "${HOST_DESKTOP:-}" in
-    gnome) echo "On GDM's login screen, pick your name, then the gear button: Umbriel." ;;
-    plasma) echo "On the login screen, pick Umbriel in the session menu (under the password field; bottom left on SDDM)." ;;
-    *) echo "On the login screen, pick Umbriel in the session menu." ;;
+    gnome) echo "On GDM's login screen, pick your name, then the gear button: $(session_label)." ;;
+    plasma) echo "On the login screen, pick $(session_label) in the session menu (under the password field; bottom left on SDDM)." ;;
+    *) echo "On the login screen, pick $(session_label) in the session menu." ;;
   esac
 }
 

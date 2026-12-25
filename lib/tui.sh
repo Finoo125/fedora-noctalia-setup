@@ -130,7 +130,7 @@ tui_topbar() {
   local name="${G_MOON}fedora-noctalia-setup" ndone total filled
   tui_fill 1 surface
   tui_put 1 2 ${#name} "accent,surface,b" "$name"
-  tui_put 1 $((3 + ${#name})) $((TUI_W - 6 - ${#name} - ${#1})) "muted,surface" "$G_DOT ${TUI_SYSTEM:-Fedora} $G_DOT Umbriel + Noctalia"
+  tui_put 1 $((3 + ${#name})) $((TUI_W - 6 - ${#name} - ${#1})) "muted,surface" "$G_DOT ${TUI_SYSTEM:-Fedora} $G_DOT $(session_label) + Noctalia"
   tui_put 1 $((TUI_W - ${#1})) "${#1}" "fg,surface" "$1"
   read -r ndone total <<<"${TUI_PROGRESS:-0 1}"
   filled=$((TUI_W * ndone / (total > 0 ? total : 1)))
@@ -734,7 +734,7 @@ tui_load_presets() {
 }
 
 tui_screen_look() {
-  local i name r style mark desc first rest pcol pw ph mode listw=30 sel_style bg
+  local i name r style mark desc first rest pcol pw ph mode listw=30 sel_style bg bottom=$TUI_R1 rows
   tui_frame_begin
   TUI_PROGRESS="$((TUI_PAGE + 1)) ${#TUI_WIZARD[@]}"
   tui_topbar "Look & keys $G_DOT $(tui_step "$TUI_PAGE")"
@@ -745,9 +745,15 @@ tui_screen_look() {
   TUI_RLIMIT=""
   local list_top=$((TUI_ROW + 1))
   if [[ "$TUI_MODE" == 16 ]]; then sel_style="page,accent,b"; else sel_style="bright,hl,b"; fi
+  # Narrow: the description goes under the list and needs its rows.
+  if ((TUI_CW - listw - 3 < 30)); then bottom=$((TUI_R1 - 4)); fi
+  rows=$((bottom - list_top + 1))
+  ((TUI_SEL < TUI_TOP)) && TUI_TOP=$TUI_SEL
+  ((TUI_SEL >= TUI_TOP + rows)) && TUI_TOP=$((TUI_SEL - rows + 1))
+  if ((TUI_TOP > 0)); then tui_put $((list_top - 1)) $((TUI_C0 + listw - 6)) 6 muted "$G_UP more"; fi
+  if ((TUI_TOP + rows < ${#TUI_PRESETS[@]})); then tui_put $((bottom + 1)) $((TUI_C0 + listw - 6)) 6 muted "$G_DOWN more"; fi
   r=$list_top
-  for i in "${!TUI_PRESETS[@]}"; do
-    ((r <= TUI_R1)) || break
+  for ((i = TUI_TOP; i < ${#TUI_PRESETS[@]} && r <= bottom; i++)); do
     name=${TUI_PRESETS[i]}
     if [[ "$name" == "$PRESET_CHOICE" ]]; then mark=$G_RON; else mark=$G_ROFF; fi
     if ((i == TUI_SEL)); then style=$sel_style bg=${sel_style#*,}; bg=${bg%%,*}; else style=fg bg=page; fi
@@ -775,7 +781,7 @@ tui_screen_look() {
   TUI_ROW=$list_top TUI_COL=$pcol TUI_TW=$((TUI_CW - listw - 3))
   # Narrow: no room beside the list, so the description goes under it (no preview, the dots in the list stay).
   if ((TUI_CW - listw - 3 < 30)); then
-    TUI_ROW=$((r + 1)) TUI_COL=$TUI_C0 TUI_TW=$TUI_CW TUI_RLIMIT=$TUI_R1
+    TUI_ROW=$((bottom + 2)) TUI_COL=$TUI_C0 TUI_TW=$TUI_CW TUI_RLIMIT=$TUI_R1
     [[ "$name" == off ]] && first="none, plain Ayu"
     tui_text "bright,,b" "$name $G_DOT $first"
     if [[ -n "$rest" ]]; then tui_text muted "$rest"; fi
@@ -841,7 +847,7 @@ tui_screen_review() {
   for role in terminal browser files editor; do tui_text fg "$role: $(tui_default_label "$role")"; done
   look=$PRESET_CHOICE
   [[ "$look" == off ]] && look="plain Ayu"
-  if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[share-look]:-}" ]]; then look+=" (Umbriel only)"; fi
+  if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[share-look]:-}" ]]; then look+=" (Noctalia only)"; fi
   tui_text fg "look: $look"
   if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then login="${TUI_DM:-yours}, kept"; else login="Noctalia, $(tui_default_label session)"; fi
   tui_text fg "login: $login"
@@ -999,11 +1005,11 @@ tui_screen_done() {
     tui_install_sidebar
     tui_text "green,,b" "$G_DONE Installed in $mins minute$( ((mins == 1)) || echo s)"
     if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then
-      tui_text fg "Log out, then start Umbriel from ${TUI_DM:-the login screen}. $(host_session_hint) $HOST_LABEL stays as it was."
+      tui_text fg "Log out, then start $(session_label) from ${TUI_DM:-the login screen}. $(host_session_hint) $HOST_LABEL stays as it was."
     elif [[ -n "${TUI_ON[fingerprint]:-}" ]]; then
-      tui_text fg "When this window closes, put your finger on the reader to enroll it. Then reboot, and the login screen starts Umbriel."
+      tui_text fg "When this window closes, put your finger on the reader to enroll it. Then reboot, and the login screen starts $(session_label)."
     else
-      tui_text fg "Reboot, and the login screen starts Umbriel."
+      tui_text fg "Reboot, and the login screen starts $(session_label)."
     fi
     tui_gap
     tui_text "muted,,b" "FIRST STEPS"
@@ -1452,7 +1458,7 @@ tui_wizard() {
 tui_answers() {
   local key
   tui_sync
-  export ASSUME=yes DEFER_FINGERPRINT=1 APPLY_DEFAULTS=1 PRESET_CHOICE SOFTWARE_ITEMS
+  export ASSUME=yes DEFER_FINGERPRINT=1 DEFER_MOK=1 APPLY_DEFAULTS=1 PRESET_CHOICE SOFTWARE_ITEMS
   export DEFAULT_TERMINAL DEFAULT_BROWSER DEFAULT_FILES DEFAULT_EDITOR DEFAULT_SESSION DRIVER_ITEMS
   # Next to another desktop: its login screen or Noctalia's, the look shared or not, and only the defaults picked here.
   if alongside; then
@@ -1472,11 +1478,29 @@ tui_answers() {
   if [[ -n "${TUI_ON[nvidia]:-}" ]]; then export NVIDIA=yes; else export NVIDIA=no; fi
 }
 
-# tui_install: runs STEPS one by one in the background, drawing progress. Returns 1 when a step fails. L switches
-# between the tips and the whole log.
+# tui_remember_no: fingerprint login and the NVIDIA driver, offered and left unticked, are a "no" like one given to
+# ask_once, so `update` doesn't ask about them; ticked again, the "no" is forgotten. (The other extras' answers are
+# remembered when their step runs, see tui_answers.)
+tui_remember_no() {
+  local key
+  mkdir -p "$STATE_DIR"
+  for key in fingerprint nvidia; do
+    if [[ -n "${TUI_ON[$key]:-}" ]]; then
+      rm -f "$STATE_DIR/declined-$key"
+    elif [[ "$key" == nvidia && -n "${HW_FOUND[nvidia]:-}" ]] || [[ "$key" == fingerprint && -z "${TUI_OFF_WHY[$key]:-}" ]]; then
+      : >"$STATE_DIR/declined-$key"
+    fi
+  done
+}
+
+# tui_install: runs STEPS one by one in the background, drawing progress. TUI_OK is "yes" when all of them worked, "no"
+# when one failed. L switches between the tips and the whole log.
+# Call it as a plain command, never as `if tui_install` or `tui_install ||`: in a condition bash ignores set -e in
+# everything below it, the steps too, so a failed command would go unnoticed and the step count as done. The drawing is
+# the part that may fail without stopping the install, hence its `|| true`.
 tui_install() {
   local i pid fn
-  TUI_STATE=() TUI_FULL_LOG=""
+  TUI_STATE=() TUI_FULL_LOG="" TUI_OK=no
   for i in "${!STEPS[@]}"; do TUI_STATE[i]=todo; done
   mkdir -p "$(dirname "$LOG_FILE")"
   : >>"$LOG_FILE"
@@ -1491,17 +1515,17 @@ tui_install() {
     pid=$!
     trap 'kill "$pid" 2>/dev/null; tui_stop; echo "Stopped. Run install.sh again to continue; finished steps are skipped."; exit 130' INT TERM
     while kill -0 "$pid" 2>/dev/null; do
-      tui_draw install
-      tui_read_key 0.3
-      if [[ "$KEY" == click ]]; then tui_click; fi
+      tui_draw install || true
+      tui_read_key 0.3 || true
+      if [[ "$KEY" == click ]]; then tui_click || true; fi
       if [[ "$KEY_CHAR" == [lL] ]]; then
         if [[ -n "$TUI_FULL_LOG" ]]; then TUI_FULL_LOG=""; else TUI_FULL_LOG=1; fi
       fi
     done
-    if ! wait "$pid"; then TUI_STATE[i]=fail; return 1; fi
+    if ! wait "$pid"; then TUI_STATE[i]=fail; return 0; fi
     TUI_STATE[i]="done"
   done
-  return 0
+  TUI_OK=yes
 }
 
 # tui_finish OK: the last screen; reboots when asked. Next to another desktop whose login screen stays, Exit comes
@@ -1526,11 +1550,13 @@ tui_finish() {
     return 1
   fi
   if [[ -n "${TUI_ON[fingerprint]:-}" ]]; then ANSWER_fingerprint=yes enroll_fingerprint; fi
+  # Secure Boot's one-time password needs the terminal too.
+  if [[ "${NVIDIA:-}" == yes ]]; then nvidia_enroll_key || warn "The driver's key isn't enrolled: run sudo mokutil --import $NVIDIA_KEY before you reboot."; fi
   if [[ -n "$reboot" ]]; then systemctl reboot; fi
   if [[ "$reboot_btn" == 1 ]]; then
     log "Done. Log out; $(host_session_hint)"
   else
-    log "Done. Reboot to start Umbriel: systemctl reboot"
+    log "Done. Reboot to start $(session_label): systemctl reboot"
   fi
 }
 
@@ -1560,8 +1586,10 @@ tui_main() {
   sudo_session
   host_remember
   save_choices
+  tui_remember_no
   tui_start
-  if tui_install; then tui_finish yes; else tui_finish no; fi
+  tui_install
+  tui_finish "$TUI_OK"
 }
 
 # tui_hit ROW COL WIDTH ACTION: a place the mouse can click (see tui_click).
@@ -1677,8 +1705,8 @@ tui_overlay_quit() {
 
 tui_extras_alongside() {
   local dm=${TUI_DM:-its login screen}
-  TUI_EXTRAS+=("login-screen|Noctalia login screen|Replace $dm with Noctalia's login screen. Without it, $dm stays and lists Umbriel as a session."
-    "share-look|The look in $HOST_LABEL too|Noctalia's colors, icons and fonts also for GTK and KDE apps in $HOST_LABEL. Without it, $HOST_LABEL keeps its own look and Noctalia styles only Umbriel.")
+  TUI_EXTRAS+=("login-screen|Noctalia login screen|Replace $dm with Noctalia's login screen. Without it, $dm stays and lists your compositors as sessions."
+    "share-look|The look in $HOST_LABEL too|Noctalia's colors, icons and fonts also for GTK and KDE apps in $HOST_LABEL. Without it, $HOST_LABEL keeps its own look and Noctalia styles only its own sessions.")
 }
 
 # tui_subtitle PAGE -> one line in plain words: what the page is for.

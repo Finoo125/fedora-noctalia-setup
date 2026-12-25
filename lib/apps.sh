@@ -147,7 +147,7 @@ install_npm_tools() {
 install_uv_tools() {
   local pkg
   for pkg in $(chosen_by_source uvtool); do
-    uv tool list 2>/dev/null | grep -q "^$pkg " || uv tool install "$pkg"
+    uv tool list 2>/dev/null | grep -q "^$pkg " || uv tool install --python "$UVTOOL_PYTHON" "$pkg"
   done
   if chosen_by_source uvtool | grep -q .; then uv tool upgrade --all; fi
 }

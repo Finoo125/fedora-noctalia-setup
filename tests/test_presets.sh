@@ -71,23 +71,24 @@ assert_eq "0 1 0 6 0 0" "$(look_windows config/noctalia/presets/terminal.toml)" 
 assert_eq "14 2 0 10 1 1" "$(look_windows "")" "no look: the plain style"
 printf '# windows = corners=4\n' >"$tmp/partial.toml"
 assert_eq "4 2 0 10 1 1" "$(look_windows "$tmp/partial.toml")" "keys a look leaves out stay plain"
-mkdir -p "$tmp/cfg/umbriel" "$tmp/cfg/niri" "$tmp/cfg/mango" "$tmp/cfg/hypr"
+mkdir -p "$tmp/cfg/umbriel" "$tmp/cfg/niri" "$tmp/cfg/hypr"
 write_look_files "$tmp/cfg" config/noctalia/presets/mocha.toml
 assert_true "Umbriel gets the corners"      grep -qx 'corner_radius = 12' "$tmp/cfg/umbriel/look.toml"
 assert_true "Umbriel gets the gap"          grep -qx 'gap = 12' "$tmp/cfg/umbriel/look.toml"
 assert_true "Umbriel's shadow goes off"     grep -qx 'enabled = false' "$tmp/cfg/umbriel/look.toml"
 assert_true "niri gets the corners"         grep -q 'geometry-corner-radius 12' "$tmp/cfg/niri/look.kdl"
-assert_true "MangoWC splits the gap"        grep -qx 'gap_inner_horizontal=6' "$tmp/cfg/mango/look.conf"
+assert_true "Hyprland splits the gap"       grep -q 'gaps_in = 6, gaps_out = 12' "$tmp/cfg/hypr/look.lua"
 assert_true "Hyprland gets the border"      grep -q 'border_size = 2' "$tmp/cfg/hypr/look.lua"
 write_look_files "$tmp/cfg" config/noctalia/presets/orchard.toml
 assert_true "a look without border turns niri's focus ring off" grep -qx '        off' "$tmp/cfg/niri/look.kdl"
 rm -rf "$tmp/cfg/niri"; write_look_files "$tmp/cfg"
+# install.sh's ERR trap reaches into every helper, so a missing look must not count as a failed command.
+assert_eq "" "$(bash -c 'set -Eeuo pipefail; trap "echo stopped at \$LINENO" ERR; source lib/common.sh; source lib/looks.sh; write_look_files "$1"' _ "$tmp/cfg" 2>&1)" "no look: nothing fails on the way"
 assert_false "a compositor without a config dir gets no file" test -e "$tmp/cfg/niri/look.kdl"
 assert_true "no look writes the plain style" grep -qx 'corner_radius = 14' "$tmp/cfg/umbriel/look.toml"
 assert_true "Umbriel's defaults include the look" grep -qF '"~/.config/umbriel/look.toml"' config/umbriel/defaults.toml
 assert_false "and set none of it themselves" grep -qE '^(border_width|corner_radius|gap) *=' config/umbriel/defaults.toml
 assert_true "niri's defaults include the look" grep -qF 'include optional=true "~/.config/niri/look.kdl"' config/niri/defaults.kdl
-assert_true "MangoWC's defaults include the look" grep -qx 'source_optional=~/.config/mango/look.conf' config/mango/defaults.conf
 assert_true "Hyprland's defaults load the look" grep -qF '/.config/hypr/look.lua"' config/hypr/look.lua
 
 assert_eq "gsettings set org.gnome.desktop.interface icon-theme Papirus-Light
@@ -196,10 +197,6 @@ printf '#!/usr/bin/env bash\nexit 1\n' >"$tmp/fakes/niri"
 printf '#!/usr/bin/env bash\necho '"'"'[{"name":"DP-8","width":2560,"height":1440,"scale":1.0,"transform":1,"disabled":false}]'"'"'\n' >"$tmp/fakes/hyprctl"
 chmod +x "$tmp/fakes/hyprctl"
 assert_eq "DP-8 1440 2560" "$(PATH="$tmp/fakes:$PATH" look_outputs)" "from Hyprland, a turned one with its sides swapped"
-printf '#!/usr/bin/env bash\nexit 1\n' >"$tmp/fakes/hyprctl"
-printf '#!/usr/bin/env bash\necho '"'"'[{"name":"HDMI-A-1","enabled":true,"scale":1.5,"transform":"normal","modes":[{"width":640,"height":480,"current":false},{"width":3840,"height":2160,"current":true}]}]'"'"'\n' >"$tmp/fakes/wlr-randr"
-chmod +x "$tmp/fakes/wlr-randr"
-assert_eq "HDMI-A-1 2560 1440" "$(PATH="$tmp/fakes:$PATH" look_outputs)" "from MangoWC, through wlr-randr"
 printf 'eDP-1 1800 1200\nDP-8 1440 2560\n' | look_front_toml "$hotaru" /x/look-front.png >"$tmp/front.toml"
 assert_eq "look_behind_eDP_1 look_front_eDP_1 look_behind_DP_8 look_front_DP_8 hotaru_media" "$(python3 -I -c '
 import sys, tomllib

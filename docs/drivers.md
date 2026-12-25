@@ -29,7 +29,7 @@ Recommended drivers are ticked; optional ones are listed unticked.
 | ASUS laptop | asusctl (fans, keyboard light, charge limit) | Terra |
 | Fingerprint reader | turns on fingerprint login in Extras | Fedora |
 
-An NVIDIA card older than RTX 20 is reported but not set up: it needs RPM Fusion's legacy driver
+An NVIDIA card older than those is reported but not set up: it needs RPM Fusion's legacy driver
 ([rpmfusion.org/Howto/NVIDIA](https://rpmfusion.org/Howto/NVIDIA)).
 
 Without the full-screen installer (`--plain`, `update`) the recommended drivers for the hardware found are installed,
@@ -39,7 +39,7 @@ or the ones you chose in the installer if you used it.
 
 **Untested on real hardware so far.**
 
-- **Secure Boot:** you set a one-time password. After the reboot a blue **MOK management** screen appears:
+- **Secure Boot:** you set a one-time password, in the full-screen installer after the last step. After the reboot a blue **MOK management** screen appears:
   Enroll MOK → Continue → Yes → password → Reboot. That screen uses a **US keyboard layout**, so use only letters a–x
   and digits in the password.
 - **Hybrid laptops:** start a game on the NVIDIA GPU with `nvidia-run <app>`, or the Steam launch option

@@ -11,24 +11,23 @@ unset SOFTWARE_ITEMS
 hw_scan "" "" "" ""
 
 repo_list='repo id                 repo name                          status
-fedora                  Fedora 44 - x86_64                 enabled
+fedora                  Fedora 45 - x86_64                 enabled
 terra                   Terra 44                           enabled
 terra-extras            Terra 44 (Extras)                  enabled
 terra-mesa              Terra 44 (Mesa)                    disabled
-updates                 Fedora 44 - x86_64 - Updates       enabled'
+updates                 Fedora 45 - x86_64 - Updates       enabled'
 assert_eq $'terra-extras\nterra-mesa' "$(terra_extra_repos <<<"$repo_list")" "only Terra's extra repos get disabled"
 
 all=$(all_dnf_packages)
-assert_true  "Umbriel is in the list"         grep -qx umbriel-nightly <<<"$all"
+assert_true  "Umbriel is in the list"         grep -qx umbriel <<<"$all"
 default_main=$(main_dnf_packages)
-assert_true  "Umbriel is the default compositor"   grep -qx umbriel-nightly <<<"$default_main"
+assert_true  "Umbriel is the default compositor"   grep -qx umbriel <<<"$default_main"
 assert_false "Hyprland only when it is chosen"     grep -qx hyprland <<<"$default_main"
 assert_false "no uwsm unless Hyprland is chosen"   grep -qx uwsm <<<"$default_main"
 assert_true  "Hyprland comes with uwsm"            grep -qx uwsm <<<"$(SOFTWARE_ITEMS="hyprland"; main_dnf_packages)"
 assert_eq "lionheartp/Hyprland" "$(SOFTWARE_ITEMS="hyprland niri"; chosen_by_source copr)" "only Hyprland adds a COPR"
 assert_eq "" "$(chosen_by_source copr)" "a default install adds no COPR"
 assert_true  "niri comes with GNOME's portal (screen sharing)" grep -qx xdg-desktop-portal-gnome <<<"$(SOFTWARE_ITEMS="niri"; main_dnf_packages)"
-assert_true  "MangoWC comes with the wlr portal"   grep -qx xdg-desktop-portal-wlr <<<"$(SOFTWARE_ITEMS="mango"; main_dnf_packages)"
 assert_true  "Qt apps get the kde platform theme" grep -qx plasma-integration <<<"$all"
 assert_true  "the Qt theme is installed on its own, without weak deps" grep -qx plasma-integration < <(printf '%s\n' "${DNF_QT_THEME[@]}")
 assert_false "the fallback isn't in the main transaction" grep -qx plasma-workspace <<<"$default_main"
@@ -47,10 +46,13 @@ assert_true  "NAS files open in non-KDE apps"  grep -qx kio-fuse <<<"$all"
 assert_true  "btrfs gets scrubbed"             grep -qx btrfsmaintenance <<<"$all"
 
 allow=$(terra_allow)
-for pkg in noctalia-greeter umbriel-nightly xdg-desktop-portal-umbriel-nightly luciole-nightly ghostty \
+for pkg in noctalia-greeter umbriel xdg-desktop-portal-umbriel luciole ghostty \
   signal-desktop heroic-games-launcher protonplus faugus-launcher mission-center helium-browser-bin zen-browser \
   gpu-screen-recorder; do
   assert_true "Terra allows $pkg" grep -q "\b$pkg\*" <<<"$allow"
+done
+for pkg in akmod-openrazer python3-openrazer openrazer akmod-xone; do
+  assert_true "Terra allows $pkg, which a driver needs" grep -q "\b$pkg\*" <<<"$allow"
 done
 assert_false "noctalia is Fedora's stable build, never Terra's" grep -q '\bnoctalia\*' <<<"$allow"
 assert_false "Steam comes from RPM Fusion, never Terra" grep -q '\bsteam\*' <<<"$allow"
@@ -61,18 +63,18 @@ assert_false "Discord comes from RPM Fusion, not Flathub" grep -qx com.discordap
 
 transaction=' Package                Arch   Version            Repository      Size
 Installing:
- gparted               x86_64 1.7.0-3.fc44       fedora       6.8 MiB
+ gparted               x86_64 1.7.0-3.fc45       fedora       6.8 MiB
 Installing dependencies:
- gnome-shell           x86_64 50.6-1.fc44        updates     12.0 MiB
- gnome-shell-common    noarch 50.6-1.fc44        updates     16.4 KiB
- gdm                   x86_64 50.0-1.fc44        updates      5.1 MiB
+ gnome-shell           x86_64 50.6-1.fc45        updates     12.0 MiB
+ gnome-shell-common    noarch 50.6-1.fc45        updates     16.4 KiB
+ gdm                   x86_64 50.0-1.fc45        updates      5.1 MiB
 Transaction Summary:
  Installing:         4 packages'
 assert_eq $'gnome-shell\ngdm' "$(foreign_desktop_packages <<<"$transaction")" "a pulled-in GNOME Shell and GDM are caught"
 assert_eq "" "$(grep -v 'gdm ' <<<"$transaction" | grep -v ' gnome-shell  ' | foreign_desktop_packages)" "gnome-shell-common alone is no desktop"
 assert_eq "" "$(grep -vE 'gnome-shell |gdm ' <<<"$transaction" | foreign_desktop_packages)" "a clean transaction passes"
 main=$(main_dnf_packages)
-assert_true  "Luciole is a default file manager"            grep -qx luciole-nightly <<<"$main"
+assert_true  "Luciole is a default file manager"            grep -qx luciole <<<"$main"
 assert_true  "the COPR's Luciole is replaced"               grep -qx luciole-git < <(printf '%s\n' "${REPLACED_PACKAGES[@]}")
 assert_true  "Hyprland is removed from an old install"      grep -qx hyprland < <(printf '%s\n' "${REPLACED_PACKAGES[@]}")
 assert_true  "Dolphin is a default for Plasma and NAS shares" grep -qx dolphin <<<"$main"
@@ -86,9 +88,9 @@ assert_true  "the Plasma fallback is checked in CI too"     grep -qx plasma-work
 assert_eq "" "$(grep -xF -f <(printf '%s\n' "${REPLACED_PACKAGES[@]}") <<<"$(main_dnf_packages)")" "a default install brings nothing that counts as replaced"
 plasma_transaction=' Package                Arch   Version            Repository      Size
 Installing:
- plasma-workspace      x86_64 6.7.5-1.fc44       updates     20.0 MiB
- kwin                  x86_64 6.7.5-1.fc44       updates     10.0 MiB
- plasma-login-manager  x86_64 6.7.5-1.fc44       updates      1.0 MiB
+ plasma-workspace      x86_64 6.7.5-1.fc45       updates     20.0 MiB
+ kwin                  x86_64 6.7.5-1.fc45       updates     10.0 MiB
+ plasma-login-manager  x86_64 6.7.5-1.fc45       updates      1.0 MiB
 Transaction Summary:
  Installing:         3 packages'
 assert_eq "plasma-login-manager" "$(foreign_desktop_packages "${FOREIGN_TO_FALLBACK[@]}" <<<"$plasma_transaction")" \
@@ -98,10 +100,10 @@ assert_eq $'plasma-workspace\nkwin\nplasma-login-manager' "$(foreign_desktop_pac
 
 removal='Package                   Arch   Version          Repository      Size
 Removing:
- Thunar                   x86_64 4.20.9-1.fc44    updates      5.0 MiB
- gnome-software           x86_64 50.4-1.fc44      updates     10.0 MiB
+ Thunar                   x86_64 4.20.9-1.fc45    updates      5.0 MiB
+ gnome-software           x86_64 50.4-1.fc45      updates     10.0 MiB
 Removing dependent packages:
- gnome-software-fedora-langpacks noarch 50.4-1.fc44 updates    10.0 KiB
+ gnome-software-fedora-langpacks noarch 50.4-1.fc45 updates    10.0 KiB
 
 Transaction Summary:
  Removing:           3 packages'
@@ -154,7 +156,7 @@ for id in claude codex gemini copilot opencode goose aider; do
   assert_true "AI agents offers $id" grep -qx "$id" <<<"$(catalog_ids ai)"
 done
 npm_deps=$(SOFTWARE_ITEMS="gemini"; chosen_by_source rpm)
-assert_true  "an npm agent brings Node.js and npm"   grep -qx nodejs24-npm <<<"$npm_deps"
+assert_true  "an npm agent brings Node.js and npm"   grep -qx nodejs26-npm <<<"$npm_deps"
 assert_eq "@google/gemini-cli" "$(SOFTWARE_ITEMS="gemini"; chosen_by_source npm)" "npm agents are installed with npm"
 assert_true  "a uv tool brings uv"                   grep -qx uv <<<"$(SOFTWARE_ITEMS="aider"; chosen_by_source rpm)"
 assert_true  "driver packages are checked too"       grep -qx akmod-wl <<<"$all"
@@ -184,7 +186,7 @@ assert_true "gnome-keyring ships that portal" grep -qx gnome-keyring <<<"$(print
 # shellcheck disable=SC2032 # only the test calls the fake, never through sudo
 rpm() { # fake: --whatrequires NAME
   case "$3" in
-    ffmpegthumbnailer) echo luciole-nightly ;;
+    ffmpegthumbnailer) echo luciole ;;
     tumbler) echo Thunar ;;
     Thunar) echo thunar-volman ;;
     *) echo "no package requires $3" ;;
@@ -194,5 +196,36 @@ assert_eq "qview" "$(not_required_elsewhere ffmpegthumbnailer qview)" "a replace
 assert_eq $'Thunar\ntumbler\nthunar-volman' "$(not_required_elsewhere Thunar tumbler thunar-volman)" "packages that only need each other are removed together"
 assert_eq "" "$(not_required_elsewhere tumbler)" "tumbler stays while Thunar is installed"
 unset -f rpm
+
+# Renamed packages are swapped, only when installed and wanted.
+# shellcheck disable=SC2032 # only the test calls the fake, never through sudo
+rpm() { [[ " umbriel-nightly opencode " == *" $2 "* ]]; }
+sudo() { echo "$*"; }
+assert_eq "dnf swap -y --allowerasing umbriel-nightly umbriel" "$(SOFTWARE_ITEMS="umbriel luciole kitty" swap_renamed_packages)" "a nightly Umbriel becomes the release"
+assert_eq "dnf swap -y --allowerasing opencode opencode-cli" "$(SOFTWARE_ITEMS="niri opencode" swap_renamed_packages)" "an unticked Umbriel stays as it is"
+unset -f rpm sudo
+assert_true "Aider brings the Python it needs" grep -qx python3.12 <<<"$(SOFTWARE_ITEMS=aider chosen_by_source rpm)"
+
+# DBeaver and LocalSend moved from Flathub to Terra: the connections come along, nothing is overwritten or removed.
+assert_true "DBeaver comes from Terra" grep -qx dbeaver-bin <<<"$(all_by_source terra)"
+assert_true "LocalSend comes from Terra" grep -qx localsend-bin <<<"$(all_by_source terra)"
+(
+  HOME=$(mktemp -d) before=$FAILS
+  STATE_DIR="$HOME/state" SOFTWARE_ITEMS="dbeaver"
+  # shellcheck disable=SC2032 # only the test calls the fake, never through sudo
+  flatpak() { [[ "$1" == info ]]; }
+  mkdir -p "$HOME/.var/app/io.dbeaver.DBeaverCommunity/data/DBeaverData"
+  echo mine >"$HOME/.var/app/io.dbeaver.DBeaverCommunity/data/DBeaverData/connections"
+  out=$(moved_flatpaks 2>&1)
+  assert_eq mine "$(cat "$HOME/.local/share/DBeaverData/connections")" "DBeaver's connections are copied"
+  assert_true "and the Flatpak's stay" test -f "$HOME/.var/app/io.dbeaver.DBeaverCommunity/data/DBeaverData/connections"
+  assert_true "it says how to remove the Flatpak" grep -q "flatpak uninstall io.dbeaver.DBeaverCommunity" <<<"$out"
+  assert_false "an app that isn't chosen is not mentioned" grep -q localsend <<<"$out"
+  assert_eq "" "$(moved_flatpaks 2>&1)" "only once"
+  rm -f "$STATE_DIR/moved-flatpak-dbeaver"; echo new >"$HOME/.local/share/DBeaverData/connections"; moved_flatpaks 2>/dev/null
+  assert_eq new "$(cat "$HOME/.local/share/DBeaverData/connections")" "existing connections are never overwritten"
+  rm -rf "$HOME"
+  [[ $FAILS -eq $before ]]
+) || FAILS=$((FAILS + 1))
 
 finish

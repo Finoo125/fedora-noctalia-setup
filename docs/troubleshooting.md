@@ -17,7 +17,6 @@
 ```bash
 umbriel config validate
 niri validate
-mango -c ~/.config/mango/config.conf -p
 Hyprland --verify-config -c ~/.config/hypr/hyprland.lua
 ```
 

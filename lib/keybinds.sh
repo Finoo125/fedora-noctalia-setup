@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Keybindings: one table (config/keybinds.tsv) plus your changes, written into each compositor's own syntax:
-#   ~/.config/umbriel/keybinds.toml  ~/.config/niri/keybinds.kdl  ~/.config/mango/keybinds.conf  ~/.config/hypr/keybinds.lua
+#   ~/.config/umbriel/keybinds.toml  ~/.config/niri/keybinds.kdl  ~/.config/hypr/keybinds.lua
 # The repo defaults of each compositor include that file. Your changes: ~/.config/fedora-noctalia-setup/keybinds.conf
 # ("action=Keys" lines), edited by the installer's Keybindings page or the `keybinds` command.
 
@@ -93,7 +93,7 @@ kb_umbriel_action() {
     move-up) echo window-move-up ;; move-down) echo window-move-down ;;
     cycle) echo window-focus-next ;; overview) echo overview-toggle ;; scratchpad) echo scratchpad-toggle ;;
     desk-[0-9]) echo "spawn ~/.config/umbriel/scripts/desks focus ${1#desk-}" ;;
-    to-desk-[0-9]) echo "window-move-to-workspace-silent ${1#to-desk-}" ;;
+    to-desk-[0-9]) echo "window-move-to-workspace-silent --index ${1#to-desk-}" ;;
     desk-prev) echo "spawn ~/.config/umbriel/scripts/desks step -1" ;;
     desk-next) echo "spawn ~/.config/umbriel/scripts/desks step 1" ;;
     carry-prev) echo "spawn ~/.config/umbriel/scripts/desks carry -1" ;;
@@ -174,49 +174,6 @@ kb_niri() {
   echo "}"
 }
 
-# --- MangoWC: bind=SUPER+SHIFT,w,spawn,cmd
-
-kb_mango_action() {
-  case "$1" in
-    close) echo killclient ;; kill) echo "killclient,force" ;; float) echo togglefloating ;;
-    maximize) echo togglemaximizescreen ;; fullscreen) echo togglefullscreen ;;
-    focus-left | focus-right | focus-up | focus-down) echo "focusdir,${1#focus-}" ;;
-    move-left | move-right | move-up | move-down) echo "exchange_client,${1#move-}" ;;
-    cycle) echo "focusstack,next" ;; overview) echo toggleoverview ;; scratchpad) echo toggle_scratchpad ;;
-    desk-[0-9]) echo "view,${1#desk-},0" ;; to-desk-[0-9]) echo "tag,${1#to-desk-},0" ;;
-    desk-prev) echo "viewtoleft,0" ;; desk-next) echo "viewtoright,0" ;;
-    carry-prev) echo "tagtoleft,0" ;; carry-next) echo "tagtoright,0" ;;
-  esac
-}
-
-kb_mango_key() {
-  case "$1" in
-    [A-Z]) echo "${1,,}" ;;
-    Space | Period | Comma | Minus | Plus | Equal | Slash | Backslash | Semicolon | Apostrophe | Grave) echo "${1,,}" ;;
-    *) echo "$1" ;;
-  esac
-}
-
-kb_mango() {
-  local id action mods bind
-  echo "# Written by fedora-noctalia-setup from config/keybinds.tsv and your keybinds.conf. Change keys with \`keybinds\`."
-  for id in "${KB_IDS[@]}"; do
-    case "${KB_KIND[$id]}" in
-      spawn) action="spawn,${KB_ARG[$id]}" ;;
-      noctalia) action="spawn,noctalia msg ${KB_ARG[$id]}" ;;
-      wm) action=$(kb_mango_action "${KB_ARG[$id]}") ;;
-    esac
-    [[ -n "$action" ]] || continue
-    kb_split "${KB_KEY[$id]}"
-    mods=${KB_M^^}
-    mods=${mods//CTRL/CTRL}
-    mods=${mods// /+}
-    bind=bind
-    [[ " ${KB_FLAGS[$id]} " == *" locked "* ]] && bind=bindl
-    printf '%s=%s,%s,%s\n' "$bind" "${mods:-NONE}" "$(kb_mango_key "$KB_K")" "$action"
-  done
-}
-
 # --- Hyprland (Lua): hl.bind("SUPER + SHIFT + W", action, opts)
 
 kb_hypr_action() {
@@ -286,7 +243,6 @@ write_keybinds() {
   if [[ -n "${KEYBIND_OVERRIDES:-}" ]]; then save_keybinds; fi
   if item_on umbriel; then mkdir -p "$1/umbriel"; kb_umbriel >"$1/umbriel/keybinds.toml"; fi
   if item_on niri; then mkdir -p "$1/niri"; kb_niri >"$1/niri/keybinds.kdl"; fi
-  if item_on mango; then mkdir -p "$1/mango"; kb_mango >"$1/mango/keybinds.conf"; fi
   if item_on hyprland; then mkdir -p "$1/hypr"; kb_hypr "$REPO_DIR" >"$1/hypr/keybinds.lua"; fi
   return 0
 }
