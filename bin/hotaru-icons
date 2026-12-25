@@ -14,7 +14,7 @@ export PYTHONDONTWRITEBYTECODE=1
 die() { echo "$*" >&2; exit 1; }
 
 build() { # build [update]
-  [[ -d "$HOME/.local/share/icons/Colloid-Dark/apps/scalable" ]] || die "The Colloid icons are missing: pick the look golden-hour or comet in the installer, or run Colloid's own install script."
+  [[ -d "$HOME/.local/share/icons/Colloid-Dark/apps/scalable" ]] || die "The Colloid icons are missing: run the installer or Colloid's own install script."
   [[ -d /usr/share/icons/Papirus-Dark ]] || die "The Papirus icons are missing: sudo dnf install papirus-icon-theme"
   mkdir -p "$state"
   if ! "$state/venv/bin/python" -c 'import numpy, PIL, gi, cairo' 2>/dev/null; then

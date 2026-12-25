@@ -10,6 +10,7 @@
 # A preset's "# source = URL" line says where its wallpaper comes from; it is downloaded the first time the preset
 # is used. "# source = fedora-night" (or -day) makes it from Fedora's own wallpaper of the installed release.
 # "# tone = #DARK #LIGHT" turns it into a duotone between those two colors (so one picture can serve two looks).
+# "# credit = TEXT" names the owner of the picture; it is shown when the wallpaper is downloaded.
 # "# wallpaper-at = HH:MM PATH URL" lines give a look a wallpaper for each time of day: all are downloaded with it,
 # the one for the time is set, and a systemd user timer (look-wallpaper.timer) switches them. It only switches while
 # one of the look's wallpapers shows: one you picked yourself stays.
@@ -40,8 +41,10 @@ preset_file() {
 # fetch_wallpaper FILE: gets a preset's wallpapers when they aren't there yet: its "# wallpaper" and its wallpaper-at
 # ones.
 fetch_wallpaper() {
-  local wall src tone t p u rc=0
+  local wall src tone credit t p u rc=0
   wall=$(look_header "$1" wallpaper)
+  credit=$(look_header "$1" credit)
+  if [[ -n "$credit" && ! -f "${wall/#\~/$HOME}" ]]; then echo "Wallpaper: $credit" >&2; fi
   src=$(look_header "$1" source)
   tone=$(look_header "$1" tone)
   fetch_one "${wall/#\~/$HOME}" "$src" "$tone" || rc=1
@@ -97,6 +100,7 @@ list() {
 # Umbriel, niri and MangoWC reload on their own.
 style() {
   write_look_files "$config_dir" "${1:-}"
+  write_look_front "$config_dir" "$STATE_DIR" "${1:-}"
   apply_look_timer "$config_dir"
   # Next to another desktop its icons and GTK theme stay, unless the look is shared (see lib/host.sh).
   if look_shared; then apply_look_desktop "${1:-}" || echo "Could not set the icon theme (gsettings)." >&2; fi

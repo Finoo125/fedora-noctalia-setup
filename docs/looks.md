@@ -23,13 +23,14 @@ noctalia-preset off        # back to plain Ayu and the wallpaper you had before
 | `graphite` | macOS dark mode: graphite greys, the system blue | dark | Inter | translucent top bar: workspaces, clock centered; a frosted dock | snowy anime forest at night |
 | `golden-hour` | macOS at sunset: warm darks, sky blue | dark | Inter | frosted top bar: workspaces, clock centered; a dock that hides like macOS's once windows are open; a big thin clock on the lock screen | anime landscapes that follow the time of day: morning, day, sunset, night |
 | `comet` | a comet over a summer night: navy, ice cyan, violet | dark | Inter | golden-hour's: frosted top bar, a dock that hides like macOS's, a big thin clock on the lock screen | anime night sky with a comet |
+| `hotaru` | fireflies: warm anthracite, yellow accent | dark | Alegreya Sans, Marcellus clock | solid top bar, date and time in the middle; a dock that curves out of the screen edge; a big clock behind the samurai's hat | key art of the game Beast of Reincarnation |
 | `penguin` | GNOME | dark | Adwaita Sans | dark top bar, workspace pills, clock centered | GNOME's own "Adwaita" (dark) |
 | `mocha` | r/unixporn, Catppuccin Mocha | dark | Fira Code | floating islands, each module its own color | painted boat under pink clouds |
 | `hearth` | r/unixporn, Gruvbox | dark | IBM Plex Mono | bottom bar of colored blocks | orange pixel-art city |
 | `hanami` | pastel anime by day | light | Comfortaa | short pill bar in the middle | village under cherry blossoms |
 | `yoru` | anime at night | dark | Noto Serif CJK JP clock | see-through bottom bar; night light on | Tokyo under the Milky Way |
 
-Screenshots of every look, from a real install: [README](../README.md#sixteen-looks), full size in
+Screenshots of every look, from a real install: [README](../README.md#seventeen-looks), full size in
 [screenshots/looks](screenshots/looks).
 
 `material` is the one look that takes its colors from the wallpaper (Material's Tonal Spot stays readable with any
@@ -39,6 +40,12 @@ hand-made palette in `config/noctalia/palettes`. A light look also switches GTK 
 Only glass's wallpaper is downloaded during the install; every other look fetches its wallpaper into
 `~/Pictures/Wallpapers` the first time you pick it. The wallpapers belong to their artists and photographers; penguin's
 is GNOME's, hearth's comes from the Gruvbox wallpaper collection.
+
+hotaru's wallpaper is key art from *Beast of Reincarnation*, ©2026 GAME FREAK inc. All rights reserved. Published by
+Fictions, Inc. It isn't in this repository: your PC downloads it from the PlayStation Store's server. The hat in front of
+the clock is cut out of it on your PC too, for the screens that are on when you pick the look. After the first login, or
+with a new monitor, run `noctalia-preset hotaru` once more; until then the clock stands above the hat. The screenshot
+shows a stand-in picture.
 
 The widget positions are made for a 1920x1080 screen; move them with Noctalia's Settings → Desktop → Toggle Editor.
 
@@ -71,7 +78,7 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
 - `# icons` is the icon theme of GTK and KDE apps: Papirus (from Fedora) or Colloid (golden-hour's: rounded app icons
   and sky-blue folders). The installer gets Colloid from its GitHub repository at a pinned tag and builds it into
   `~/.local/share/icons` with Colloid's own script (no root). If a look's icon theme isn't installed, it shows
-  Papirus-Dark.
+  Papirus-Dark. `Hotaru` is the set below; until you build it, Colloid shows.
 - `# folders = orange` (optional, Papirus only) gives the folders one of Papirus' colors instead of blue, to match the
   look's accent. It makes a small icon theme of your own, `~/.local/share/icons/Papirus-Dark-orange`, that links to
   Papirus' orange folders and takes everything else from Papirus-Dark, so the system theme stays as it is (no root,
@@ -84,6 +91,11 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
   for the time is set, and a systemd user timer (`~/.config/systemd/user/look-wallpaper.timer`) runs
   `noctalia-preset tick` at each time and at login. It only switches while one of the look's wallpapers shows, so a
   wallpaper you pick yourself stays. Another look removes the timer.
+- `# credit = TEXT` (optional) names the owner of the wallpaper; it is shown when the picture is downloaded.
+- `# front = WIDGET 3840x2160 LEFT,TOP,WIDTH,HEIGHT X,Y X,Y...` (optional) puts the desktop clock WIDGET behind something
+  in the wallpaper. In pixels of the wallpaper: its size, where the clock goes, then the outline of what stands in front.
+  `noctalia-preset` cuts it out (needs ImageMagick) and writes both for each screen into
+  `~/.config/noctalia/31-look-front.toml`. The clock in the preset is the one for when that isn't possible.
 - `# windows` is the window style. It is written for every compositor you have, into a file its defaults include:
   `~/.config/umbriel/look.toml`, `~/.config/niri/look.kdl`, `~/.config/mango/look.conf` and `~/.config/hypr/look.lua`.
   What you set in your own compositor config still wins.
@@ -93,10 +105,10 @@ moves to its successor. The palettes are linked into `~/.config/noctalia/palette
 Your own looks go in `~/.config/noctalia-presets/NAME.toml` and win over a repo look of the same name. Looks leave your
 cursor alone.
 
-## Hotaru icons and dock
+## Hotaru icons
 
-An icon set of its own, for any look: every app sits on the same rounded square, folders are yellow with an anthracite
-back. It isn't part of the installer; turn it on yourself from the repository:
+The icon set of the look `hotaru`; it goes with any other look too. Every app sits on the same rounded square, folders are
+yellow with an anthracite back. It isn't part of the installer; build it yourself from the repository:
 
 ```bash
 bin/hotaru-icons on                 # build and use it; `off` brings your old icons back
@@ -106,9 +118,7 @@ bin/hotaru-icons update             # squares for apps you installed since
 
 - **colour:** the app's own color fills the square, with a big logo. **cream** and **anthracite:** the same square for
   every app, logos in their own colors.
-- It is built on your PC from Colloid, Papirus and the apps' own icons, so it needs both icon themes (Colloid comes with
-  the looks golden-hour and comet). The first build also puts numpy into `~/.local/share/hotaru-icons/venv`. The result
-  is about 240 MB in `~/.local/share/icons/Hotaru`.
-- `extras/hotaru/noctalia.toml` has the matching warm anthracite colors and the flared dock; its first lines say where
-  to copy it.
+- It is built on your PC from Colloid, Papirus and the apps' own icons; the installer gets both icon themes. The first
+  build also puts numpy into `~/.local/share/hotaru-icons/venv`. The result is about 240 MB in
+  `~/.local/share/icons/Hotaru`.
 - `extras/hotaru/build.py` is GPL-3.0-or-later, not MIT, because it contains Colloid's folder outline.

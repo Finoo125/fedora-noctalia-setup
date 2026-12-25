@@ -1,0 +1,206 @@
+# Preset "hotaru": a samurai and a white dog among fireflies. Alegreya Sans, warm anthracite and firefly yellow, a big clock behind the hat, a dock that grows out of the edge.
+# wallpaper = ~/Pictures/Wallpapers/beast-of-reincarnation.jpg
+# source = https://image.api.playstation.com/vulcan/ap/rnd/202602/1300/d14826b1fb3d85ca04a986caeb9372a05d5431c7b20481e5.png
+# credit = Key art from Beast of Reincarnation, ©2026 GAME FREAK inc. All rights reserved. Published by Fictions, Inc.
+# front = hotaru_time 3840x2160 1155,442,1549,594 1842,872 1930,872 1990,876 2037,924 2085,983 2091,992 2091,998 2089,1003 2079,1009 2058,1009 2034,1005 2015,998 2002,1014 2014,1032 2002,1065 2020,1108 2019,1111 1810,1110 1815,1084 1837,1000 1844,964 1852,942 1850,937 1844,937 1841,935 1838,923 1846,911 1830,893 1829,889 1829,880 1832,876 1841,873
+# icons = Hotaru
+# font = Inter 11
+# windows = corners=12 border=0 outer=0 gaps=5 shadow=on blur=on
+# colors = #1e1d1b #3d3a35 #efebe0 #f7d775 #f0a04b #cfe08a #f07a55 #aca79d
+# "Hotaru" is Japanese for firefly. Apps are dark anthracite; Noctalia's own surfaces (bar, dock, panels) use the
+# palette's second, lighter anthracite: shell_mode "light" picks it, it isn't a light theme. The picture is the game
+# publisher's: it is downloaded from the PlayStation Store to your PC and isn't part of this repository.
+[theme]
+mode            = "dark"
+shell_mode      = "light"
+source          = "custom"
+custom_palette  = "AnthrazitWarm"
+
+[shell]
+font_family         = "Alegreya Sans"
+corner_radius_scale = 1.6
+card_borders        = false
+button_borders      = false
+popup_borders       = true
+popup_shadows       = true
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.55
+
+[shell.panel]
+transparency_mode  = "glass"
+borders            = true
+launcher_placement = "floating"
+launcher_position  = "center"
+
+[shell.launcher]
+layout          = "simple"
+search_position = "top"
+
+[shell.window_switcher]
+style = "compact"
+
+[shell.screen_corners]
+enabled = true
+size    = 10
+
+# The bar: a solid strip like lacquer, only a touch see-through; the date and time in the middle.
+[bar.default]
+position             = "top"
+thickness            = 42
+margin_edge          = 0
+margin_ends          = 0
+padding              = 22
+widget_spacing       = 12
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+concave_edge_corners = false
+background_opacity   = 0.95
+compositor_blur      = true
+border_width         = 0.0
+shadow               = true
+capsule              = false
+color                = "on_surface"
+icon_color           = "primary"
+font_weight          = 500
+font_scale           = 1.15
+start  = ["workspaces"]
+center = ["hotaru_clock"]
+end    = ["tray", "clipboard", "network", "bluetooth", "volume", "battery", "notifications", "session"]
+
+# Workspaces as plain numbers: the current one yellow, ones with windows cream, empty ones grey.
+[widget.workspaces]
+style          = "minimal"
+show_labels    = true
+scale          = 1.25
+font_family    = "Marcellus"
+focused_color  = "primary"
+occupied_color = "#efebe0"
+empty_color    = "#858074"
+
+[widget.hotaru_clock]
+type        = "clock"
+format      = "{:%a %-d %b   %H:%M}"
+font_family = "Marcellus"
+font_scale  = 1.15
+color       = "on_surface"
+
+# The dock sits on the screen edge and curves into it. It hides once a window is open and comes back when the pointer
+# rests on the bottom edge (golden-hour's smart auto-hide).
+[dock]
+enabled              = true
+auto_hide            = false
+smart_auto_hide      = true
+reserve_space        = false
+auto_hide_reveal_delay_ms = 150
+position             = "bottom"
+margin_edge          = 0
+concave_edge_corners = true
+radius               = 30
+radius_top_left      = 30
+radius_top_right     = 30
+radius_bottom_left   = 30
+radius_bottom_right  = 30
+background_opacity   = 0.9
+compositor_blur      = true
+border_width         = 0.0
+shadow               = true
+icon_size            = 48
+item_spacing         = 0
+main_axis_padding    = 10
+cross_axis_padding   = 3
+magnification        = true
+magnification_scale  = 1.5
+show_running         = true
+show_dots            = true
+launcher_position    = "start"
+inactive_scale       = 1.0
+inactive_opacity     = 1.0
+icon_shadow          = true
+
+[notification]
+position = "top_right"
+
+[lockscreen]
+transition      = ["fade"]
+blurred_desktop = false
+tint_intensity  = 0.15
+blur_intensity  = 0.0
+
+[lockscreen_widgets]
+enabled = true
+
+[lockscreen_widgets.widget.hotaru_lock_date]
+type       = "clock"
+cx         = 900.0
+cy         = 130.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 520.0
+box_height = 48.0
+[lockscreen_widgets.widget.hotaru_lock_date.settings]
+format      = "{:%A, %-d %B}"
+center_text = true
+color       = "#f7ecd2"
+background_opacity = 0.0
+font_family = "Marcellus"
+
+[lockscreen_widgets.widget.hotaru_lock_time]
+type       = "clock"
+cx         = 900.0
+cy         = 270.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 600.0
+box_height = 220.0
+[lockscreen_widgets.widget.hotaru_lock_time.settings]
+format      = "{:%H:%M}"
+center_text = true
+color       = "#f7ecd2"
+font_family = "Marcellus"
+background_opacity = 0.0
+
+[wallpaper]
+fill_mode  = "crop"
+transition = ["fade"]
+
+# A big clock and, while something plays, a music player on the right; no cards. noctalia-preset puts the clock behind
+# the samurai's hat on every screen (the "front" line above, see lib/looks.sh). Where it can't, this one shows: above
+# the hat. Positions are for a 1800x1200 screen; at startup Noctalia scales them to the real one (placement_*).
+[desktop_widgets]
+enabled      = true
+widget_order = ["hotaru_time", "hotaru_media"]
+
+[desktop_widgets.widget.hotaru_time]
+type       = "clock"
+cx         = 900.0
+cy         = 270.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 860.0
+box_height = 300.0
+[desktop_widgets.widget.hotaru_time.settings]
+format      = "{:%H:%M}"
+font_family = "Marcellus"
+color       = "#f7ecd2"
+center_text = true
+background  = false
+shadow      = true
+
+[desktop_widgets.widget.hotaru_media]
+type       = "media_player"
+cx         = 1570.0
+cy         = 600.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 400.0
+box_height = 140.0
+[desktop_widgets.widget.hotaru_media.settings]
+background = false
+color      = "#f7ecd2"
+shadow     = true
+hide_when_no_media = true

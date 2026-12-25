@@ -35,7 +35,7 @@ config/
   noctalia/             Noctalia defaults, the looks (presets/), their palettes (palettes/) and previews (previews/)
   xdg-desktop-portal/   portal settings per compositor
   ...                   terminals, GTK, MIME defaults, wallpapers, snapper
-extras/hotaru/          the generator of the Hotaru icons, with matching colors and dock
+extras/hotaru/          the generator of the Hotaru icons
 tests/                  unit tests (test_*.sh) and CI-only container checks
 docs/                   these guides
 ```

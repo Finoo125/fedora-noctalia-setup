@@ -6,6 +6,10 @@
 #   # font = Inter 11                                                 (optional) GTK and KDE apps' font, Noto Sans 11 without it
 #   # wallpaper-at = 06:00 ~/Pictures/Wallpapers/a.jpg https://...    (optional, repeated) the wallpaper from that time
 #                                                                     on, downloaded from the URL; a timer switches them
+#   # credit = Key art from ...                                       (optional) who the wallpaper belongs to, shown when
+#                                                                     it is downloaded
+#   # front = WIDGET 3840x2160 LEFT,TOP,WIDTH,HEIGHT X,Y X,Y X,Y...   (optional) the outline of something in the
+#                                                                     wallpaper that stands in front of the clock WIDGET
 #   # windows = corners=12 border=1 outer=0 gaps=12 shadow=on blur=on  the compositors' window style
 # The window style goes to every compositor that has a config dir, in a file its defaults include:
 #   ~/.config/umbriel/look.toml  ~/.config/niri/look.kdl  ~/.config/mango/look.conf  ~/.config/hypr/look.lua
@@ -320,6 +324,10 @@ apply_look_desktop() {
     fi
   fi
   icons=$(sed -n 's/.* icon-theme //p' <<<"$cmds")
+  if [[ "$icons" == Hotaru ]] && ! icon_theme_installed Hotaru && icon_theme_installed Colloid-Dark; then
+    echo "The Hotaru icons aren't built yet, the look shows Colloid's. Build them with: $REPO_DIR/bin/hotaru-icons on" >&2
+    cmds=${cmds/icon-theme Hotaru/icon-theme Colloid-Dark} icons=Colloid-Dark
+  fi
   if [[ "$icons" != "$LOOK_PLAIN_ICONS" ]] && ! icon_theme_installed "$icons"; then
     echo "The icon theme $icons isn't installed (the installer gets it); the look shows $LOOK_PLAIN_ICONS." >&2
     cmds=${cmds/icon-theme $icons/icon-theme $LOOK_PLAIN_ICONS}
@@ -334,6 +342,111 @@ apply_look_desktop() {
     kwriteconfig6 --file kdeglobals --group Icons --key Theme "$icons"
     font=$(look_font "${1:-}")
     kwriteconfig6 --file kdeglobals --group General --key font "${font% *},${font##* }" # KDE writes "Inter,11"
+  fi
+  return 0
+}
+
+# look_outputs -> "NAME WIDTH HEIGHT" (logical pixels) for each screen that is on, asked from the running compositor.
+look_outputs() {
+  local out
+  out=$(umbriel outputs --json 2>/dev/null | jq -r '(if type == "object" then .ok else . end)[] |
+    select(.enabled) | "\(.name) \(.logical_size.width) \(.logical_size.height)"' 2>/dev/null) || out=""
+  [[ -n "$out" ]] || out=$(niri msg --json outputs 2>/dev/null |
+    jq -r '.[] | select(.logical) | "\(.name) \(.logical.width) \(.logical.height)"' 2>/dev/null) || out=""
+  [[ -n "$out" ]] || out=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.disabled != true) |
+    (if .transform % 2 == 1 then [.height, .width] else [.width, .height] end) as $s |
+    "\(.name) \($s[0] / .scale | round) \($s[1] / .scale | round)"' 2>/dev/null) || out=""
+  [[ -n "$out" ]] || out=$(wlr-randr --json 2>/dev/null | jq -r '.[] | select(.enabled) |
+    (.modes[] | select(.current)) as $m |
+    (if (.transform | test("90|270")) then [$m.height, $m.width] else [$m.width, $m.height] end) as $s |
+    "\(.name) \($s[0] / .scale | round) \($s[1] / .scale | round)"' 2>/dev/null) || out=""
+  [[ -n "$out" ]] && echo "$out"
+  return 0
+}
+
+# look_front_place "PICTURE_W PICTURE_H" "W H" "LEFT TOP WIDTH HEIGHT" [FIT] -> "CX CY WIDTH HEIGHT" on a screen of
+# W x H for a box of the wallpaper, which fills the screen and is cropped evenly (fill_mode "crop"). With FIT a box
+# wider than the screen shrinks, its bottom edge staying where it is.
+look_front_place() {
+  awk -v p="$1" -v o="$2" -v b="$3" -v fit="${4:-}" 'BEGIN {
+    split(p, P, " "); split(o, O, " "); split(b, B, " ")
+    s = O[1] / P[1]; if (O[2] / P[2] > s) s = O[2] / P[2]
+    w = B[3] * s; h = B[4] * s
+    cx = (B[1] + B[3] / 2 - P[1] / 2) * s + O[1] / 2; cy = (B[2] + B[4] / 2 - P[2] / 2) * s + O[2] / 2
+    if (fit && w > O[1] * 0.97) { n = h * O[1] * 0.97 / w; cy += (h - n) / 2; h = n; w = O[1] * 0.97 }
+    printf "%.1f %.1f %.1f %.1f\n", cx, cy, w, h }'
+}
+
+# look_front_toml PRESET_FILE CUTOUT_PNG < look_outputs: the Noctalia config that puts the look's clock behind the
+# cutout on each of these screens: the clock (its settings from the preset) and over it the cutout, exactly where the
+# wallpaper shows the same thing. A sticker doesn't grow with the screen, hence one pair per screen. The look's other
+# desktop widgets stay. Nothing without screens.
+look_front_toml() {
+  local widget size clock points name w h id cx cy bw bh kind settings order="" body="" out
+  local -a xy
+  read -r widget size clock points <<<"$(look_header "$1" front)"
+  read -ra xy <<<"$(look_front_box "$points")"
+  settings=$(awk -v t="[desktop_widgets.widget.$widget.settings]" '/^\[/ { on = ($0 == t); next } on && /=/' "$1")
+  while read -r name w h; do
+    [[ "$name" =~ ^[A-Za-z0-9._-]+$ && "$w" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]] || continue
+    id=${name//[^A-Za-z0-9]/_}
+    for kind in behind front; do
+      if [[ $kind == behind ]]; then
+        read -r cx cy bw bh <<<"$(look_front_place "${size/x/ }" "$w $h" "${clock//,/ }" fit)"
+      else
+        read -r cx cy bw bh <<<"$(look_front_place "${size/x/ }" "$w $h" "${xy[*]}")"
+      fi
+      order+="\"look_${kind}_$id\", "
+      printf -v out '\n[desktop_widgets.widget.look_%s_%s]\ntype = "%s"\noutput = "%s"\ncx = %s\ncy = %s\nplacement_width = %s.0\nplacement_height = %s.0\nbox_width = %s\nbox_height = %s\n[desktop_widgets.widget.look_%s_%s.settings]\n%s\n' \
+        "$kind" "$id" "$([[ $kind == behind ]] && echo clock || echo sticker)" "$name" "$cx" "$cy" "$w" "$h" "$bw" "$bh" \
+        "$kind" "$id" "$([[ $kind == behind ]] && echo "$settings" || printf 'image_path = "%s"\nbackground = false\nopacity = 1.0' "$2")"
+      body+=$out
+    done
+  done
+  [[ -n "$order" ]] || return 0
+  while read -r id; do
+    [[ "$id" == "$widget" ]] || order+="\"$id\", "
+  done < <(sed -n 's/^\[desktop_widgets\.widget\.\([A-Za-z0-9_-]*\)\]$/\1/p' "$1")
+  echo "# Written by fedora-noctalia-setup for the look \"$(basename "$1" .toml)\" (noctalia-preset): its clock behind a part"
+  echo "# of the wallpaper. Made for the screens that were on; after adding one, run noctalia-preset again."
+  printf '[desktop_widgets]\nwidget_order = [%s]\n%s' "${order%, }" "$body"
+}
+
+# look_front_box "X,Y X,Y..." -> "LEFT TOP WIDTH HEIGHT" around an outline, with a small margin for its soft edge.
+look_front_box() {
+  tr ' ' '\n' <<<"$1" | awk -F, 'NR == 1 { l = r = $1; t = b = $2 }
+    { if ($1 < l) l = $1; if ($1 > r) r = $1; if ($2 < t) t = $2; if ($2 > b) b = $2 }
+    END { print l - 8, t - 8, r - l + 16, b - t + 16 }'
+}
+
+# look_front_cutout PRESET_FILE OUT_PNG: cuts the outlined part out of the look's wallpaper, with a soft edge. Fails
+# when the wallpaper isn't there or isn't the picture the outline was made for (another size).
+look_front_cutout() {
+  local wall widget size clock points shifted p
+  local -a b
+  wall=$(look_header "$1" wallpaper) wall=${wall/#\~/$HOME}
+  read -r widget size clock points <<<"$(look_header "$1" front)"
+  [[ -f "$wall" && "$(magick identify -format '%wx%h' "$wall" 2>/dev/null)" == "$size" ]] || return 1
+  read -ra b <<<"$(look_front_box "$points")"
+  for p in $points; do shifted+="$((${p%,*} - b[0])),$((${p#*,} - b[1])) "; done
+  mkdir -p "$(dirname "$2")"
+  magick "$wall" -crop "${b[2]}x${b[3]}+${b[0]}+${b[1]}" +repage \
+    \( -size "${b[2]}x${b[3]}" xc:black -fill white -draw "polygon $shifted" -blur 0x0.8 \) \
+    -alpha off -compose CopyOpacity -composite "PNG32:$2" 2>/dev/null
+}
+
+# write_look_front CONFIG_DIR STATE_DIR [PRESET_FILE]: CONFIG_DIR/noctalia/31-look-front.toml and the cutout it shows,
+# for a look with a "# front" line; both go for any other look, or when they can't be made (the look's own clock shows).
+write_look_front() {
+  local conf="$1/noctalia/31-look-front.toml" png="$2/look-front.png" toml=""
+  if [[ -n "${3:-}" && -n "$(look_header "$3" front)" ]] && look_front_cutout "$3" "$png"; then
+    toml=$(look_outputs | look_front_toml "$3" "$png")
+  fi
+  if [[ -n "$toml" ]]; then
+    mkdir -p "$(dirname "$conf")"
+    echo "$toml" >"$conf"
+  else
+    rm -f "$conf" "$png"
   fi
   return 0
 }
@@ -353,6 +466,8 @@ look_widget_ids() {
   local d f
   # shellcheck disable=SC2086 # one id per word
   printf '%s\n' $LOOK_OLD_WIDGETS
+  # The clock and cutout of each screen (look_front_toml), named after the screen.
+  saved_widget_ids "${LOOK_SETTINGS:-/dev/null}" | grep -E '^look_(behind|front)_' || true
   for d in "$@"; do
     for f in "$d"/*.toml; do
       [[ -f "$f" ]] && sed -n 's/^\[desktop_widgets\.widget\.\([A-Za-z0-9_-]*\)\]$/\1/p' "$f"
@@ -409,7 +524,7 @@ forget_look_lock_widgets() {
 # Returns 0 when it removed them.
 # The lock screen's widgets are forgotten first, in the same way (forget_look_lock_widgets).
 forget_look_widgets() {
-  local settings=$1 id
+  local settings=$1 id LOOK_SETTINGS=$1
   shift
   local -A known=()
   [[ -f "$settings" ]] || return 1
