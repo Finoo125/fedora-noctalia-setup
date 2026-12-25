@@ -23,6 +23,8 @@ Recommended drivers are ticked; optional ones are listed unticked.
 | Razer device | OpenRazer (you're added to the `plugdev` group) | Terra |
 | Corsair device | ckb-next | Fedora |
 | Xbox Wireless Adapter | xone | Terra |
+| Bluetooth, optional | Xbox controllers over Bluetooth: xpadneo (Xbox One, Series X/S, Elite) | Terra |
+| Bluetooth, optional | PlayStation controllers over Bluetooth (DualShock, DualSense): device rules; the driver is in Fedora's kernel | Fedora |
 | Game controller (PlayStation, Xbox, Nintendo, 8BitDo, Steam) | device rules | Fedora |
 | Smart card reader | PC/SC, CCID, OpenSC | Fedora |
 | Accelerometer (2-in-1) | rotation and light sensors | Fedora |
@@ -45,6 +47,17 @@ or the ones you chose in the installer if you used it.
 - **Hybrid laptops:** start a game on the NVIDIA GPU with `nvidia-run <app>`, or the Steam launch option
   `nvidia-run %command%`.
 - `update` rebuilds the module for a new kernel.
+
+## Controllers over Bluetooth
+
+A controller is only visible once it is paired, so both rows are offered, unticked, on every machine with Bluetooth. After
+the install, pair it in Noctalia's Bluetooth panel:
+
+- **Xbox:** hold the pair button until the Xbox button flashes quickly.
+- **DualShock 4 and DualSense:** hold Share (Create) and the PS button until the light flashes.
+
+With Secure Boot the drivers built on your PC (xpadneo, xone, OpenRazer, Broadcom's wl) need the same one-time password as
+NVIDIA's, see above.
 
 ## Adding a driver
 

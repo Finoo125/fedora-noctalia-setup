@@ -44,6 +44,27 @@ hw_scan "8086 a75d 0480" "046d c548 03,
 1038 1836 03," "" ""
 assert_eq "ipu6-camera logitech gaming-mouse razer corsair xbox-adapter controllers" "$(found)" "camera and USB devices"
 
+hw_scan "" "" "" "" 1
+assert_eq "xbox-bluetooth playstation-bluetooth" "$(found)" "a Bluetooth adapter offers the controller drivers"
+assert_false "but doesn't tick Xbox's"             driver_on xbox-bluetooth
+assert_false "nor PlayStation's"                   driver_on playstation-bluetooth
+assert_false "so no module is built"               akmod_driver_on
+assert_eq "xpadneo" "$(DRIVER_ITEMS=xbox-bluetooth chosen_driver_packages terra)" "Xbox's driver comes from Terra"
+assert_eq "steam-devices" "$(DRIVER_ITEMS="playstation-bluetooth controllers" chosen_driver_packages rpm)" "PlayStation's rules are installed once"
+
+# Modules are built for the newest installed kernel, with its own headers; a failed build only warns.
+(
+  before=$FAILS DRIVER_ITEMS=xbox-bluetooth
+  rpm() { printf '7.2.9-300.fc45.x86_64\n7.3.11-300.fc45.x86_64\n'; }
+  # shellcheck disable=SC2032 # only the test calls the fake
+  sudo() { echo "$*"; [[ "$1" != akmods || -z "${broken:-}" ]]; }
+  assert_eq $'dnf install -y kernel-devel-7.3.11-300.fc45.x86_64\nakmods --kernels 7.3.11-300.fc45.x86_64' "$(build_akmod_drivers)" "xpadneo is built for the newest kernel"
+  assert_true "a failed build doesn't stop the install" eval 'broken=1 build_akmod_drivers >/dev/null 2>&1'
+  DRIVER_ITEMS=playstation-bluetooth
+  assert_eq "" "$(build_akmod_drivers)" "PlayStation's needs no module"
+  [[ $FAILS -eq $before ]]
+) || FAILS=$((FAILS + 1))
+
 DRIVER_ITEMS="razer"
 assert_true  "a saved choice wins"                 driver_on razer
 assert_false "over what the scan recommends"       driver_on logitech

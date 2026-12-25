@@ -51,7 +51,7 @@ for pkg in noctalia-greeter umbriel xdg-desktop-portal-umbriel luciole ghostty \
   gpu-screen-recorder; do
   assert_true "Terra allows $pkg" grep -q "\b$pkg\*" <<<"$allow"
 done
-for pkg in akmod-openrazer python3-openrazer openrazer akmod-xone; do
+for pkg in akmod-openrazer python3-openrazer openrazer akmod-xone akmod-xpadneo; do
   assert_true "Terra allows $pkg, which a driver needs" grep -q "\b$pkg\*" <<<"$allow"
 done
 assert_false "noctalia is Fedora's stable build, never Terra's" grep -q '\bnoctalia\*' <<<"$allow"

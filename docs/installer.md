@@ -49,7 +49,7 @@ with the recommended apps and the glass look (on a second run it is **Review my 
 | Keybindings | Every keybinding; change any of them. See [Keybindings](keybindings.md). |
 | Review | What will be added, set up and removed. **Show every package** lists them all. |
 | Install | Each step with its progress, the time left, tips about the new desktop and the latest lines of the log (**L** shows the whole log). |
-| Done | Enrolls your fingerprint if you ticked it, asks for the one-time password of the NVIDIA driver's key when Secure Boot is on, then reboots if you want. |
+| Done | Enrolls your fingerprint if you ticked it, asks for the one-time password for drivers built on your PC (NVIDIA, Xbox, ...) when Secure Boot is on, then reboots if you want. |
 
 Keys: arrows (or j/k) move, **Space** ticks, **D** sets a default, **Enter** continues, **Backspace** goes back,
 **?** shows the keys and explains the words, **Esc** asks before quitting. The mouse works too: click a row to tick it,

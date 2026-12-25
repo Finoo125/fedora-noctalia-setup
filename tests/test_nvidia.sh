@@ -54,11 +54,11 @@ mokutil() { if [[ "$1" == --sb-state ]]; then echo "SecureBoot enabled"; else ec
 have() { return 0; }
 sudo() { case "$1" in mokutil) if [[ "$2" == --import ]]; then echo IMPORT; else "$@"; fi ;; esac; }
 mok="key.der is not enrolled"
-assert_true  "a new key is queued for enrollment"     grep -qx IMPORT <<<"$(nvidia_secure_boot)"
-assert_false "not while the TUI installs"             grep -qx IMPORT <<<"$(DEFER_MOK=1; nvidia_secure_boot)"
+assert_true  "a new key is queued for enrollment"     grep -qx IMPORT <<<"$(driver_key_setup)"
+assert_false "not while the TUI installs"             grep -qx IMPORT <<<"$(DEFER_MOK=1; driver_key_setup)"
 mok="key.der is already enrolled"
-assert_eq "" "$(nvidia_enroll_key)" "an enrolled key isn't asked for again"
+assert_eq "" "$(driver_key_enroll)" "an enrolled key isn't asked for again"
 mok="key.der is already in the enrollment request"
-assert_eq "" "$(nvidia_enroll_key)" "nor a queued one"
+assert_eq "" "$(driver_key_enroll)" "nor a queued one"
 unset -f mokutil have sudo
 finish

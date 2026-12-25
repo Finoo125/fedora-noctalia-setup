@@ -1551,7 +1551,7 @@ tui_finish() {
   fi
   if [[ -n "${TUI_ON[fingerprint]:-}" ]]; then ANSWER_fingerprint=yes enroll_fingerprint; fi
   # Secure Boot's one-time password needs the terminal too.
-  if [[ "${NVIDIA:-}" == yes ]]; then nvidia_enroll_key || warn "The driver's key isn't enrolled: run sudo mokutil --import $NVIDIA_KEY before you reboot."; fi
+  if [[ "${NVIDIA:-}" == yes ]] || akmod_driver_on; then driver_key_enroll || warn "The driver's key isn't enrolled: run sudo mokutil --import $DRIVER_KEY before you reboot."; fi
   if [[ -n "$reboot" ]]; then systemctl reboot; fi
   if [[ "$reboot_btn" == 1 ]]; then
     log "Done. Log out; $(host_session_hint)"
