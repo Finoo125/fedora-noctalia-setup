@@ -84,11 +84,11 @@ CATALOG=(
 
   "chat|thunderbird|Thunderbird|1||dnf|thunderbird|Mail, calendar and contacts."
   "chat|betterbird|Betterbird|0||flatpak|eu.betterbird.Betterbird|Thunderbird with extra features."
-  "chat|telegram|Telegram|1||rpmfusion|telegram-desktop|Telegram's desktop app."
+  "chat|telegram|Telegram|0||rpmfusion|telegram-desktop|Telegram's desktop app."
   "chat|discord|Discord|1||rpmfusion|discord|Discord's app."
   "chat|vesktop|Vesktop|0||terra|vesktop|Discord with screen sharing that works on Wayland."
-  "chat|signal|Signal|1||terra|signal-desktop|Signal's desktop app."
-  "chat|zapzap|ZapZap|1||flatpak|com.rtosta.zapzap|WhatsApp Web as an app."
+  "chat|signal|Signal|0||terra|signal-desktop|Signal's desktop app."
+  "chat|zapzap|ZapZap|0||flatpak|com.rtosta.zapzap|WhatsApp Web as an app."
   "chat|element|Element|0||flatpak|im.riot.Riot|Matrix chat."
   "chat|slack|Slack|0||flatpak|com.slack.Slack|Slack's app."
   "chat|zoom|Zoom|0||flatpak|us.zoom.Zoom|Zoom's app."
@@ -96,7 +96,7 @@ CATALOG=(
 
   "gaming|steam|Steam|1||rpmfusion|steam|Valve's store and Proton."
   "gaming|gametools|Game tools|1||dnf|gamemode mangohud gamescope protontricks winetricks vulkan-tools|GameMode, MangoHud, Gamescope, Winetricks."
-  "gaming|lutris|Lutris|1||dnf|lutris|All stores and Windows games in one place."
+  "gaming|lutris|Lutris|0||dnf|lutris|All stores and Windows games in one place."
   "gaming|heroic|Heroic|1||terra|heroic-games-launcher|Epic, GOG and Amazon games."
   "gaming|protonplus|ProtonPlus|1||terra|protonplus|Installs Proton-GE and other Proton builds."
   "gaming|faugus|Faugus Launcher|1||terra|faugus-launcher|Simple launcher for Windows games."
@@ -104,7 +104,7 @@ CATALOG=(
   "gaming|prism|Prism Launcher|0||terra|prismlauncher|Minecraft with many instances and mods."
 
   "dev|vscode|VS Code|1|editor|repo:vscode|code|Microsoft's code editor, from Microsoft's repo."
-  "dev|docker|Docker|1||repo:docker|docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin|Docker Engine and Compose; starts on first use."
+  "dev|docker|Docker|0||repo:docker|docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin|Docker Engine and Compose; starts on first use."
   "dev|podman|Podman + Distrobox|1||dnf|podman distrobox|Containers without a daemon; other distros in a box."
   "dev|jetbrains|JetBrains Toolbox|1||script|install_jetbrains_toolbox|Installs and updates IntelliJ, PyCharm and friends."
   "dev|dbeaver|DBeaver|1||flatpak|io.dbeaver.DBeaverCommunity|Database client."

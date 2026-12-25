@@ -273,8 +273,34 @@ setup_system() {
     mapfile -t abrt < <(enabled_units 'abrt*')
     if ((${#abrt[@]})); then sudo systemctl disable --now "${abrt[@]}"; fi
   fi
-  if systemctl is-active -q firewalld && ! sudo firewall-cmd --permanent --query-service=kdeconnect >/dev/null 2>&1; then
-    sudo firewall-cmd --permanent --add-service=kdeconnect
-    sudo firewall-cmd --reload
-  fi
+  setup_firewall
+}
+
+# firewall_rules -> what the firewall lets in for the chosen apps, one per line: "service NAME" (firewalld's own
+# definitions) or "port N/PROTO". The Minimal Install's "public" zone blocks everything else coming in, so LocalSend
+# can't receive files and Steam can't stream or copy games from another PC on the network.
+firewall_rules() {
+  # KDE Connect is always installed.
+  echo "service kdeconnect"
+  # LocalSend has no firewalld service; finding devices and sending files both use 53317.
+  if item_on localsend; then printf 'port %s\n' 53317/tcp 53317/udp; fi
+  if item_on syncthing; then echo "service syncthing"; fi
+  # Remote Play, and copying games from another PC on the network instead of downloading them again.
+  if item_on steam; then printf 'service %s\n' steam-streaming steam-lan-transfer; fi
+}
+
+# setup_firewall: opens the default zone for firewall_rules, permanently; reloads only when something changed.
+setup_firewall() {
+  local rule kind name changed=0
+  local -a rules
+  systemctl is-active -q firewalld || return 0
+  mapfile -t rules < <(firewall_rules)
+  for rule in "${rules[@]}"; do
+    read -r kind name <<<"$rule"
+    if ! sudo firewall-cmd --permanent "--query-$kind=$name" >/dev/null 2>&1; then
+      sudo firewall-cmd --permanent "--add-$kind=$name" >/dev/null
+      changed=1
+    fi
+  done
+  if ((changed)); then sudo firewall-cmd --reload >/dev/null; fi
 }

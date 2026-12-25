@@ -31,9 +31,9 @@ Each row of a menu shows its source.
 | Office & text | Okular★, Kate★, Obsidian★, LibreOffice, OnlyOffice, Joplin, Papers, GNOME Text Editor, ArtCraft Launcher |
 | Media | mpv★, Gwenview★, VLC, Celluloid, Haruna, Showtime, Loupe, qimgv, Elisa, Strawberry, Spotify |
 | Creative & recording | OBS Studio, GIMP, Inkscape, Krita, Kdenlive, Shotcut, Blender, Audacity, darktable, HandBrake, ArtCraft Launcher |
-| Communication | Thunderbird★, Telegram★, Discord★, Signal★, ZapZap★, Betterbird, Vesktop, Element, Slack, Zoom, Ferdium |
-| Gaming | Steam★, game tools★ (GameMode, MangoHud, Gamescope, Winetricks), Lutris★, Heroic★, ProtonPlus★, Faugus★, Bottles, Prism Launcher |
-| Development | VS Code★, Docker★, Podman + Distrobox★, JetBrains Toolbox★, DBeaver★, VSCodium, Zed, Neovim, Vim, Helix |
+| Communication | Thunderbird★, Discord★, Telegram, Signal, ZapZap, Betterbird, Vesktop, Element, Slack, Zoom, Ferdium |
+| Gaming | Steam★, game tools★ (GameMode, MangoHud, Gamescope, Winetricks), Heroic★, ProtonPlus★, Faugus★, Lutris, Bottles, Prism Launcher |
+| Development | VS Code★, Podman + Distrobox★, JetBrains Toolbox★, DBeaver★, Docker, VSCodium, Zed, Neovim, Vim, Helix |
 | Languages | C and C++★, Python★, JavaScript and TypeScript★, Deno, Java, Kotlin, Rust, Go, C# and .NET, PHP, Ruby, Zig, Lua, Swift, Dart, Flutter, Haskell, Elixir and Erlang, R, Julia, OCaml |
 | AI agents | Claude Code★, Codex, Gemini CLI, GitHub Copilot CLI, OpenCode, Goose, Aider, Qwen Code, Crush, Cursor, Ollama, Jan |
 | Utilities | Bitwarden★, Mission Center★, LocalSend★, Gear Lever★, Pika Backup★, Flatseal★, Printing★, KeePassXC, Syncthing, qBittorrent, Nextcloud |
@@ -41,6 +41,11 @@ Each row of a menu shows its source.
 Always installed: Noctalia and its login screen, Ark, KCalc, KDE Partition Manager, Discover, KDE Connect, pavucontrol,
 Btrfs Assistant, the command-line basics (git, gh, btop, bat, eza, fzf, ripgrep, fd, zoxide, fastfetch), codecs,
 printing and network-share support, fonts and the Papirus icons.
+
+## Firewall
+
+Fedora's firewall stays on and lets in only what the chosen apps need: KDE Connect always, LocalSend (port 53317),
+Syncthing, and Steam's Remote Play and local game transfers. Anything else coming in is blocked.
 
 ## Default apps
 

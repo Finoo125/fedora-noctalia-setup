@@ -10,6 +10,14 @@ One command for everything: system packages (snapper takes a snapshot before and
 kernel, Flatpaks, firmware, the npm and PyPI tools, then it pulls this repo and runs `install.sh --plain`, so new
 defaults, looks and fixes arrive. Your choices, keybindings and config files stay.
 
+At the end it offers to clean up: Flatpak runtimes no app uses any more, and packages that were only installed for
+something that is gone. Each lists what it would remove and waits for your yes; unattended runs skip it.
+
+## When memory runs out
+
+systemd-oomd watches memory pressure, as on Fedora Workstation: when the system starts to thrash, it closes the app
+using the most memory (usually a browser or a build) instead of letting the whole desktop freeze.
+
 ## Snapshots and backups
 
 - **System:** snapper snapshots `/` before and after every package change. Browse and restore them in Btrfs Assistant
