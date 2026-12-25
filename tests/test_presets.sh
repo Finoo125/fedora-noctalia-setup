@@ -213,6 +213,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"$hot/bin/kwriteconfig6"
 printf '#!/usr/bin/env bash\necho "$*" >>"%s/built"\n[[ -e "%s/fail" ]] && exit 1\nmkdir -p "$HOME/.local/share/icons/Hotaru" && : >"$HOME/.local/share/icons/Hotaru/index.theme"\n' "$hot" "$hot" >"$hot/bin/builder"
 chmod +x "$hot/bin/"*
 hot_apply() {
+  # shellcheck disable=SC2016 # expanded by that bash
   env HOME="$hot/home" XDG_DATA_HOME="$hot/home/.local/share" XDG_DATA_DIRS="$tmp/none" LOOK_ICON_BUILDER="$hot/bin/builder" \
     DBUS_SESSION_BUS_ADDRESS=none PATH="$hot/bin:$PATH" bash -c \
     'source lib/common.sh; source lib/looks.sh; "$1" "config/noctalia/presets/$2.toml"' _ "$1" "$2" 2>"$hot/err"
@@ -603,6 +604,7 @@ sha256sum extras/hotaru/pointer.py | cut -d' ' -f1 >"$upd/data/icons/Hotaru-poin
 printf '#!/usr/bin/env bash\nexit 1\n' | tee "$upd/bin/pgrep" >"$upd/bin/umbriel"
 printf '#!/usr/bin/env bash\nexit 0\n' | tee "$upd/bin/kwriteconfig6" >"$upd/bin/builder"; chmod +x "$upd/bin/"*
 upd_do() {
+  # shellcheck disable=SC2016 # expanded by that bash
   env -u XDG_CONFIG_HOME HOME="$upd" XDG_DATA_HOME="$upd/data" XDG_STATE_HOME="$upd/state" XDG_DATA_DIRS="$tmp/none" LOOK_ICON_BUILDER="$upd/bin/builder" \
     DBUS_SESSION_BUS_ADDRESS=fake PATH="$upd/bin:$PATH" bash -c 'set -Eeuo pipefail; trap "echo stopped at \$LINENO" ERR
       source lib/common.sh; source lib/looks.sh; source lib/host.sh; '"$1" _ "$hotaru" config/noctalia/presets/glass.toml
