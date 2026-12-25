@@ -22,7 +22,7 @@ The page shows a scaled preview of the arrangement and a line per monitor:
 | L | the laptop screen while docked: on, as one more screen, or off |
 | Enter | next page (`monitors`: save and apply) |
 
-The layout applies to every compositor you installed, at once: niri, MangoWC and Umbriel reload by themselves,
+The layout applies to every compositor you installed, at once: niri and Umbriel reload by themselves,
 Hyprland is told to.
 
 ## Laptops and docks
@@ -33,7 +33,7 @@ Hyprland is told to.
   USB-C dock that names them DP-5 today and DP-7 tomorrow keeps the layout. The laptop screen is recognized by its
   connector (`eDP-1`).
 - **Docked and undocked both work.** Each monitor's settings apply only while it is connected. Undocked, the laptop
-  screen is simply the only one.
+  screen is simply the only one. `update` or `monitors` on the go keeps what you set for the monitors on the desk.
 - **Laptop screen while docked:**
   - **on** (the default): one more screen, wherever you put it, for example below the external monitors (B) or at the
     end of the row.
@@ -55,7 +55,6 @@ picks). Mirroring isn't offered.
 | `~/.config/fedora-noctalia-setup/monitors.conf` | your layout (by monitor name), written by the page |
 | `~/.config/umbriel/monitors.toml` | generated for Umbriel |
 | `~/.config/niri/monitors.kdl` | generated for niri |
-| `~/.config/mango/monitors.conf` | generated for MangoWC |
 | `~/.config/hypr/monitors.lua` | generated for Hyprland (with the panel logic when "off while docked") |
 
 The generated files are rewritten on every `install.sh` run and `monitors` save, and only once you have a layout:

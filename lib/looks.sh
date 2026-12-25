@@ -12,7 +12,7 @@
 #                                                                     wallpaper that stands in front of the clock WIDGET
 #   # windows = corners=12 border=1 outer=0 gaps=12 shadow=on blur=on  the compositors' window style
 # The window style goes to every compositor that has a config dir, in a file its defaults include:
-#   ~/.config/umbriel/look.toml  ~/.config/niri/look.kdl  ~/.config/mango/look.conf  ~/.config/hypr/look.lua
+#   ~/.config/umbriel/look.toml  ~/.config/niri/look.kdl  ~/.config/hypr/look.lua
 # Your own compositor config is read after these files, so what you set there wins. Without a look ("off") the plain
 # style is written, the one the compositors had before looks set it. The palettes the presets name
 # (custom_palette = "Studio") are linked into ~/.config/noctalia/palettes from config/noctalia/palettes.
@@ -28,7 +28,10 @@ LOOK_RENAMED=(waterfall=glass synthwave=neon fuji=daylight alpine=studio meadow=
   pixel=material twilight=yoru aurora=glass dunes=orchard spirit=yoru)
 
 # look_header FILE KEY -> the value of FILE's "# KEY = VALUE" header line.
-look_header() { sed -n "s/^# $2 = //p" "$1" 2>/dev/null | head -1; }
+look_header() {
+  [[ -f "$1" ]] || return 0
+  sed -n "s/^# $2 = //p" "$1" | head -1
+}
 
 # look_mode FILE -> dark or light, from the preset's [theme] mode (dark when it has none).
 look_mode() {
@@ -97,20 +100,6 @@ window-rule {
 EOF
 }
 
-look_mango() {
-  cat <<EOF
-# Written by fedora-noctalia-setup for the look "$1" (noctalia-preset). Your config.conf wins over it.
-border_px=$3
-border_radius=$2
-gap_inner_horizontal=$(($5 / 2))
-gap_inner_vertical=$(($5 / 2))
-gap_outer_horizontal=$5
-gap_outer_vertical=$5
-shadows=$6
-blur=$7
-EOF
-}
-
 look_hypr() {
   local tf=(false true)
   cat <<EOF
@@ -130,7 +119,8 @@ EOF
 # Lines that aren't a time, a path and a URL are left out.
 look_schedule() {
   local t p u rest
-  sed -n 's/^# wallpaper-at = //p' "$1" 2>/dev/null | while read -r t p u rest; do
+  [[ -f "$1" ]] || return 0
+  sed -n 's/^# wallpaper-at = //p' "$1" | while read -r t p u rest; do
     [[ "$t" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ && -n "$p" && "$u" == https://* && -z "$rest" ]] || continue
     echo "${t/:/} ${p/#\~/$HOME} $u"
   done | sort -n
@@ -183,7 +173,7 @@ EOF
 }
 
 # write_look_files CONFIG_DIR [PRESET_FILE]: the window style of the look (or the plain one) for every compositor
-# with a config dir. Umbriel, niri and MangoWC reload on their own; Hyprland needs `hyprctl reload`. A look with
+# with a config dir. Umbriel and niri reload on their own; Hyprland needs `hyprctl reload`. A look with
 # wallpaper-at lines gets its timer in CONFIG_DIR/systemd/user (look-wallpaper.timer and .service); apply_look_timer
 # starts or stops it.
 write_look_files() {
@@ -193,7 +183,6 @@ write_look_files() {
   read -ra w <<<"$(look_windows "${2:-}")"
   if [[ -d "$1/umbriel" ]]; then look_umbriel "$name" "${w[@]}" >"$1/umbriel/look.toml"; fi
   if [[ -d "$1/niri" ]]; then look_niri "$name" "${w[@]}" >"$1/niri/look.kdl"; fi
-  if [[ -d "$1/mango" ]]; then look_mango "$name" "${w[@]}" >"$1/mango/look.conf"; fi
   if [[ -d "$1/hypr" ]]; then look_hypr "$name" "${w[@]}" >"$1/hypr/look.lua"; fi
   local units="$1/systemd/user" timer
   timer=$(look_timer "${2:-}")
@@ -316,7 +305,8 @@ apply_look_desktop() {
   local cmds icons base font
   cmds=$(look_desktop_settings "${1:-}")
   icons=$(look_icon_theme "${1:-}") base=$(look_header "${1:-}" icons)
-  if [[ -n "${1:-}" && "$icons" != "${base:-$LOOK_PLAIN_ICONS}" ]]; then
+  base=${base:-$LOOK_PLAIN_ICONS}
+  if [[ -n "${1:-}" && "$icons" != "$base" ]]; then
     # The folder colors: their theme is made first; without it the look keeps its plain icons (blue folders).
     if ! make_folder_theme "$base" "${icons#"$base-"}"; then
       echo "Could not make the ${icons#"$base-"} folder icons; the folders stay blue." >&2
@@ -355,10 +345,6 @@ look_outputs() {
     jq -r '.[] | select(.logical) | "\(.name) \(.logical.width) \(.logical.height)"' 2>/dev/null) || out=""
   [[ -n "$out" ]] || out=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.disabled != true) |
     (if .transform % 2 == 1 then [.height, .width] else [.width, .height] end) as $s |
-    "\(.name) \($s[0] / .scale | round) \($s[1] / .scale | round)"' 2>/dev/null) || out=""
-  [[ -n "$out" ]] || out=$(wlr-randr --json 2>/dev/null | jq -r '.[] | select(.enabled) |
-    (.modes[] | select(.current)) as $m |
-    (if (.transform | test("90|270")) then [$m.height, $m.width] else [$m.width, $m.height] end) as $s |
     "\(.name) \($s[0] / .scale | round) \($s[1] / .scale | round)"' 2>/dev/null) || out=""
   [[ -n "$out" ]] && echo "$out"
   return 0

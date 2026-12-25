@@ -14,7 +14,7 @@ assert_eq "umbriel" "$(greeter_session "$tmp")" "Umbriel is the default session"
 touch "$tmp/niri.desktop" "$tmp/hyprland-uwsm.desktop"
 assert_eq "niri" "$(SOFTWARE_ITEMS="umbriel niri" DEFAULT_SESSION=niri greeter_session "$tmp")" "the login screen starts the chosen compositor"
 assert_eq "hyprland-uwsm" "$(SOFTWARE_ITEMS="hyprland" greeter_session "$tmp")" "Hyprland starts through uwsm"
-assert_eq "umbriel" "$(SOFTWARE_ITEMS="mango" greeter_session "$tmp")" "a chosen compositor that isn't installed yet falls back"
+assert_eq "umbriel" "$(SOFTWARE_ITEMS="labwc" greeter_session "$tmp")" "a chosen compositor that isn't installed yet falls back"
 
 mkdir -p "$tmp/bin" "$tmp/nobin"
 printf '#!/bin/sh\n' >"$tmp/bin/noctalia-greeter-session"; chmod +x "$tmp/bin/noctalia-greeter-session"

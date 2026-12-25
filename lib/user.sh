@@ -61,29 +61,11 @@ input {
 EOF
 }
 
-# mango_stub REPO HOME LAYOUT VARIANT -> ~/.config/mango/config.conf (written once, then it's yours). Lines after the
-# sources win over them.
-mango_stub() {
-  cat <<EOF
-# Your MangoWC config. fedora-noctalia-setup created it once and never overwrites it.
-# The defaults live in $1/config/mango/defaults.conf and update with the \`update\` command.
-source=$1/config/mango/defaults.conf
-# Colors from Noctalia's mango template, written once Noctalia runs.
-source_optional=$2/.config/mango/noctalia.conf
-
-# The system keyboard layout when this file was written (localectl).
-xkb_rules_layout=$3
-EOF
-  # MangoWC rejects an empty value, so the variant line only when there is one.
-  if [[ -n "$4" ]]; then echo "xkb_rules_variant=$4"; fi
-  printf '\n# Your own changes go below this line.\n'
-}
-
 # compositor_desktops -> the chosen compositors' desktop names in lower case, as their sessions set
-# XDG_CURRENT_DESKTOP (Umbriel, Hyprland, niri, mango) and as their portal and mimeapps files are named.
+# XDG_CURRENT_DESKTOP (Umbriel, Hyprland, niri) and as their portal and mimeapps files are named.
 compositor_desktops() {
   local id
-  for id in umbriel hyprland niri mango; do if item_on "$id"; then echo "$id"; fi; done
+  for id in umbriel hyprland niri; do if item_on "$id"; then echo "$id"; fi; done
   return 0
 }
 
@@ -107,17 +89,14 @@ setup_compositors() {
     write_once "$1/niri/config.kdl" "$(niri_stub "$REPO_DIR" "$layout" "$variant")"
     copy_once "$REPO_DIR/config/xdg-desktop-portal/niri-portals.conf" "$1/xdg-desktop-portal/niri-portals.conf"
   fi
-  if item_on mango; then
-    write_once "$1/mango/config.conf" "$(mango_stub "$REPO_DIR" "$HOME" "$layout" "$variant")"
-    copy_once "$REPO_DIR/config/xdg-desktop-portal/mango-portals.conf" "$1/xdg-desktop-portal/mango-portals.conf"
-  fi
 }
 
 # toml_value FILE SECTION KEY -> the quoted string value of KEY in [SECTION], empty when missing.
 toml_value() {
+  [[ -f "$1" ]] || return 0
   awk -v sec="[$2]" -v key="$3" '
     /^[[:space:]]*\[/ { insec = ($1 == sec) }
-    insec && $1 == key && $2 == "=" { v = $3; gsub(/"/, "", v); print v; exit }' "$1" 2>/dev/null
+    insec && $1 == key && $2 == "=" { v = $3; gsub(/"/, "", v); print v; exit }' "$1"
 }
 
 # link_umbriel_scripts REPO CONFIG_DIR: ~/.config/umbriel/scripts/* point into the repo, so `update` updates them.
@@ -245,7 +224,7 @@ app_desktop() {
   local pkg=${CAT_PACKAGES[$1]%% *}
   if [[ "${CAT_SOURCE[$1]}" == flatpak ]]; then echo "$pkg.desktop"; return 0; fi
   rpm -ql "$pkg" 2>/dev/null | grep -E '^/usr/share/applications/[^/]+\.desktop$' | xargs -r -n1 basename |
-    awk '{ print length, $0 }' | sort -n | head -1 | cut -d' ' -f2-
+    awk '{ print length, $0 }' | sort -n | head -1 | cut -d' ' -f2- || true # none: the caller says so
 }
 
 # apply_default_apps: the defaults chosen in the TUI become the system's: the terminal for xdg-terminal-exec
@@ -262,8 +241,8 @@ apply_default_apps() {
     case "$role" in
       terminal) printf '%s\n' "$desktop" >"$HOME/.config/xdg-terminals.list" ;;
       browser) xdg-settings set default-web-browser "$desktop" || warn "Could not make ${CAT_LABEL[$id]} the default browser." ;;
-      files) xdg-mime default "$desktop" inode/directory ;;
-      editor) xdg-mime default "$desktop" text/plain ;;
+      files) xdg-mime default "$desktop" inode/directory || warn "Could not make ${CAT_LABEL[$id]} the default file manager." ;;
+      editor) xdg-mime default "$desktop" text/plain || warn "Could not make ${CAT_LABEL[$id]} the default editor." ;;
     esac
     # Next to another desktop our compositors read their own list first (user_config_files); the pick goes there too.
     if alongside && [[ "$role" != terminal ]]; then
@@ -368,7 +347,7 @@ setup_user() {
   write_keybinds "$HOME/.config"
   # The layout chosen on the installer's Monitors page; then each compositor's monitor file.
   if [[ -n "${SAVE_MONITORS:-}" ]]; then mon_save; fi
-  write_monitors "$HOME/.config"
+  write_monitors "$HOME/.config" ${SAVE_MONITORS:+saved}
   # Noctalia's btop template only switches the theme in an existing btop.conf; btop fills in the rest itself.
   write_once "$HOME/.config/btop/btop.conf" 'color_theme = "noctalia"'
   download_wallpapers "$list" "$WALL_DIR"

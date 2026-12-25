@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Monitors: detected from /sys/class/drm and their EDID (so it works on a text console, before any compositor runs),
 # arranged in the installer's Monitors page or with `monitors`, and written into each compositor's own syntax:
-#   ~/.config/umbriel/monitors.toml  ~/.config/niri/monitors.kdl  ~/.config/mango/monitors.conf  ~/.config/hypr/monitors.lua
+#   ~/.config/umbriel/monitors.toml  ~/.config/niri/monitors.kdl  ~/.config/hypr/monitors.lua
 # External monitors are matched by make, model and serial (USB-C docks rename ports), the laptop panel by its connector.
 # A rule only applies while its monitor is connected, so docked and undocked both work; dock-watch turns the laptop
 # panel off while docked when you chose that.
@@ -11,8 +11,9 @@ MON_SCALES=(1 1.25 1.5 1.75 2)
 MON_ROTATIONS=(0 90 180 270)
 
 declare -gA MON_NAME MON_MAKE MON_MODEL MON_SERIAL MON_W MON_H MON_INTERNAL MON_MM MON_ROT MON_SCALE MON_ON MON_BELOW
-declare -gA MON_X MON_Y
+declare -gA MON_X MON_Y MON_SAVED
 MON_IDS=() MON_ORDER=()
+MON_AWAY=() # saved monitors that aren't connected now: their lines in MONITORS_FILE
 MON_ALIGN=top MON_LAPTOP_DOCKED=on
 
 # pnp_name CODE [PNP_IDS] -> the manufacturer's name for a three-letter PNP id, the id itself when unknown.
@@ -100,23 +101,28 @@ mon_defaults() {
   for c in "${MON_IDS[@]}"; do [[ -z "${MON_INTERNAL[$c]}" ]] || MON_ORDER+=("$c"); done
 }
 
-# mon_load: the saved layout over the defaults, for the monitors connected now (matched by name).
+# mon_load: the saved layout over the defaults, for the monitors connected now (matched by name). The lines of the
+# others go to MON_AWAY, so mon_save keeps them.
 mon_load() {
-  local key value name rot scale on pos below c
+  local key value name rot scale on pos below x y rest found c
   local -A at=()
   local o
   mon_defaults
+  MON_AWAY=() MON_SAVED=()
   [[ -f "$MONITORS_FILE" ]] || return 0
   while IFS='=' read -r key value; do
     case "$key" in
       align) MON_ALIGN=$value ;;
       laptop-docked) MON_LAPTOP_DOCKED=$value ;;
       monitor)
-        IFS='|' read -r name rot scale on pos below <<<"$value"
+        IFS='|' read -r name rot scale on pos below x y rest <<<"$value"
+        found=""
         for c in "${MON_IDS[@]}"; do
           [[ "${MON_NAME[$c]}" == "$name" ]] || continue
-          MON_ROT[$c]=$rot MON_SCALE[$c]=$scale MON_ON[$c]=$on MON_BELOW[$c]=$below at[$c]=$pos
+          MON_ROT[$c]=$rot MON_SCALE[$c]=$scale MON_ON[$c]=$on MON_BELOW[$c]=$below at[$c]=$pos found=1
+          MON_SAVED[$c]="$pos $x $y"
         done
+        [[ -n "$found" ]] || MON_AWAY+=("$value")
         ;;
     esac
   done <"$MONITORS_FILE"
@@ -127,9 +133,12 @@ mon_load() {
   MON_ORDER=("${order[@]}")
 }
 
-# mon_save: the layout, by monitor name, so it is found again whatever port the dock uses.
+# mon_save: the layout, by monitor name, so it is found again whatever port the dock uses. A line is
+# NAME|ROTATION|SCALE|ON|PLACE|BELOW|X|Y|WIDTH|HEIGHT|CONNECTOR, the connector only for the laptop panel. Monitors that
+# aren't connected keep their line: saving on the go doesn't forget the ones on the desk.
 mon_save() {
-  local i c
+  local i c pos x y
+  mon_layout
   mkdir -p "$(dirname "$MONITORS_FILE")"
   {
     echo "# Your monitor layout, written by the installer's Monitors page or \`monitors\`."
@@ -137,8 +146,14 @@ mon_save() {
     echo "laptop-docked=$MON_LAPTOP_DOCKED"
     for i in "${!MON_ORDER[@]}"; do
       c=${MON_ORDER[i]}
-      echo "monitor=${MON_NAME[$c]}|${MON_ROT[$c]}|${MON_SCALE[$c]}|${MON_ON[$c]}|$i|${MON_BELOW[$c]}"
+      pos=$i x=${MON_X[$c]:-0} y=${MON_Y[$c]:-0}
+      # A screen on its own keeps its place next to the absent ones; alone, the position makes no difference.
+      if ((${#MON_ORDER[@]} == 1 && ${#MON_AWAY[@]} > 0)) && [[ "${MON_SAVED[$c]:-}" =~ ^[0-9]+\ [0-9]+\ [0-9]+$ ]]; then
+        read -r pos x y <<<"${MON_SAVED[$c]}"
+      fi
+      echo "monitor=${MON_NAME[$c]}|${MON_ROT[$c]}|${MON_SCALE[$c]}|${MON_ON[$c]}|$pos|${MON_BELOW[$c]}|$x|$y|${MON_W[$c]}|${MON_H[$c]}|${MON_INTERNAL[$c]:+$c}"
     done
+    if ((${#MON_AWAY[@]})); then printf 'monitor=%s\n' "${MON_AWAY[@]}"; fi
   } >"$MONITORS_FILE"
 }
 
@@ -215,26 +230,6 @@ mon_niri() {
   done
 }
 
-# --- MangoWC: monitor_rule=name:...|make:..,model:..,x,y,scale,rr
-# shellcheck disable=SC2001 # a character class, not one fixed string
-mon_regex() { sed 's/[][\\.*^$+?(){}|]/\\&/g' <<<"$1"; }
-mon_mango() {
-  local c match rr
-  echo "# Written by fedora-noctalia-setup from your monitor layout (monitors.conf). Change it with \`monitors\`."
-  for c in "${MON_ORDER[@]}"; do
-    if [[ -n "${MON_INTERNAL[$c]}" ]]; then
-      match="name:^$c\$"
-    else
-      match="make:^$(mon_regex "${MON_MAKE[$c]}")\$,model:^$(mon_regex "${MON_MODEL[$c]}")\$"
-      [[ "${MON_SERIAL[$c]}" == Unknown ]] || match+=",serial:^$(mon_regex "${MON_SERIAL[$c]}")\$"
-    fi
-    if [[ -z "${MON_ON[$c]}" ]]; then echo "monitor_rule=$match,disable:1"; continue; fi
-    rr=$((MON_ROT[$c] / 90))
-    # No width/height: MangoWC wants them only together with the refresh rate; it then takes the preferred mode.
-    printf 'monitor_rule=%s,x:%d,y:%d,scale:%s,rr:%d\n' "$match" "${MON_X[$c]}" "${MON_Y[$c]}" "${MON_SCALE[$c]}" "$rr"
-  done
-}
-
 # hypr_scale WIDTH HEIGHT SCALE -> the nearest scale Hyprland accepts: a multiple of 1/120 that divides both sides.
 hypr_scale() {
   awk -v w="$1" -v h="$2" -v s="$3" 'BEGIN {
@@ -286,16 +281,48 @@ apply()
 EOF
 }
 
-# write_monitors CONFIG_DIR: the layout for every chosen compositor. Only once you have a layout: without
-# monitors.conf every compositor keeps its own automatic arrangement.
-write_monitors() {
-  [[ -f "$MONITORS_FILE" ]] || return 0
-  mon_scan
-  mon_load
-  mon_layout
-  if item_on umbriel; then mkdir -p "$1/umbriel"; mon_umbriel >"$1/umbriel/monitors.toml"; fi
-  if item_on niri; then mkdir -p "$1/niri"; mon_niri >"$1/niri/monitors.kdl"; fi
-  if item_on mango; then mkdir -p "$1/mango"; mon_mango >"$1/mango/monitors.conf"; fi
-  if item_on hyprland; then mkdir -p "$1/hypr"; mon_hypr >"$1/hypr/monitors.lua"; fi
-  return 0
+# mon_restore: every saved monitor into MON_*, connected or not, where mon_save put it. Status 1 when the file is from
+# before positions were saved in it.
+mon_restore() {
+  local key value name rot scale on pos below x y w h conn id n=0
+  MON_IDS=() MON_ORDER=() MON_ALIGN=top MON_LAPTOP_DOCKED=on
+  while IFS='=' read -r key value; do
+    case "$key" in
+      align) MON_ALIGN=$value ;;
+      laptop-docked) MON_LAPTOP_DOCKED=$value ;;
+      monitor)
+        IFS='|' read -r name rot scale on pos below x y w h conn <<<"$value"
+        [[ "$h" =~ ^[0-9]+$ ]] || return 1
+        id=${conn:-saved-$n} n=$((n + 1))
+        MON_IDS+=("$id") MON_ORDER+=("$id")
+        MON_NAME[$id]=$name MON_ROT[$id]=$rot MON_SCALE[$id]=$scale MON_ON[$id]=$on MON_BELOW[$id]=$below
+        MON_X[$id]=$x MON_Y[$id]=$y MON_W[$id]=$w MON_H[$id]=$h MON_INTERNAL[$id]=${conn:+1}
+        ;;
+    esac
+  done <"$MONITORS_FILE"
 }
+
+# write_monitors CONFIG_DIR [saved]: the saved layout for every chosen compositor, the monitors that aren't connected now too:
+# `update` on the go must not drop the rules for the desk. Only once you have a layout: without monitors.conf every
+# compositor keeps its own automatic arrangement. In a subshell, so the caller's MON_* stay the connected monitors.
+write_monitors() (
+  keep=""
+  [[ -f "$MONITORS_FILE" ]] || exit 0
+  if ! mon_restore; then
+    # An older file: saved again with the positions once all its monitors are there. Until then the rules made when
+    # they were stay, unless the layout was just "saved" by you.
+    mon_scan
+    mon_load
+    mon_layout
+    if ((${#MON_AWAY[@]} == 0)); then mon_save; elif [[ -z "${2:-}" ]]; then keep=1; fi
+  fi
+  # write COMPOSITOR FILE
+  write() {
+    if ! item_on "$1" || [[ -n "$keep" && -e "$2" ]]; then return 0; fi
+    mkdir -p "$(dirname "$2")"
+    "mon_${3:-$1}" >"$2"
+  }
+  write umbriel "$1/umbriel/monitors.toml"
+  write niri "$1/niri/monitors.kdl"
+  write hyprland "$1/hypr/monitors.lua" hypr
+)

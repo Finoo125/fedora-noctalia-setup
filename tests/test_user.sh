@@ -70,13 +70,12 @@ assert_false "no Hyprland tools in the Umbriel defaults" grep -qi 'hypr' "$defau
 assert_false "keybinds name no app directly" grep -qE 'spawn (ghostty|firefox|luciole|kate)' "$defaults"
 assert_true "the keybindings table opens the default terminal" grep -q '^terminal|.*|Super+Return|spawn|xdg-terminal-exec|' config/keybinds.tsv
 assert_true "Noctalia colors Umbriel" grep -qF '"umbriel"' config/noctalia/00-fedora-noctalia.toml
-for t in hyprland niri mango umbriel; do assert_true "Noctalia colors $t" grep -qF "\"$t\"" config/noctalia/00-fedora-noctalia.toml; done
-for f in config/niri/defaults.kdl config/mango/defaults.conf config/hypr/binds.lua config/umbriel/defaults.toml; do
+for t in hyprland niri umbriel; do assert_true "Noctalia colors $t" grep -qF "\"$t\"" config/noctalia/00-fedora-noctalia.toml; done
+for f in config/niri/defaults.kdl config/hypr/binds.lua config/umbriel/defaults.toml; do
   assert_true "$f takes the standard keybindings from the generated file" grep -q 'keybinds\.' "$f"
   assert_false "$f starts no app by its name" grep -qE '(spawn|exec_cmd|run)[ (\"]*(ghostty|firefox|luciole|kate)' "$f"
 done
 assert_true "niri starts Noctalia" grep -qx 'spawn-at-startup "noctalia"' config/niri/defaults.kdl
-assert_true "MangoWC starts Noctalia" grep -qx 'exec_once=noctalia' config/mango/defaults.conf
 assert_true "Noctalia writes the KDE color scheme" grep -qF '"kcolorscheme"' config/noctalia/00-fedora-noctalia.toml
 assert_false "the plain qt template no longer competes with it" grep -qF '"qt"' config/noctalia/00-fedora-noctalia.toml
 
@@ -155,15 +154,21 @@ SOFTWARE_ITEMS="hyprland niri" setup_compositors "$comp" 2>/dev/null
 assert_true  "niri gets its config"                 grep -qF "include \"$REPO_DIR/config/niri/defaults.kdl\"" "$comp/niri/config.kdl"
 assert_true  "with the system keyboard layout"      grep -q 'layout "de"' "$comp/niri/config.kdl"
 assert_true  "and its portal settings"              test -f "$comp/xdg-desktop-portal/niri-portals.conf"
-assert_false "MangoWC isn't chosen, so no config"   test -e "$comp/mango/config.conf"
-assert_false "nor Umbriel's"                        test -e "$comp/umbriel/config.toml"
+assert_false "Umbriel isn't chosen, so no config"   test -e "$comp/umbriel/config.toml"
 assert_true  "Hyprland loads this repo's defaults"  grep -qF "$REPO_DIR/config/hypr/main.lua" "$comp/hypr/hyprland.lua"
 assert_true  "the old Hyprland stub is kept"        grep -qx -- '-- mine' "$comp/hypr/hyprland.lua.fedora-hyprland"
 assert_true  "Hyprland gets the uwsm environment"   grep -qx 'export QT_QPA_PLATFORMTHEME=kde' "$comp/uwsm/env"
-SOFTWARE_ITEMS="mango" setup_compositors "$comp" 2>/dev/null
-assert_true  "MangoWC sources the defaults"         grep -qx "source=$REPO_DIR/config/mango/defaults.conf" "$comp/mango/config.conf"
-assert_true  "with the system keyboard layout"      grep -qx 'xkb_rules_variant=nodeadkeys' "$comp/mango/config.conf"
-assert_false "no empty variant line, which MangoWC rejects" grep -qx 'xkb_rules_variant=' <<<"$(mango_stub /r /h us "")"
+
+# A machine that had chosen MangoWC, which is gone: Umbriel takes over when nothing else is ticked.
+retired() { ( SOFTWARE_ITEMS=$1 DEFAULT_SESSION=$2; if retire_mangowc 2>/dev/null; then echo "$SOFTWARE_ITEMS|$DEFAULT_SESSION|$(session_label)"; else echo unchanged; fi ); }
+assert_eq "umbriel kitty firefox||Umbriel" "$(retired "mango kitty firefox" mango)" "only MangoWC: Umbriel instead"
+assert_eq "niri kitty||niri" "$(retired "niri mango kitty" mango)" "MangoWC next to niri: niri stays"
+assert_eq "unchanged" "$(retired "hyprland kitty" hyprland)" "without MangoWC nothing changes"
+
+# Without Umbriel there is no Umbriel config to read, and without a desktop entry no default app: neither may stop the
+# install (install.sh runs with set -e).
+assert_eq "[]" "$(bash -c 'set -Eeuo pipefail; source lib/common.sh; source lib/user.sh; c=$(toml_value "$1/none.toml" input.cursor theme); echo "[$c]"' _ "$tmp")" "a missing config is no error"
+assert_eq "[]" "$(bash -c 'set -Eeuo pipefail; source lib/common.sh; source lib/catalog.sh; source lib/user.sh; CAT_PACKAGES[kate]=no-such-package; d=$(app_desktop kate); echo "[$d]"')" "nor is an app without an entry"
 
 # The config files setup_user copies: everything on a machine of its own; next to another desktop its GTK settings,
 # default apps and KDE portals stay its own.

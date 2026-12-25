@@ -35,4 +35,28 @@ done
 for pkg in $(all_by_source uvtool); do
   curl -fsS "https://pypi.org/pypi/$pkg/json" >/dev/null || { echo "missing PyPI package: $pkg"; missing=1; }
 done
+# Existing isn't enough: every app and driver must also resolve with the repos as the installer sets them (Terra's
+# includepkgs can hide a dependency). Four at a time.
+resolves() {
+  local out
+  # shellcheck disable=SC2086 # one word per package
+  out=$(LC_ALL=C dnf -C install --assumeno $2 2>&1) || true # --assumeno always ends in an error
+  grep -qE 'Transaction Summary|Nothing to do' <<<"$out" || { echo "can't be installed: $1 ($2)"; grep -A6 Problem <<<"$out"; return 1; }
+}
+pids=()
+for id in "${CAT_IDS[@]}" "${DRV_IDS[@]/#/drv:}"; do
+  if [[ "$id" == drv:* ]]; then
+    packages=${DRV_PACKAGES[${id#drv:}]}
+  else
+    case "${CAT_SOURCE[$id]}" in flatpak | npm | uvtool | script) continue ;; esac
+    packages=${CAT_PACKAGES[$id]}
+  fi
+  resolves "$id" "$packages" &
+  pids+=($!)
+  if ((${#pids[@]} == 4)); then
+    for pid in "${pids[@]}"; do wait "$pid" || missing=1; done
+    pids=()
+  fi
+done
+for pid in "${pids[@]}"; do wait "$pid" || missing=1; done
 exit $missing

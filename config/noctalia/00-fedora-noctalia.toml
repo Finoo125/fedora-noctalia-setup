@@ -9,8 +9,8 @@ builtin = "Ayu"
 enable_builtin_templates = true
 # kcolorscheme: ~/.local/share/color-schemes/noctalia.colors for Dolphin and every KDE/Qt app (via the kde Qt theme),
 # merged into kdeglobals so the Plasma fallback has the same colors. It replaces the plain Qt (qt6ct) template.
-builtin_ids = ["gtk3", "gtk4", "kcolorscheme", "ghostty", "kitty", "btop", "umbriel", "hyprland", "niri", "mango", "foot", "alacritty", "luciole"]
-# umbriel, hyprland, niri, mango: border and overview colors for each compositor (noctalia.toml/.lua/.kdl/.conf)
+builtin_ids = ["gtk3", "gtk4", "kcolorscheme", "ghostty", "kitty", "btop", "umbriel", "hyprland", "niri", "foot", "alacritty", "luciole"]
+# umbriel, hyprland, niri: border and overview colors for each compositor (noctalia.toml/.lua/.kdl)
 # Firefox: Noctalia has no built-in Firefox template; the pywalfox community template (fetched from
 # api.noctalia.dev) feeds the Pywalfox extension, which Firefox also needs.
 enable_community_templates = true

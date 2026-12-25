@@ -23,7 +23,7 @@ Each row of a menu shows its source.
 
 | Menu | Choices (★ ticked by default) |
 |---|---|
-| Compositors | Umbriel★, Hyprland, niri, MangoWC |
+| Compositors | Umbriel★, Hyprland, niri |
 | Fallback desktop | KDE Plasma★, GNOME |
 | Terminal | Ghostty★, kitty★, foot, Alacritty, Konsole |
 | Browser | Firefox★, Chromium, Helium, Zen Browser, LibreWolf, Brave, Vivaldi, Google Chrome, Microsoft Edge, Ungoogled Chromium |

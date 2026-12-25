@@ -17,7 +17,7 @@ session_name() {
 # the first installed compositor, else a fallback desktop. The others stay one click away on the login screen.
 greeter_session() {
   local id name
-  for id in $(default_for session) umbriel hyprland niri mango plasma gnome; do
+  for id in $(default_for session) umbriel hyprland niri plasma gnome; do
     name=$(session_name "$id")
     if [[ -f "$1/$name.desktop" ]]; then echo "$name"; return 0; fi
   done
@@ -142,6 +142,8 @@ EOF
 setup_grub_btrfs() {
   local tmp conf marker="$STATE_DIR/grub-btrfs-version"
   if [[ "$(cat "$marker" 2>/dev/null)" != "$GRUB_BTRFS_SHA" ]]; then
+    # The Minimal Install has no make; only the C and C++ menu row would bring it.
+    have make || sudo dnf install -y make
     tmp=$(mktemp -d)
     curl -fsSL "https://github.com/Antynea/grub-btrfs/archive/$GRUB_BTRFS_SHA.tar.gz" | tar -xz -C "$tmp" --strip-components=1
     sudo make -C "$tmp" install GRUB_UPDATE_EXCLUDE=true >/dev/null
@@ -206,8 +208,6 @@ setup_power() {
 # cpu_is_intel CPUINFO -> 0 on an Intel CPU. thermald only supports Intel; on AMD it refuses to start.
 cpu_is_intel() { grep -q '^vendor_id[[:space:]]*:[[:space:]]*GenuineIntel' "$1"; }
 
-# enabled_units PATTERN -> enabled unit files matching PATTERN, one per line. systemctl exits 1 when none match,
-# which is not an error (and would fire install.sh's ERR trap from inside a process substitution).
 # ghostty_service_dropin -> a drop-in for Ghostty's user service. Ghostty 1.3 tells systemd it is ready before it
 # handles SIGUSR2, and systemd 258+ then refuses to start a notify-reload service ("lacks handler for reload signal",
 # ghostty-org/ghostty#14398). As a plain notify service it starts; a reload still sends SIGUSR2.
@@ -219,6 +219,8 @@ ghostty_service_dropin() {
     "[Service]" "Type=notify" 'ExecReload=/bin/kill -USR2 $MAINPID'
 }
 
+# enabled_units PATTERN -> enabled unit files matching PATTERN, one per line. systemctl exits 1 when none match,
+# which is not an error (and would fire install.sh's ERR trap from inside a process substitution).
 enabled_units() { systemctl list-unit-files --state=enabled --no-legend "$1" | awk '{print $1}' || true; }
 
 # fedora-hyprland's system files, renamed here; NVIDIA's are written again under the new names by setup_nvidia.
