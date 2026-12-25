@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Hotaru
+Comment=A small wind bell and struck wood
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

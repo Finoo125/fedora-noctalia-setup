@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Switches looks. A look is a Noctalia preset (config/noctalia/presets/NAME.toml: palette, font, bar, panels, desktop
-# widgets, lock screen) plus the window style of your compositors and the icon theme, named on its header lines.
+# widgets, lock screen, sounds) plus the window style of your compositors, the icons and the pointer, named on its
+# header lines.
 # Presets come from this repo and from ~/.config/noctalia-presets, where yours win by name.
 #   noctalia-preset          list the looks (* = active)
-#   noctalia-preset NAME     use NAME: its config, palette, wallpaper, window style and icons
+#   noctalia-preset NAME     use NAME: its config, palette, wallpaper, window style, icons and pointer
 #   noctalia-preset fetch NAME  only get NAME's wallpaper (the installer uses it before Noctalia runs)
 #   noctalia-preset off      back to the plain setup and the wallpaper from before the first look
 #   noctalia-preset tick     the active look's wallpaper for the time of day (its timer runs it)
+#   noctalia-preset screens  makes the look's parts for new screens (it runs at login)
 # A preset's "# source = URL" line says where its wallpaper comes from; it is downloaded the first time the preset
 # is used. "# source = fedora-night" (or -day) makes it from Fedora's own wallpaper of the installed release.
 # "# tone = #DARK #LIGHT" turns it into a duotone between those two colors (so one picture can serve two looks).
@@ -99,12 +101,17 @@ list() {
 # style FILE|"": the parts of a look outside Noctalia: compositor window style and icons. Hyprland is told to reload;
 # Umbriel and niri reload on their own.
 style() {
+  local hypr_look pointer
+  hypr_look=$(cat "$config_dir/hypr/look.lua" 2>/dev/null || true)
   write_look_files "$config_dir" "${1:-}"
-  write_look_front "$config_dir" "$STATE_DIR" "${1:-}"
   apply_look_timer "$config_dir"
   # Next to another desktop its icons and GTK theme stay, unless the look is shared (see lib/host.sh).
   if look_shared; then apply_look_desktop "${1:-}" || echo "Could not set the icon theme (gsettings)." >&2; fi
-  if pgrep -x Hyprland >/dev/null 2>&1; then hyprctl reload >/dev/null 2>&1 || true; fi
+  if pgrep -x Hyprland >/dev/null 2>&1; then
+    hyprctl reload >/dev/null 2>&1 || true
+    pointer=$(hypr_cursor "$hypr_look" "${1:-}")
+    if [[ -n "$pointer" ]]; then hyprctl setcursor "$pointer" "${XCURSOR_SIZE:-32}" >/dev/null 2>&1 || true; fi
+  fi
 }
 
 # tick: the active look's wallpaper for the time of day, while one of its wallpapers shows. At login Noctalia may not
@@ -124,6 +131,24 @@ tick() {
   noctalia msg wallpaper-set "$want" >/dev/null
 }
 
+# screens: some parts of a look are made for each screen (lib/looks.sh, write_look_front). The installer runs before there
+# is one, and monitors come and go, so this runs at login and makes them when they don't fit. Noctalia has by then saved
+# the look's widgets to its settings, which would win. They are forgotten like at a switch, but only while they are as the
+# look made them: once you moved or changed one, everything stays (noctalia-preset NAME starts over).
+screens() {
+  local f i
+  f=$(readlink -f "$active" 2>/dev/null) || return 0
+  [[ -f "$f" ]] && look_has_screens "$f" || return 0
+  for ((i = 0; i < 30; i++)); do
+    if [[ -n "$(look_outputs)" ]] && noctalia msg wallpaper-get >/dev/null 2>&1; then break; fi
+    sleep 2
+  done
+  if [[ -z "$(look_outputs)" ]] || look_front_fits "$config_dir" "$STATE_DIR" "$f"; then return 0; fi
+  python3 -I "$REPO_DIR/lib/look_widgets.py" "$f" "$config_dir/noctalia/31-look-front.toml" "$settings" || return 0
+  write_look_front "$config_dir" "$STATE_DIR" "$f"
+  show_look_widgets "$config_dir" "$f" "$settings" "${dirs[@]}" || true
+}
+
 # warn_overrides FILE: Noctalia's Settings window saves its changes in settings.toml, which wins over every look.
 warn_overrides() {
   local parts
@@ -139,9 +164,11 @@ case "${1:-}" in
     f=$(preset_file "${2:-}") || { echo "No preset '${2:-}'." >&2; exit 1; }
     fetch_wallpaper "$f" ;;
   tick) tick ;;
+  screens) screens ;;
   off)
-    forget_look_widgets "$settings" "${dirs[@]}" || true
+    write_look_front "$config_dir" "$STATE_DIR"
     rm -f "$active"
+    show_look_widgets "$config_dir" "" "$settings" "${dirs[@]}" || true
     style ""
     if [[ -f "$previous" ]]; then
       noctalia msg wallpaper-set "$(cat "$previous")" >/dev/null
@@ -152,15 +179,18 @@ case "${1:-}" in
     f=$(preset_file "$1") || { echo "No preset '$1'. Presets:" >&2; list >&2; exit 1; }
     fetch_wallpaper "$f"
     link_palettes "$config_dir"
+    link_sounds "${XDG_DATA_HOME:-$HOME/.local/share}"
     if [[ ! -L "$active" ]]; then
       mkdir -p "$(dirname "$previous")"
       noctalia msg wallpaper-get >"$previous"
     fi
-    if forget_look_widgets "$settings" "${dirs[@]}"; then
-      echo "Removed the desktop widgets Noctalia had saved from the last look, so this look's show." >&2
-    fi
+    # The parts made for each screen first: Noctalia reads the look as soon as it is linked.
+    write_look_front "$config_dir" "$STATE_DIR" "$f"
     mkdir -p "$(dirname "$active")"
     ln -sfn "$f" "$active"
+    if show_look_widgets "$config_dir" "$f" "$settings" "${dirs[@]}"; then
+      echo "Removed the desktop widgets Noctalia had saved from the last look, so this look's show." >&2
+    fi
     style "$f"
     wallpaper=$(look_wallpaper_at "$f" "$(date +%H%M)")
     [[ -n "$wallpaper" ]] && noctalia msg wallpaper-set "$wallpaper" >/dev/null

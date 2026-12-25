@@ -337,7 +337,7 @@ set_desktop_settings() {
 }
 
 setup_user() {
-  local src dest wall list="$REPO_DIR/config/wallpapers.txt"
+  local src dest wall look list="$REPO_DIR/config/wallpapers.txt"
   xdg-user-dirs-update
   mkdir -p "$HOME/.config/noctalia"
   ln -sfn "$REPO_DIR/config/noctalia/00-fedora-noctalia.toml" "$HOME/.config/noctalia/00-fedora-noctalia.toml"
@@ -376,6 +376,7 @@ setup_user() {
   # The palettes the looks name; a look renamed in an update moves to its successor, one removed would leave a
   # broken link in Noctalia's config.
   link_palettes "$HOME/.config"
+  link_sounds "${XDG_DATA_HOME:-$HOME/.local/share}"
   move_renamed_look "$HOME/.config/noctalia/30-preset.toml"
   if [[ -L "$HOME/.config/noctalia/30-preset.toml" && ! -e "$HOME/.config/noctalia/30-preset.toml" ]]; then
     rm -f "$HOME/.config/noctalia/30-preset.toml"
@@ -384,7 +385,17 @@ setup_user() {
   # The compositors' defaults leave the window style to the look, so its files are always written (on every update
   # too, for a compositor added later).
   write_look_files "$HOME/.config" "$(readlink -e "$HOME/.config/noctalia/30-preset.toml" || true)"
-  if [[ -n "${PRESET_CHOICE:-}" ]]; then apply_preset "$PRESET_CHOICE"; fi
+  look=$(readlink -e "$HOME/.config/noctalia/30-preset.toml" || true)
+  if [[ -n "${PRESET_CHOICE:-}" ]]; then
+    apply_preset "$PRESET_CHOICE"
+  elif [[ -n "$look" ]]; then
+    refresh_look "$HOME/.config" "$look" || warn "Could not bring your look up to date; noctalia-preset $(basename "$look" .toml) does it."
+  fi
+  # Apps installed since get their square in the look's icons.
+  if look_shared; then
+    update_look_icons "$(readlink -e "$HOME/.config/noctalia/30-preset.toml" || true)" ||
+      warn "Could not update the look's icons; bin/hotaru-icons update tries again."
+  fi
   if [[ -n "${APPLY_DEFAULTS:-}" ]]; then apply_default_apps; fi
 }
 

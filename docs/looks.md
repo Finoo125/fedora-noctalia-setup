@@ -2,7 +2,8 @@
 
 A look styles the whole desktop: the palette (bar, panels, terminals, GTK and KDE apps, Luciole, Firefox), the font,
 the corners and depth of the shell, the bar and its widgets, the panels, the desktop widgets, the lock screen, the
-window style of your compositor (corners, borders, gaps, shadow, blur) and the icon theme.
+window style of your compositor (corners, borders, gaps, shadow, blur) and the icon theme. A look can also bring its own
+pointer, sounds, window motion and login box; `hotaru` is the first that does.
 
 ```bash
 noctalia-preset            # list the looks; * marks the active one
@@ -56,9 +57,10 @@ is GNOME's, hearth's comes from the Gruvbox wallpaper collection.
 
 hotaru's wallpaper is key art from *Beast of Reincarnation*, ©2026 GAME FREAK inc. All rights reserved. Published by
 Fictions, Inc. It isn't in this repository: your PC downloads it from the PlayStation Store's server. The hat in front of
-the clock is cut out of it on your PC too, for the screens that are on when you pick the look. After the first login, or
-with a new monitor, run `noctalia-preset hotaru` once more; until then the clock stands above the hat. The screenshot
-shows a stand-in picture.
+the clock is cut out of it on your PC too, on the desktop and the lock screen, for every screen: when you pick the look,
+and at login for monitors that are new since. For one you plug in while logged in, `noctalia-preset screens` does it at
+once. If you moved or changed the look's widgets, they stay as you left them; `noctalia-preset hotaru` starts over, with
+every screen. The screenshot shows a stand-in picture.
 
 The widget positions are made for a 1920x1080 screen; move them with Noctalia's Settings → Desktop → Toggle Editor.
 
@@ -91,7 +93,7 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
 - `# icons` is the icon theme of GTK and KDE apps: Papirus (from Fedora) or Colloid (golden-hour's: rounded app icons
   and sky-blue folders). The installer gets Colloid from its GitHub repository at a pinned tag and builds it into
   `~/.local/share/icons` with Colloid's own script (no root). If a look's icon theme isn't installed, it shows
-  Papirus-Dark. `Hotaru` is the set below; until you build it, Colloid shows.
+  Papirus-Dark. `Hotaru` is the set below, made on your PC when a look first needs it.
 - `# folders = orange` (optional, Papirus only) gives the folders one of Papirus' colors instead of blue, to match the
   look's accent. It makes a small icon theme of your own, `~/.local/share/icons/Papirus-Dark-orange`, that links to
   Papirus' orange folders and takes everything else from Papirus-Dark, so the system theme stays as it is (no root,
@@ -109,29 +111,42 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
   in the wallpaper. In pixels of the wallpaper: its size, where the clock goes, then the outline of what stands in front.
   `noctalia-preset` cuts it out (needs ImageMagick) and writes both for each screen into
   `~/.config/noctalia/31-look-front.toml`. The clock in the preset is the one for when that isn't possible.
+- `# front-lock = WIDGET` (optional) puts the lock screen's clock WIDGET behind the same outline, and `# login = pill` makes
+  the login box one slim field at the bottom of each lock screen. They are in the same file. Set the lock screen's
+  `tint_intensity` to 0 with it: a tint colors the wallpaper but not the cutout.
+- `# cursor = Hotaru-pointer` (optional) is the pointer, for the compositors and for GTK and KDE apps. Without it a look
+  shows Classic Pointer in Umbriel and niri (what your own config sets wins) and leaves Hyprland's and your apps' pointer
+  alone; the one you had before a look with its own comes back with the next look. Any pointer theme installed in
+  `~/.local/share/icons` works.
+- `# motion = popin 92 220` (optional) is how windows open and close: `popin`, `slide` or `fade`, from 92 % of their size,
+  in 220 ms (closing takes two thirds of that). niri uses the time only. Without it the compositor's own motion stays.
+- `sound_theme` in the look's `[audio]` table names its sounds. The themes are in `config/noctalia/sounds`, linked into
+  `~/.local/share/sounds`; Noctalia plays five: a notification, the volume, plugging in and out, a screenshot.
 - `# windows` is the window style. It is written for every compositor you have, into a file its defaults include:
   `~/.config/umbriel/look.toml`, `~/.config/niri/look.kdl` and `~/.config/hypr/look.lua`.
   What you set in your own compositor config still wins.
 
 The active look is linked as `~/.config/noctalia/30-preset.toml`, so it updates with `update`; a look that was renamed
 moves to its successor. The palettes are linked into `~/.config/noctalia/palettes`, next to any you save yourself.
-Your own looks go in `~/.config/noctalia-presets/NAME.toml` and win over a repo look of the same name. Looks leave your
-cursor alone.
+Your own looks go in `~/.config/noctalia-presets/NAME.toml` and win over a repo look of the same name.
 
 ## Hotaru icons
 
-The icon set of the look `hotaru`; it goes with any other look too. Every app sits on the same rounded square, folders are
-yellow with an anthracite back. It isn't part of the installer; build it yourself from the repository:
+The icon set of the look `hotaru`. Every app sits on the same rounded square, folders are yellow with an anthracite back.
+Picking the look makes the icons on your PC, once, in about half a minute; `update` adds squares for apps you installed
+since. They go with any other look too:
 
 ```bash
-bin/hotaru-icons on                 # build and use it; `off` brings your old icons back
+bin/hotaru-icons on                 # use them with the look you have; `off` brings your old icons back
 bin/hotaru-icons style cream        # colour (default), cream or anthracite squares
-bin/hotaru-icons update             # squares for apps you installed since
+bin/hotaru-icons update             # squares for new apps right away
 ```
 
 - **colour:** the app's own color fills the square, with a big logo. **cream** and **anthracite:** the same square for
   every app, logos in their own colors.
-- It is built on your PC from Colloid, Papirus and the apps' own icons; the installer gets both icon themes. The first
-  build also puts numpy into `~/.local/share/hotaru-icons/venv`. The result is about 240 MB in
-  `~/.local/share/icons/Hotaru`.
+- They are made from Colloid, Papirus and the apps' own icons; the installer gets both icon themes and the Python packages
+  for it. They take 100 to 250 MB in `~/.local/share/icons/Hotaru`. If that fails, the look shows Colloid.
 - `extras/hotaru/build.py` is GPL-3.0-or-later, not MIT, because it contains Colloid's folder outline.
+
+The yellow pointer (`extras/hotaru/pointer.py`) is drawn on your PC as well, in a moment. The sounds are small files made
+with `extras/hotaru/sounds.py`: a wind bell for notifications, struck wood for the rest. Both are MIT like the rest.

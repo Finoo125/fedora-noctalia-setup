@@ -25,6 +25,8 @@ DNF_DESKTOP=(xdg-desktop-portal-gtk noctalia greetd noctalia-greeter
   rsms-inter-fonts ibm-plex-sans-fonts ibm-plex-mono-fonts adobe-source-serif-pro-fonts google-roboto-fonts
   redhat-display-fonts redhat-text-fonts overpass-fonts overpass-mono-fonts fira-code-fonts aajohan-comfortaa-fonts
   google-noto-serif-cjk-vf-fonts adwaita-sans-fonts ht-alegreya-sans-fonts
+  # What the looks' icons and pointers are made with (extras/hotaru); gobject-introspection has the cairo part Rsvg needs.
+  python3-numpy python3-pillow python3-gobject python3-cairo librsvg2 gobject-introspection
   xdg-user-dirs xdg-utils xdg-terminal-exec libnotify playerctl brightnessctl)
 # Apps every install gets; everything else is chosen in the menus (lib/catalog.sh). KDE apps read Noctalia's KDE
 # color scheme (kdeglobals), so they match the desktop in Umbriel and in Plasma.

@@ -5,7 +5,7 @@
 # Next to your config.toml:
 #   monitors.toml    your monitor layout, written by `monitors` (Umbriel matches monitors by make+model+serial)
 #   noctalia.toml    border and overview colors from Noctalia's umbriel template
-#   look.toml        window corners, borders, gaps, shadow and blur of the active look (noctalia-preset)
+#   look.toml        window corners, borders, gaps, shadow, blur, motion and pointer of the active look (noctalia-preset)
 #   scripts/         a link to this repo's desks (five linked desks)
 
 # The standard keybindings (written from config/keybinds.tsv and your changes; see `keybinds`).
@@ -86,8 +86,8 @@ natural_scroll = true
 [input.mouse]
 natural_scroll = true
 
+# Its theme comes from the look (look.toml).
 [input.cursor]
-theme = "Classic-pointer"
 size = 32
 
 # ==============================================================================

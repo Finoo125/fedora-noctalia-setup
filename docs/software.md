@@ -40,7 +40,7 @@ Each row of a menu shows its source.
 
 Always installed: Noctalia and its login screen, Ark, KCalc, KDE Partition Manager, Discover, KDE Connect, pavucontrol,
 Btrfs Assistant, the command-line basics (git, gh, btop, bat, eza, fzf, ripgrep, fd, zoxide, fastfetch), codecs,
-printing and network-share support, fonts and the Papirus icons.
+printing and network-share support, fonts, the Papirus icons and the Python packages that make the looks' own icons.
 
 ## Firewall
 

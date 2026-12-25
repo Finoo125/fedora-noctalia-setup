@@ -35,18 +35,23 @@ SOFTWARE_ITEMS="umbriel niri"
 write_keybinds ~/.config
 niri_stub "$PWD" us "" >~/.config/niri/config.kdl
 umbriel_stub "$PWD" >~/.config/umbriel/config.toml
-# A look's window style too: orchard has no border, which turns niri's focus ring off.
-write_look_files ~/.config config/noctalia/presets/orchard.toml
-grep -q 'config is valid' <<<"$(niri validate -c ~/.config/niri/config.kdl 2>&1)" || { echo "niri: config invalid"; niri validate -c ~/.config/niri/config.kdl; fail=1; }
-grep -q '^config: ok' <<<"$(umbriel config validate 2>&1)" || { echo "umbriel: config invalid"; umbriel config validate; fail=1; }
+# The looks' window styles too: orchard has no border, which turns niri's focus ring off; hotaru has a pointer and motion.
+for look in orchard hotaru; do
+  write_look_files ~/.config "config/noctalia/presets/$look.toml"
+  grep -q 'config is valid' <<<"$(niri validate -c ~/.config/niri/config.kdl 2>&1)" || { echo "niri: config invalid with $look"; niri validate -c ~/.config/niri/config.kdl; fail=1; }
+  grep -q '^config: ok' <<<"$(umbriel config validate 2>&1)" || { echo "umbriel: config invalid with $look"; umbriel config validate; fail=1; }
+done
 useradd -m tester
 chmod -R a+rX "$PWD"
 runuser -u tester -- bash -c "cd '$PWD' && source lib/common.sh && source lib/catalog.sh && source lib/keybinds.sh &&
   source lib/looks.sh && source lib/user.sh && mkdir -p ~/.config/hypr && hypr_stub '$PWD' >~/.config/hypr/hyprland.lua &&
-  write_look_files ~/.config config/noctalia/presets/terminal.toml &&
   SOFTWARE_ITEMS=hyprland write_keybinds ~/.config && cp /tmp/monitors.lua ~/.config/hypr/monitors.lua &&
   export XDG_RUNTIME_DIR=/tmp/rt && mkdir -p /tmp/rt &&
-  Hyprland --verify-config -c ~/.config/hypr/hyprland.lua 2>&1 | grep -qx 'config ok'" ||
+  for look in terminal hotaru; do
+    write_look_files ~/.config config/noctalia/presets/\$look.toml
+    Hyprland --verify-config -c ~/.config/hypr/hyprland.lua >/tmp/rt/out 2>&1
+    grep -qx 'config ok' /tmp/rt/out || { echo with \$look:; cat /tmp/rt/out; exit 1; }
+  done" ||
   { echo "hyprland: config invalid"; fail=1; }
 if ((fail == 0)); then echo "niri, Hyprland and Umbriel accept the configs, keybindings, monitor layout and look."; fi
 exit $fail
