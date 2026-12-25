@@ -377,6 +377,7 @@ setup_user() {
   # broken link in Noctalia's config.
   link_palettes "$HOME/.config"
   link_sounds "${XDG_DATA_HOME:-$HOME/.local/share}"
+  link_art "$HOME/.config" "${XDG_DATA_HOME:-$HOME/.local/share}"
   move_renamed_look "$HOME/.config/noctalia/30-preset.toml"
   if [[ -L "$HOME/.config/noctalia/30-preset.toml" && ! -e "$HOME/.config/noctalia/30-preset.toml" ]]; then
     rm -f "$HOME/.config/noctalia/30-preset.toml"
@@ -393,8 +394,9 @@ setup_user() {
   fi
   # Apps installed since get their square in the look's icons.
   if look_shared; then
-    update_look_icons "$(readlink -e "$HOME/.config/noctalia/30-preset.toml" || true)" ||
-      warn "Could not update the look's icons; bin/hotaru-icons update tries again."
+    look=$(readlink -e "$HOME/.config/noctalia/30-preset.toml" || true)
+    update_look_icons "$look" ||
+      warn "Could not update the look's icons. Try again with: $REPO_DIR/bin/look-icons $(look_header "$look" icons) update"
   fi
   if [[ -n "${APPLY_DEFAULTS:-}" ]]; then apply_default_apps; fi
 }

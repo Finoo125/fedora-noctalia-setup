@@ -1,0 +1,46 @@
+# Six complete looks: where it stands, and how the next one is made
+
+**Spec:** `docs/superpowers/specs/2026-12-25-six-complete-looks-design.md`
+
+| Look | State |
+|---|---|
+| hotaru | done ([plan](2026-12-25-hotaru-complete-look.md)) |
+| hanami | done ([plan](2026-12-26-hanami-complete-look.md)) |
+| mocha | **next**: Catppuccin |
+| hearth | Gruvbox |
+| golden-hour | macOS-like, the wallpaper follows the time of day |
+| glass | the default |
+
+After glass:
+
+- [ ] Remove the other eleven looks. Each moves to the nearest of the six in `LOOK_RENAMED` (`lib/looks.sh`).
+- [ ] README, `docs/looks.md`, previews and tests for six looks; a new `docs/screenshots/looks.webp` (it still shows the old
+  hanami).
+- [ ] Merge into `main`, only when the owner says so.
+
+## One look, step by step
+
+1. **The mockup** is approved for all six. Try what is unsure in a real Noctalia first. What it can't do is replaced by the
+   closest thing that works, and named in the report.
+2. **Icons:** `extras/icons/NAME.py`, a style file next to `hanami.py`. Normal shapes and the apps' real logos, nothing exotic.
+   Add the set to `LOOK_OWN_ICONS` with its fallback.
+3. **Pointer and sounds:** an entry in `extras/looks/pointer.py` (and `LOOK_OWN_CURSORS`) and in `extras/looks/sounds.py`. The owner
+   listens to the sounds before they are pushed.
+4. **Preset:** `# icons`, `# cursor`, `# font`, `# motion`, `# login`, `# fit = screen`; dock, widgets, lock screen, sound theme.
+   Every widget gets `placement_width` and `placement_height`. `# colors` has the palette's colors.
+5. **The old widgets:** what release 1.0 had goes to `config/noctalia/presets-before/NAME.toml`:
+   `git show v1.0:config/noctalia/presets/NAME.toml | sed -n '/^\[desktop_widgets\]/,$p'`. For a look without widgets (mocha) check in
+   a real session what Noctalia saves, and whether the file is needed with only its comment.
+6. **Sessions** with the real Noctalia: 1920x1080, 2560x1440, portrait, scaled; a new install, and an update from release 1.0.
+7. **Pictures:** `docs/screenshots/looks/NAME.jpg` (1280x720), then `tests/look_previews.sh`; no names of people, PCs or networks.
+8. **Checks:** `tests/run.sh`, `tests/compositors.sh` (add the look), the tests and shellcheck in Ubuntu 26.04 as on GitHub; an
+   independent review; docs. Then ask before committing.
+
+## Learned on the way
+
+- Noctalia saves widgets by itself, with the size of the screen, and what it saved wins over the look. For a look without lock screen
+  widgets it saves `enabled = false`. A made-up `settings.toml` in a test misses such things.
+- `background_radius` must be a whole number up to 32. `~` in a sticker's path doesn't work. Fonts are read at Noctalia's start.
+- A test must not need what only one PC has: GitHub has no Papirus, Colloid or python3-cairo.
+- In headless sessions the bar's workspaces sometimes go blank until the bar is drawn again. Older looks do it too, so it looks like a
+  fault in Noctalia 5.8. Reloading the config after a switch didn't cure it. Not checked on a real desktop.

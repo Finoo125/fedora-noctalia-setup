@@ -3,7 +3,7 @@
 A look styles the whole desktop: the palette (bar, panels, terminals, GTK and KDE apps, Luciole, Firefox), the font,
 the corners and depth of the shell, the bar and its widgets, the panels, the desktop widgets, the lock screen, the
 window style of your compositor (corners, borders, gaps, shadow, blur) and the icon theme. A look can also bring its own
-pointer, sounds, window motion and login box; `hotaru` is the first that does.
+icons, pointer, sounds, window motion and lock screen; `hotaru` and `hanami` do.
 
 ```bash
 noctalia-preset            # list the looks; * marks the active one
@@ -28,7 +28,7 @@ noctalia-preset off        # back to plain Ayu and the wallpaper you had before
 | `penguin` | GNOME | dark | Adwaita Sans | dark top bar, workspace pills, clock centered | GNOME's own "Adwaita" (dark) |
 | `mocha` | r/unixporn, Catppuccin Mocha | dark | Fira Code | floating islands, each module its own color | painted boat under pink clouds |
 | `hearth` | r/unixporn, Gruvbox | dark | IBM Plex Mono | bottom bar of colored blocks | orange pixel-art city |
-| `hanami` | pastel anime by day | light | Comfortaa | short pill bar in the middle | village under cherry blossoms |
+| `hanami` | soft pastel anime under cherry blossoms | light | Comfortaa | short pill bar with a blossom for each workspace, a round dock; one card with a greeting, the time and the weather; the lock screen is a big blossom | village under cherry trees |
 | `yoru` | anime at night | dark | Noto Serif CJK JP clock | see-through bottom bar; night light on | Tokyo under the Milky Way |
 
 Screenshots of every look, from a real install: [README](../README.md#looks), full size in
@@ -42,7 +42,7 @@ With windows open:
 <td width="50%"><img src="screenshots/glass-in-use.jpg" alt="The glass look with fastfetch and the control center open"><br><sub><code>glass</code> with the control center</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="screenshots/hanami-in-use.jpg" alt="The hanami look with the launcher open"><br><sub><code>hanami</code> with the launcher</sub></td>
+<td width="50%"><img src="screenshots/hanami-in-use.jpg" alt="The hanami look with a folder and the launcher open"><br><sub><code>hanami</code>: its folders, app icons and the launcher</sub></td>
 <td width="50%"><img src="screenshots/terminal-in-use.jpg" alt="The terminal look with btop and fastfetch"><br><sub><code>terminal</code> with btop and fastfetch</sub></td>
 </tr>
 </table>
@@ -62,7 +62,15 @@ and at login for monitors that are new since. For one you plug in while logged i
 once. If you moved or changed the look's widgets, they stay as you left them; `noctalia-preset hotaru` starts over, with
 every screen. The screenshot shows a stand-in picture.
 
+hanami's blossoms are two tiny fonts of our own: in one every number is the same flower (the bar's workspaces), in the other
+1 to 7 are seven petals, one filled for each day of the week so far (the lock screen). Noctalia reads fonts at its start, so
+after an update they show from the next login on.
+
 The widget positions are made for a 1920x1080 screen; move them with Noctalia's Settings → Desktop → Toggle Editor.
+hanami's grow and shrink with the screen.
+
+When an update changes a look's widgets, you get the new ones at the next login, as long as you left the old ones as they were.
+If you changed some, all of yours stay; `noctalia-preset NAME` brings the look's own.
 
 **Your changes in Noctalia's Settings window win over every look.** They are saved in
 `~/.local/state/noctalia/settings.toml`; when they hide part of a look (for example your own bar layout or desktop
@@ -93,7 +101,7 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
 - `# icons` is the icon theme of GTK and KDE apps: Papirus (from Fedora) or Colloid (golden-hour's: rounded app icons
   and sky-blue folders). The installer gets Colloid from its GitHub repository at a pinned tag and builds it into
   `~/.local/share/icons` with Colloid's own script (no root). If a look's icon theme isn't installed, it shows
-  Papirus-Dark. `Hotaru` is the set below, made on your PC when a look first needs it.
+  Papirus-Dark. `Hotaru` and `Hanami` are the sets below, made on your PC when a look first needs them.
 - `# folders = orange` (optional, Papirus only) gives the folders one of Papirus' colors instead of blue, to match the
   look's accent. It makes a small icon theme of your own, `~/.local/share/icons/Papirus-Dark-orange`, that links to
   Papirus' orange folders and takes everything else from Papirus-Dark, so the system theme stays as it is (no root,
@@ -114,6 +122,10 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
 - `# front-lock = WIDGET` (optional) puts the lock screen's clock WIDGET behind the same outline, and `# login = pill` makes
   the login box one slim field at the bottom of each lock screen. They are in the same file. Set the lock screen's
   `tint_intensity` to 0 with it: a tint colors the wallpaper but not the cutout.
+- `# fit = screen` (optional) makes the look's desktop and lock screen widgets for every screen, bigger or smaller with it.
+  They keep their distance to the side they are near, and what lies on a picture (a `sticker` widget before it) moves with
+  the picture, so a card stays together. Place them for 1920x1080. A sticker's picture goes in
+  `config/noctalia/art/NAME`, which is linked as `~/.config/noctalia/art/NAME`; small fonts (`.ttf`) there are linked too.
 - `# cursor = Hotaru-pointer` (optional) is the pointer, for the compositors and for GTK and KDE apps. Without it a look
   shows Classic Pointer in Umbriel and niri (what your own config sets wins) and leaves Hyprland's and your apps' pointer
   alone; the one you had before a look with its own comes back with the next look. Any pointer theme installed in
@@ -130,23 +142,28 @@ The active look is linked as `~/.config/noctalia/30-preset.toml`, so it updates 
 moves to its successor. The palettes are linked into `~/.config/noctalia/palettes`, next to any you save yourself.
 Your own looks go in `~/.config/noctalia-presets/NAME.toml` and win over a repo look of the same name.
 
-## Hotaru icons
+## The looks' own icons
 
-The icon set of the look `hotaru`. Every app sits on the same rounded square, folders are yellow with an anthracite back.
-Picking the look makes the icons on your PC, once, in about half a minute; `update` adds squares for apps you installed
-since. They go with any other look too:
+`Hotaru` and `Hanami` are icon sets of our own. Picking the look makes them on your PC, once, in about half a minute;
+`update` adds icons for apps you installed since.
+
+- **Hotaru:** every app on the same rounded square in the app's own color with a big logo, yellow folders with an anthracite
+  back. It has two more styles, **cream** and **anthracite**: the same square for every app, logos in their own colors.
+- **Hanami:** the apps' logos on round white-pink tiles, pink folders with a cherry blossom.
+
+They go with any other look too:
 
 ```bash
-bin/hotaru-icons on                 # use them with the look you have; `off` brings your old icons back
-bin/hotaru-icons style cream        # colour (default), cream or anthracite squares
-bin/hotaru-icons update             # squares for new apps right away
+bin/look-icons Hanami on              # use them with the look you have; `off` brings your old icons back
+bin/look-icons Hanami update          # icons for new apps right away
+bin/look-icons Hotaru style cream     # colour (default), cream or anthracite squares
 ```
 
-- **colour:** the app's own color fills the square, with a big logo. **cream** and **anthracite:** the same square for
-  every app, logos in their own colors.
 - They are made from Colloid, Papirus and the apps' own icons; the installer gets both icon themes and the Python packages
-  for it. They take 100 to 250 MB in `~/.local/share/icons/Hotaru`. If that fails, the look shows Colloid.
-- `extras/hotaru/build.py` is GPL-3.0-or-later, not MIT, because it contains Colloid's folder outline.
+  for it. Each takes 100 to 250 MB in `~/.local/share/icons`. If that fails, the look shows Colloid.
+- `extras/icons` is GPL-3.0-or-later, not MIT, because it contains Colloid's folder outline. A new set is one more file
+  there, next to `hanami.py`.
 
-The yellow pointer (`extras/hotaru/pointer.py`) is drawn on your PC as well, in a moment. The sounds are small files made
-with `extras/hotaru/sounds.py`: a wind bell for notifications, struck wood for the rest. Both are MIT like the rest.
+The looks' pointers (`extras/looks/pointer.py`) are drawn on your PC as well, in a moment. The sounds are small files made
+with `extras/looks/sounds.py`: a wind bell and struck wood for hotaru, plucked strings and water drops for hanami. The
+blossom fonts come from `extras/looks/fonts.py`. All of these are MIT like the rest.

@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Hanami
+Comment=Plucked strings and water drops
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

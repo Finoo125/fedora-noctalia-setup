@@ -86,7 +86,7 @@ Pick one in the installer and switch any time, for example `noctalia-preset hana
 </tr>
 <tr>
 <td width="33%" align="center"><a href="docs/screenshots/looks/daylight.jpg"><img src="docs/screenshots/looks/daylight.jpg" alt="daylight look"></a><br><b><code>daylight</code></b><br><sub>bright, a serif clock on Mount Fuji</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/hanami.jpg"><img src="docs/screenshots/looks/hanami.jpg" alt="hanami look"></a><br><b><code>hanami</code></b><br><sub>pastel anime by day</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/hanami.jpg"><img src="docs/screenshots/looks/hanami.jpg" alt="hanami look"></a><br><b><code>hanami</code></b><br><sub>cherry blossoms, with its own icons, pointer and sounds</sub></td>
 <td width="33%" align="center"><a href="docs/screenshots/looks/hearth.jpg"><img src="docs/screenshots/looks/hearth.jpg" alt="hearth look"></a><br><b><code>hearth</code></b><br><sub>r/unixporn in Gruvbox, colored blocks</sub></td>
 </tr>
 </table>
@@ -205,5 +205,5 @@ Thanks to [Noctalia](https://github.com/noctalia-dev), [Terra](https://terrapkg.
 [RPM Fusion](https://rpmfusion.org), [Hyprland](https://hypr.land), [niri](https://github.com/YaLTeR/niri) and
 [everyone else this is built on](docs/credits.md).
 
-**License:** MIT, except `extras/hotaru/build.py` (GPL-3.0-or-later, because it contains an outline from the Colloid icon
+**License:** MIT, except `extras/icons` (GPL-3.0-or-later, because it contains an outline from the Colloid icon
 theme). Wallpapers belong to their authors.

@@ -1,0 +1,57 @@
+# The widgets the look hanami had in release 1.0. Noctalia keeps its own copy of them; while that is still like this,
+# an update may replace it with the new ones (lib/look_widgets.py).
+[desktop_widgets]
+enabled      = true
+widget_order = ["hanami_hello", "hanami_time", "hanami_weather", "hanami_media"]
+
+[desktop_widgets.widget.hanami_hello]
+type       = "label"
+cx         = 300.0
+cy         = 132.0
+box_width  = 460.0
+box_height = 44.0
+[desktop_widgets.widget.hanami_hello.settings]
+title       = "こんにちは"
+font_family = "Noto Sans CJK JP"
+color       = "primary"
+background  = false
+shadow      = true
+
+[desktop_widgets.widget.hanami_time]
+type       = "clock"
+cx         = 300.0
+cy         = 250.0
+box_width  = 460.0
+box_height = 170.0
+[desktop_widgets.widget.hanami_time.settings]
+format             = "{:%H:%M}"
+center_text        = true
+font_family        = "Comfortaa"
+background_color   = "surface"
+background_opacity = 0.86
+background_radius  = 32.0
+shadow             = false
+
+[desktop_widgets.widget.hanami_weather]
+type       = "weather"
+cx         = 300.0
+cy         = 406.0
+box_width  = 460.0
+box_height = 120.0
+[desktop_widgets.widget.hanami_weather.settings]
+background_color   = "surface"
+background_opacity = 0.86
+background_radius  = 32.0
+shadow             = false
+
+[desktop_widgets.widget.hanami_media]
+type       = "media_player"
+cx         = 1615.0
+cy         = 935.0
+box_width  = 470.0
+box_height = 150.0
+[desktop_widgets.widget.hanami_media.settings]
+background_color   = "surface"
+background_opacity = 0.86
+background_radius  = 32.0
+shadow             = false

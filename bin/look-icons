@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# A look's own icon set: Hotaru (squares in each app's color, yellow folders) or Hanami (round and white-pink, pink folders).
+# Usage: look-icons NAME make | update | rebuild | on | off        look-icons Hotaru style colour|cream|anthracite
+#   make     build them if they are missing or older     update   the same, and icons for newly installed apps
+#            than their generator (what looks run)       rebuild  build everything again (about half a minute)
+#   on       use them with the look you have             off      back to the icons you had before
+# Built from the Colloid and Papirus icons on this PC by extras/icons/build.py; everything stays in your home folder.
+set -u
+src="$(dirname "$(readlink -f "$0")")/../extras/icons"
+usage="usage: look-icons Hotaru|Hanami make|update|rebuild|on|off, or look-icons Hotaru style colour|cream|anthracite"
+name="${1:-}"
+[[ "$name" =~ ^[A-Z][A-Za-z]*$ && -f "$src/${name,,}.py" ]] || { echo "$usage" >&2; exit 1; }
+shift
+state="$HOME/.local/share/${name,,}-icons" # the style, what `off` restores
+theme="$HOME/.local/share/icons/$name"
+apps="$HOME/.local/share/applications"
+export PYTHONDONTWRITEBYTECODE=1
+
+die() { echo "$*" >&2; exit 1; }
+
+build() { # build [update]
+  [[ -e "$HOME/.local/share/icons/$(sed -n "s/^BASE.*='\(Colloid-[A-Za-z]*\)'.*/\1/p" "$src/${name,,}.py")/apps/scalable" ]] || die "The Colloid icons are missing: run the installer or Colloid's own install script."
+  [[ -d /usr/share/icons/Papirus-Dark ]] || die "The Papirus icons are missing: sudo dnf install papirus-icon-theme"
+  # The installer brings these; an environment from before it did (with pip's numpy) still works.
+  local py=python3 needs='import numpy, PIL.Image, gi, cairo; numpy.array; gi.require_version("Rsvg", "2.0"); from gi.repository import Rsvg'
+  if ! python3 -c "$needs" 2>/dev/null; then
+    py="$HOME/.local/share/hotaru-icons/venv/bin/python"
+    "$py" -c "$needs" 2>/dev/null ||
+      die "Needed first: sudo dnf install python3-numpy python3-pillow python3-gobject python3-cairo librsvg2 gobject-introspection"
+  fi
+  mkdir -p "$state"
+  "$py" "$src/build.py" "$name" "$@" || return 1
+  if [[ $# -eq 0 ]]; then generator >"$theme/.generator"; fi
+}
+
+# The generator's checksum. The one a theme was built with is kept in it, so a new version builds the icons again.
+generator() { cat "$src/build.py" "$src/lib.py" "$src/${name,,}.py" | sha256sum | cut -d' ' -f1; }
+up_to_date() { [[ -f "$theme/index.theme" && "$(cat "$theme/.generator" 2>/dev/null)" == "$(generator)" ]]; }
+
+current() { gsettings get org.gnome.desktop.interface icon-theme | tr -d "'"; }
+
+set_theme() { # set_theme DESKTOP GTK3 GTK4
+  gsettings set org.gnome.desktop.interface icon-theme "$1"
+  kwriteconfig6 --file kdeglobals --group Icons --key Theme "$1"
+  sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=$2/" "$HOME/.config/gtk-3.0/settings.ini"
+  sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=$3/" "$HOME/.config/gtk-4.0/settings.ini"
+  refresh
+}
+
+refresh() { # running KDE apps load their icons again; nothing to tell without a session
+  local g
+  for g in 0 1 2 3 4 5; do
+    dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged "int32:$g" 2>/dev/null || true
+  done
+}
+
+# Launchers that name a picture file instead of an icon (games added by Faugus or Lutris) get the square too.
+launchers_on() {
+  local f p n
+  while read -r f; do
+    p=$(grep -m1 '^Icon=' "$f")
+    p=${p#Icon=}
+    n=${name,,}-$(basename "${p%.*}")
+    [[ -e "$theme/apps/128/$n.png" ]] || continue
+    printf '%s\t%s\t%s\n' "$f" "$p" "$n" >>"$state/before.launchers"
+    sed -i "s|^Icon=$p\$|Icon=$n|" "$f"
+  done < <(grep -l '^Icon=/' "$apps"/*.desktop 2>/dev/null)
+}
+
+launchers_off() { # launchers_off STATE_DIR: the launchers get back what they named before
+  local f p n
+  [[ -f "$1/before.launchers" ]] || return 0
+  while IFS=$'\t' read -r f p n; do
+    if [[ -f "$f" ]]; then sed -i "s|^Icon=$n\$|Icon=$p|" "$f"; fi
+  done <"$1/before.launchers"
+  rm -f "$1/before.launchers"
+}
+
+# leave_other_sets: another set that is on goes first. What `off` brings back moves here, so it stays what you had before.
+leave_other_sets() {
+  local f other now
+  for f in "$src"/*.py; do
+    other=$(basename "$f" .py)
+    [[ "$other" != "${name,,}" && -d "$HOME/.local/share/$other-icons" ]] || continue
+    launchers_off "$HOME/.local/share/$other-icons"
+    now=$(current)
+    if [[ "${now,,}" == "$other" && -s "$HOME/.local/share/$other-icons/before" ]]; then
+      mkdir -p "$state"
+      mv "$HOME/.local/share/$other-icons/before" "$state/before"
+      moved=1
+    fi
+  done
+}
+
+case "${1:-}" in
+  on)
+    [[ -d "$theme" ]] || build || exit 1
+    moved=""
+    leave_other_sets
+    if [[ -z "$moved" && "$(current)" != "$name" ]]; then
+      {
+        current
+        sed -n 's/^gtk-icon-theme-name=//p' "$HOME/.config/gtk-3.0/settings.ini" | head -1
+        sed -n 's/^gtk-icon-theme-name=//p' "$HOME/.config/gtk-4.0/settings.ini" | head -1
+      } >"$state/before"
+    fi
+    set_theme "$name" "$name" "$name"
+    launchers_on
+    echo "The $name icons are on. Back again: look-icons $name off"
+    ;;
+  off)
+    [[ -s "$state/before" ]] || die "Nothing saved to go back to."
+    mapfile -t old <"$state/before"
+    set_theme "${old[0]}" "${old[1]:-${old[0]}}" "${old[2]:-${old[0]}}"
+    launchers_off "$state"
+    rm -f "$state/before"
+    echo "Back to ${old[0]}."
+    ;;
+  launchers-off) launchers_off "$state" ;; # a look with other icons (lib/looks.sh)
+  make) up_to_date || build || exit 1 ;;
+  update)
+    if up_to_date; then build update || exit 1; else build || exit 1; fi
+    if [[ "$(current)" == "$name" ]]; then
+      # GTK's settings files and the launchers are yours: only `on`, which `off` can undo, changes them. A look that
+      # brought the icons leaves them alone.
+      if [[ -s "$state/before" ]]; then
+        launchers_on
+        set_theme "$name" "$name" "$name"
+      else
+        refresh
+      fi
+    fi
+    ;;
+  rebuild) build ;;
+  style)
+    [[ "$name" == Hotaru ]] || die "$usage"
+    case "${2:-}" in
+      colour | cream | anthracite) ;;
+      *) die "$usage" ;;
+    esac
+    mkdir -p "$state"
+    echo "$2" >"$state/style"
+    build || exit 1
+    if [[ "$(current)" == "$name" ]]; then set_theme "$name" "$name" "$name"; fi
+    ;;
+  *) die "$usage" ;;
+esac
