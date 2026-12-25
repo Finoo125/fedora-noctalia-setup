@@ -6,7 +6,7 @@
 TERRA_BASE=(noctalia-greeter umbriel xdg-desktop-portal-umbriel gpu-screen-recorder)
 # What Terra's driver packages need from Terra themselves (kernel modules, daemon, firmware). Without them here,
 # includepkgs hides them and the driver can't be installed.
-TERRA_DEPS=(openrazer python3-openrazer akmod-openrazer kmod-openrazer akmod-xone kmod-xone)
+TERRA_DEPS=(openrazer python3-openrazer akmod-openrazer kmod-openrazer akmod-xone kmod-xone akmod-xpadneo kmod-xpadneo)
 # "OLD NEW": packages that changed their name; an installed OLD conflicts with NEW, so it is swapped first. Umbriel and
 # Luciole have had releases since December 2026 (nightlies before, luciole-git from fedora-hyprland's COPR).
 RENAMED_PACKAGES=("umbriel-nightly umbriel" "luciole-nightly luciole" "luciole-git luciole" "opencode opencode-cli")
@@ -159,7 +159,10 @@ install_packages() {
   local pkgs
   mapfile -t pkgs < <(main_dnf_packages)
   swap_renamed_packages
+  # The key must exist before the drivers' modules are built, or Secure Boot refuses them.
+  if akmod_driver_on; then driver_key_setup || warn "The key for the drivers built on this PC isn't set up; Secure Boot will refuse them until it is."; fi
   sudo dnf install -y "${pkgs[@]}"
+  build_akmod_drivers
   # RPM Fusion's full ffmpeg replaces Fedora's ffmpeg-free; the multimedia group adds the matching GStreamer plugins.
   sudo dnf install -y --allowerasing ffmpeg
   sudo dnf group install -y multimedia --setopt=install_weak_deps=False --exclude=PackageKit-gstreamer-plugin

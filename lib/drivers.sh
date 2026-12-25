@@ -20,6 +20,8 @@ DRIVERS=(
   "razer|Razer devices (OpenRazer)|1|terra|openrazer-meta|Lights and settings of Razer keyboards and mice."
   "corsair|Corsair devices (ckb-next)|1|dnf|ckb-next|Lights and macros of Corsair keyboards and mice."
   "xbox-adapter|Xbox Wireless Adapter (xone)|1|terra|xone|Xbox controllers through Microsoft's USB wireless adapter."
+  "xbox-bluetooth|Xbox over Bluetooth (xpadneo)|0|terra|xpadneo|Driver for Xbox One, Series X/S and Elite controllers paired over Bluetooth: rumble, battery level, the right buttons."
+  "playstation-bluetooth|PlayStation over Bluetooth|0|dnf|steam-devices|Lets games use the touchpad, gyro and rumble of DualShock and DualSense controllers. The driver itself is in Fedora's kernel."
   "controllers|Game controllers|1|dnf|steam-devices|Device rules for PlayStation, Xbox, Nintendo, 8BitDo and Steam controllers."
   "smartcard|Smart card reader|1|dnf|pcsc-lite pcsc-lite-ccid opensc|ID cards, signature cards and security tokens."
   "sensors|Rotation and light sensors|1|dnf|iio-sensor-proxy|Screen rotation and auto-brightness on 2-in-1s and tablets."
@@ -66,12 +68,13 @@ hw_usb() {
 # nvidia_generation DEVICE -> modern (RTX 20 / GTX 16 and newer: device ids from 1e00) or legacy.
 nvidia_generation() { if ((16#$1 >= 16#1e00)); then echo modern; else echo legacy; fi; }
 
-# hw_scan [PCI_LINES USB_LINES VENDOR IIO]: fills HW_FOUND[id] with what was found, for every driver row this
+# hw_scan [PCI_LINES USB_LINES VENDOR IIO BLUETOOTH]: fills HW_FOUND[id] with what was found, for every driver row this
 # machine needs, plus HW_FOUND[fingerprint-reader]. Without arguments it reads /sys.
 hw_scan() {
-  local pci=${1-$(hw_pci)} usb=${2-$(hw_usb)} vendor=${3-$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)} iio=${4-}
+  local pci=${1-$(hw_pci)} usb=${2-$(hw_usb)} vendor=${3-$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)} iio=${4-} bt=${5-}
   local v d c gpus=0
   if [[ -z "${4+set}" ]] && compgen -G '/sys/bus/iio/devices/iio:device*/in_accel*' >/dev/null; then iio=1; fi
+  if [[ -z "${1+set}" ]] && compgen -G '/sys/class/bluetooth/hci*' >/dev/null; then bt=1; fi
   HW_FOUND=()
   while read -r v d c; do
     [[ -n "$v" ]] || continue
@@ -107,6 +110,8 @@ hw_scan() {
     if [[ ",$c" == *",0b,"* ]]; then HW_FOUND[smartcard]="smart card reader ($v:$d)"; fi
   done <<<"$usb"
   if [[ -n "$iio" ]]; then HW_FOUND[sensors]="accelerometer"; fi
+  # A controller only shows up once it is paired, so these are offered on every machine with Bluetooth.
+  if [[ -n "$bt" ]]; then HW_FOUND[xbox-bluetooth]="Bluetooth adapter" HW_FOUND[playstation-bluetooth]="Bluetooth adapter"; fi
   if [[ "$vendor" == ASUS* ]]; then HW_FOUND[asus]="ASUS laptop"; fi
   HW_SCANNED=1
 }
@@ -123,6 +128,26 @@ driver_on() {
   if [[ -n "${DRIVER_ITEMS+set}" ]]; then [[ " $DRIVER_ITEMS " == *" $1 "* ]]; return; fi
   [[ -n "${HW_SCANNED:-}" ]] || hw_scan
   [[ -n "${HW_FOUND[$1]:-}" && "${DRV_DEFAULT[$1]}" == 1 ]]
+}
+
+# Rows whose kernel module is built on this PC (akmods), like NVIDIA's, which setup_nvidia handles itself.
+AKMOD_DRIVERS=(broadcom-wifi razer xbox-adapter xbox-bluetooth)
+akmod_driver_on() {
+  local id
+  for id in "${AKMOD_DRIVERS[@]}"; do if driver_on "$id"; then return 0; fi; done
+  return 1
+}
+
+# build_akmod_drivers: builds their modules now for the newest installed kernel, the one the next boot uses. The
+# headers dnf picks on its own can be for a newer kernel than the installed one. A failed build doesn't stop the install:
+# the desktop works without these drivers, and akmods tries again at boot.
+build_akmod_drivers() {
+  local kernel
+  akmod_driver_on || return 0
+  kernel=$(rpm -q kernel --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' | newest_version)
+  if ! sudo dnf install -y "kernel-devel-$kernel" || ! sudo akmods --kernels "$kernel"; then
+    warn "A driver's kernel module didn't build yet; akmods tries again at the next boot."
+  fi
 }
 
 # chosen_driver_packages KIND -> packages of chosen driver rows: rpm (dnf, rpmfusion, terra) or terra.
