@@ -11,8 +11,8 @@ source lib/packages.sh
 SOFTWARE_ITEMS="${CAT_IDS[*]}"
 setup_repos
 
-dnf repo list --enabled | grep -q '^terra ' || { echo "Terra repo is not enabled"; exit 1; }
-if dnf repo list --enabled | terra_extra_repos | grep -q .; then echo "A Terra extra repo is still enabled"; exit 1; fi
+grep -q '^terra ' <<<"$(dnf repo list --enabled)" || { echo "Terra repo is not enabled"; exit 1; }
+if [[ -n "$(dnf repo list --enabled | terra_extra_repos)" ]]; then echo "A Terra extra repo is still enabled"; exit 1; fi
 
 mapfile -t wanted < <(all_dnf_packages)
 # -y like install.sh: Terra signs its repo metadata (repo_gpgcheck=1), and importing that key needs a yes.

@@ -134,7 +134,7 @@ for id in "${CAT_IDS[@]}"; do
     *) assert_eq "a known source" "${CAT_SOURCE[$id]}" "$id has a known source" ;;
   esac
   for menu in ${CAT_MENU[$id]//,/ }; do
-    printf '%s\n' "${CATEGORIES[@]%%|*}" | grep -qx "$menu" || assert_eq "a known menu" "$menu" "$id is in a known menu"
+    grep -qx "$menu" <<<"$(printf '%s\n' "${CATEGORIES[@]%%|*}")" || assert_eq "a known menu" "$menu" "$id is in a known menu"
   done
 done
 for fn in $(all_by_source script); do assert_true "script app $fn exists" bash -c "source lib/common.sh; source lib/apps.sh; declare -F $fn"; done
