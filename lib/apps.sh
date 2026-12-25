@@ -11,6 +11,10 @@ CURSOR_THEMES=(Classic-pointer Classic-pointer-dark)
 ICON_THEME_REPO="https://github.com/vinceliuice/Colloid-icon-theme.git"
 ICON_THEME_TAG="2026-08-10" # bump to update the Colloid icons
 ICON_DIR="$HOME/.local/share/icons"
+# Marcellus (SIL Open Font License), hotaru's clock font; Fedora only has it inside TeX Live. Pinned to a commit.
+MARCELLUS_URL="https://raw.githubusercontent.com/google/fonts/90abd17b4f97671435798b6147b698aa9087612f/ofl/marcellus/Marcellus-Regular.ttf"
+MARCELLUS_SHA256="1cf0cd10b17d35e852729962cc1ffaffed94514895972458345e2df34abb2f81"
+MARCELLUS_FILE="$HOME/.local/share/fonts/Marcellus/Marcellus-Regular.ttf"
 
 # sha256_ok FILE SUMS_FILE -> 0 when FILE's sha256 is listed for its basename in SUMS_FILE.
 sha256_ok() {
@@ -116,6 +120,20 @@ install_icon_theme() {
   rm -rf "$tmp"
 }
 
+# install_marcellus: hotaru's clock font for your user, checksum-verified.
+install_marcellus() {
+  [[ -f "$MARCELLUS_FILE" ]] && return 0
+  mkdir -p "$(dirname "$MARCELLUS_FILE")"
+  if curl -fsSL -o "$MARCELLUS_FILE.part" "$MARCELLUS_URL" &&
+    [[ "$(sha256sum "$MARCELLUS_FILE.part" | cut -d' ' -f1)" == "$MARCELLUS_SHA256" ]]; then
+    mv "$MARCELLUS_FILE.part" "$MARCELLUS_FILE"
+    fc-cache -f "$(dirname "$MARCELLUS_FILE")" >/dev/null 2>&1 || true
+  else
+    rm -f "$MARCELLUS_FILE.part"
+    warn "Could not get the Marcellus font; the look hotaru shows another font for its clock."
+  fi
+}
+
 # install_npm_tools: the chosen command-line agents from npm, for your user (~/.local/bin). Every run (and `update`)
 # brings them to their latest version.
 install_npm_tools() {
@@ -141,6 +159,7 @@ install_apps() {
   install_npm_tools
   install_uv_tools
   install_nerd_font
+  install_marcellus
   install_cursors
   install_icon_theme
 }

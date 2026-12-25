@@ -13,7 +13,7 @@ all up to date.
 
 <img src="docs/screenshots/mocha-in-use.jpg" alt="The mocha look in use: a Catppuccin bar of floating islands over tiled translucent terminals with bat, fastfetch and btop" width="100%">
 
-<sub>The <code>mocha</code> look, one of sixteen. Every screenshot here is a real install.</sub>
+<sub>The <code>mocha</code> look, one of seventeen. Every screenshot here is a real install.</sub>
 
 </div>
 
@@ -26,7 +26,7 @@ all up to date.
   → [The installer](docs/installer.md)
 - **Your compositor:** Umbriel (default), Hyprland, niri and/or MangoWC, all with the same keybindings. Pick one on
   the login screen; a minimal KDE Plasma or GNOME session can stay as a fallback. → [Compositors](docs/compositors.md)
-- **16 looks:** each one changes the palette, font, bar, panels, desktop widgets, lock screen, window style and icons
+- **17 looks:** each one changes the palette, font, bar, panels, desktop widgets, lock screen, window style and icons
   together, and the colors carry over to your terminals, GTK and KDE apps and Firefox. → [Looks](docs/looks.md)
 - **Your apps:** 14 menus with the popular choices for each job, from browsers and terminals to languages and AI
   agents. Stable sources first: Fedora and RPM Fusion, then Terra, then the vendor's own repo, Flathub only without an
@@ -38,7 +38,7 @@ all up to date.
 - **Safety nets:** btrfs snapshots before and after every update, optionally in the boot menu, and Pika Backup for
   real backups. → [Everyday use](docs/everyday.md)
 
-## Sixteen looks
+## Seventeen looks
 
 Pick one in the installer, or switch any time: `noctalia-preset hanami`. Six styles of their own, then the ones people
 know: macOS (light, after dark in teal, in its own dark mode, and at sunset), GNOME, two r/unixporn rices and two anime looks.
@@ -71,6 +71,7 @@ know: macOS (light, after dark in teal, in its own dark mode, and at sunset), GN
 </tr>
 <tr>
 <td align="center"><a href="docs/screenshots/looks/comet.jpg"><img src="docs/screenshots/looks/comet.jpg" alt="comet look"></a><br><b><code>comet</code></b><br><sub>a comet at night: navy, ice cyan, violet</sub></td>
+<td align="center"><a href="docs/screenshots/looks/hotaru.jpg"><img src="docs/screenshots/looks/hotaru.jpg" alt="hotaru look"></a><br><b><code>hotaru</code></b><br><sub>warm anthracite, firefly yellow, a clock behind a samurai's hat (stand-in picture)</sub></td>
 </tr>
 </table>
 
@@ -124,7 +125,7 @@ Run it as your normal user. Nothing changes before you press **Install now** on 
 - [Compositors and fallback desktops](docs/compositors.md)
 - [Software](docs/software.md): the menus, sources, default apps, adding an app
 - [Drivers](docs/drivers.md): the hardware scan, NVIDIA and Secure Boot
-- [Looks](docs/looks.md): the sixteen looks and how a look is made
+- [Looks](docs/looks.md): the seventeen looks and how a look is made
 - [Keybindings](docs/keybindings.md): the defaults and how to change them
 - [Monitors](docs/monitors.md): layout, rotation, laptops and docks
 - [Everyday use](docs/everyday.md): update, snapshots and backups, power, monitors, your own changes, moving from

@@ -7,7 +7,7 @@ source lib/looks.sh
 
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 presets=(config/noctalia/presets/*.toml)
-assert_eq "16" "${#presets[@]}" "sixteen looks ship as presets"
+assert_eq "17" "${#presets[@]}" "seventeen looks ship as presets"
 assert_true "the default look's wallpaper is downloaded by the installer" grep -qx 'https://w.wallhaven.cc/full/rq/wallhaven-rq6j57.png' config/wallpapers.txt
 assert_eq "1" "$(grep -c 'w.wallhaven.cc' config/wallpapers.txt)" "the other looks' wallpapers are fetched on demand, not at install"
 for f in "${presets[@]}"; do
@@ -19,7 +19,7 @@ for f in "${presets[@]}"; do
   if grep -q '^# tone = ' "$f"; then
     assert_true "$name's duotone is two colors, dark first" grep -qE '^# tone = #[0-9a-f]{6} #[0-9a-f]{6}$' "$f"
   fi
-  assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita|Colloid|Colloid-Dark|Colloid-Light)$' "$f"
+  assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita|Colloid|Colloid-Dark|Colloid-Light|Hotaru)$' "$f"
   assert_true "$name sets every part of the window style" \
     grep -qE '^# windows = corners=[0-9]+ border=[0-9]+ outer=[0-9]+ gaps=[0-9]+ shadow=(on|off) blur=(on|off)$' "$f"
   assert_true "$name sets a font" grep -qE '^font_family *= *"[^"]+"' "$f"
@@ -134,6 +134,17 @@ assert_true "so is one in XDG_DATA_DIRS" env XDG_DATA_HOME="$tmp/data" XDG_DATA_
   'source lib/looks.sh; icon_theme_installed Bar'
 assert_false "one in neither isn't" env XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/sysdata" bash -c \
   'source lib/looks.sh; icon_theme_installed Baz'
+# Hotaru's icons are built by hand; until then the look shows Colloid's.
+mkdir -p "$tmp/hoticons/bin" "$tmp/hoticons/home/.local/share/icons/Colloid-Dark"
+: >"$tmp/hoticons/home/.local/share/icons/Colloid-Dark/index.theme"
+printf '#!/usr/bin/env bash\necho "$*" >>"%s/set"\n' "$tmp/hoticons" >"$tmp/hoticons/bin/gsettings"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/hoticons/bin/kwriteconfig6"
+chmod +x "$tmp/hoticons/bin/"*
+env HOME="$tmp/hoticons/home" XDG_DATA_HOME="$tmp/hoticons/home/.local/share" XDG_DATA_DIRS="$tmp/none" \
+  DBUS_SESSION_BUS_ADDRESS=none PATH="$tmp/hoticons/bin:$PATH" bash -c \
+  'source lib/common.sh; source lib/looks.sh; apply_look_desktop config/noctalia/presets/hotaru.toml' 2>"$tmp/hoticons/err"
+assert_true "without the Hotaru icons the look shows Colloid's" grep -q 'icon-theme Colloid-Dark$' "$tmp/hoticons/set"
+assert_true "and says how to build them" grep -q 'bin/hotaru-icons on' "$tmp/hoticons/err"
 assert_eq "Papirus-Dark" "$(look_icon_theme config/noctalia/presets/graphite.toml)" "a look without folder color keeps Papirus"
 assert_true "the nordic look's gsettings name its theme" grep -q 'icon-theme Papirus-Dark-nordic' \
   <<<"$(look_desktop_settings "$tmp/nordic.toml")"
@@ -165,6 +176,59 @@ printf '[bar.default]\nposition = "left"\n[desktop_widgets]\nwidget_order = ["mi
 assert_eq "bar.default
 desktop_widgets.widget_order" "$(look_overrides config/noctalia/presets/glass.toml "$tmp/settings.toml")" "Settings changes that hide parts of a look are found"
 assert_eq "" "$(look_overrides config/noctalia/presets/glass.toml "$tmp/missing.toml")" "no Settings changes, nothing to say"
+
+# A clock behind a part of the wallpaper (hotaru's, behind the hat): one pair of widgets per screen.
+hotaru=config/noctalia/presets/hotaru.toml
+assert_true "hotaru says whose picture it shows" grep -q '^# credit = .*GAME FREAK' "$hotaru"
+assert_eq "960.0 540.0 100.0 50.0" "$(look_front_place "3840 2160" "1920 1080" "1820 1030 200 100")" "a box of the wallpaper on a screen of the same shape"
+assert_eq "900.0 600.0 111.1 55.6" "$(look_front_place "3840 2160" "1800 1200" "1820 1030 200 100")" "on a 3:2 screen the picture is cropped at the sides"
+assert_eq "720.0 1442.2 1396.8 465.6" "$(look_front_place "3840 2160" "1440 2560" "1120 880 1600 533.3" fit)" "a box too wide for a portrait screen shrinks onto its bottom edge"
+assert_eq "2 12 26 26" "$(look_front_box "10,20 20,30 15,25")" "the box around an outline has a margin"
+mkdir -p "$tmp/fakes"
+printf '#!/usr/bin/env bash\necho '"'"'[{"name":"eDP-1","enabled":true,"logical_size":{"width":1800,"height":1200}},{"name":"DP-5","enabled":false,"logical_size":{"width":1,"height":1}}]'"'"'\n' >"$tmp/fakes/umbriel"
+chmod +x "$tmp/fakes/umbriel"
+assert_eq "eDP-1 1800 1200" "$(PATH="$tmp/fakes:$PATH" look_outputs)" "the screens that are on, from Umbriel"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$tmp/fakes/umbriel"
+printf '#!/usr/bin/env bash\necho '"'"'{"DP-1":{"name":"DP-1","logical":{"width":2560,"height":1440}},"DP-2":{"name":"DP-2","logical":null}}'"'"'\n' >"$tmp/fakes/niri"
+chmod +x "$tmp/fakes/niri"
+assert_eq "DP-1 2560 1440" "$(PATH="$tmp/fakes:$PATH" look_outputs)" "from niri"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$tmp/fakes/niri"
+printf '#!/usr/bin/env bash\necho '"'"'[{"name":"DP-8","width":2560,"height":1440,"scale":1.0,"transform":1,"disabled":false}]'"'"'\n' >"$tmp/fakes/hyprctl"
+chmod +x "$tmp/fakes/hyprctl"
+assert_eq "DP-8 1440 2560" "$(PATH="$tmp/fakes:$PATH" look_outputs)" "from Hyprland, a turned one with its sides swapped"
+printf '#!/usr/bin/env bash\nexit 1\n' >"$tmp/fakes/hyprctl"
+printf '#!/usr/bin/env bash\necho '"'"'[{"name":"HDMI-A-1","enabled":true,"scale":1.5,"transform":"normal","modes":[{"width":640,"height":480,"current":false},{"width":3840,"height":2160,"current":true}]}]'"'"'\n' >"$tmp/fakes/wlr-randr"
+chmod +x "$tmp/fakes/wlr-randr"
+assert_eq "HDMI-A-1 2560 1440" "$(PATH="$tmp/fakes:$PATH" look_outputs)" "from MangoWC, through wlr-randr"
+printf 'eDP-1 1800 1200\nDP-8 1440 2560\n' | look_front_toml "$hotaru" /x/look-front.png >"$tmp/front.toml"
+assert_eq "look_behind_eDP_1 look_front_eDP_1 look_behind_DP_8 look_front_DP_8 hotaru_media" "$(python3 -I -c '
+import sys, tomllib
+d = tomllib.load(open(sys.argv[1], "rb"))["desktop_widgets"]
+w = d["widget"]
+assert w["look_behind_eDP_1"]["type"] == "clock" and w["look_behind_eDP_1"]["settings"]["font_family"] == "Marcellus"
+assert w["look_front_DP_8"]["type"] == "sticker" and w["look_front_DP_8"]["output"] == "DP-8"
+assert w["look_front_DP_8"]["settings"]["image_path"] == "/x/look-front.png"
+print(*d["widget_order"])' "$tmp/front.toml")" "each screen gets the clock and over it the cutout, the other widgets stay"
+assert_eq "" "$(look_front_toml "$hotaru" /x.png </dev/null)" "no screens, no file: the look's own clock shows"
+mkdir -p "$tmp/fronthome/Pictures/Wallpapers" "$tmp/frontcfg/noctalia"
+echo old >"$tmp/frontcfg/noctalia/31-look-front.toml"
+HOME="$tmp/fronthome" write_look_front "$tmp/frontcfg" "$tmp/frontstate" "$hotaru"
+assert_false "without the wallpaper there is no cutout, and an old one goes" test -e "$tmp/frontcfg/noctalia/31-look-front.toml"
+if have magick; then
+  magick -size 3840x2160 xc:orange "$tmp/fronthome/Pictures/Wallpapers/beast-of-reincarnation.jpg"
+  printf '#!/usr/bin/env bash\necho '"'"'[{"name":"eDP-1","enabled":true,"logical_size":{"width":1800,"height":1200}}]'"'"'\n' >"$tmp/fakes/umbriel"
+  HOME="$tmp/fronthome" PATH="$tmp/fakes:$PATH" write_look_front "$tmp/frontcfg" "$tmp/frontstate" "$hotaru"
+  assert_true "with it the clock goes behind the hat" grep -q 'look_front_eDP_1' "$tmp/frontcfg/noctalia/31-look-front.toml"
+  assert_eq "297x255 0 1" "$(magick "$tmp/frontstate/look-front.png" -format '%wx%h %[fx:p{0,0}.a] %[fx:p{100,60}.a]' info:)" "the cutout is clear outside the outline, solid inside"
+  write_look_front "$tmp/frontcfg" "$tmp/frontstate" config/noctalia/presets/glass.toml
+  assert_false "the next look removes the file" test -e "$tmp/frontcfg/noctalia/31-look-front.toml"
+  assert_false "and the cutout" test -e "$tmp/frontstate/look-front.png"
+  magick -size 1920x1080 xc:orange "$tmp/fronthome/Pictures/Wallpapers/beast-of-reincarnation.jpg"
+  HOME="$tmp/fronthome" PATH="$tmp/fakes:$PATH" write_look_front "$tmp/frontcfg" "$tmp/frontstate" "$hotaru"
+  assert_false "another picture under that name isn't cut" test -e "$tmp/frontcfg/noctalia/31-look-front.toml"
+fi
+printf '[desktop_widgets]\nwidget_order = ["look_behind_eDP_1", "look_front_eDP_1", "hotaru_media"]\n[desktop_widgets.widget.look_behind_eDP_1]\ntype = "clock"\n[desktop_widgets.widget.look_front_eDP_1]\ntype = "sticker"\n[desktop_widgets.widget.hotaru_media]\ntype = "media_player"\n' >"$tmp/frontsaved.toml"
+assert_true "saved by Noctalia, they are forgotten like a look's other widgets" forget_look_widgets "$tmp/frontsaved.toml" config/noctalia/presets
 
 # Desktop widgets Noctalia saved by itself are dropped when they all come from looks; your own stay.
 cat >"$tmp/saved.toml" <<'TOML'
