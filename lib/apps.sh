@@ -67,17 +67,21 @@ install_nerd_font() {
   json=$(curl -fsSL https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest)
   font_url=$(jq -r '.assets[] | select(.name == "JetBrainsMono.tar.xz") | .browser_download_url' <<<"$json")
   sums_url=$(jq -r '.assets[] | select(.name == "SHA-256.txt") | .browser_download_url' <<<"$json")
-  if [[ -z "$font_url" || -z "$sums_url" ]]; then warn "Nerd Fonts release has no JetBrainsMono archive, skipped."; return 0; fi
+  if [[ -z "$font_url" || -z "$sums_url" ]]; then warn "Nerd Fonts release has no JetBrainsMono archive."; return 1; fi
   tmp=$(mktemp -d)
   curl -fsSL -o "$tmp/JetBrainsMono.tar.xz" "$font_url"
   curl -fsSL -o "$tmp/SHA-256.txt" "$sums_url"
   if ! sha256_ok "$tmp/JetBrainsMono.tar.xz" "$tmp/SHA-256.txt"; then
     warn "Nerd Font download failed its checksum check, so it was not installed."
     rm -rf "$tmp"
-    return 0
+    return 1
   fi
   mkdir -p "$NERD_FONT_DIR"
-  tar -xJf "$tmp/JetBrainsMono.tar.xz" -C "$NERD_FONT_DIR" --wildcards '*.ttf'
+  # A half-unpacked font would count as installed next time.
+  if ! tar -xJf "$tmp/JetBrainsMono.tar.xz" -C "$NERD_FONT_DIR" --wildcards '*.ttf'; then
+    rm -rf "$NERD_FONT_DIR" "$tmp"
+    return 1
+  fi
   rm -rf "$tmp"
   fc-cache -f "$NERD_FONT_DIR" >/dev/null
 }
@@ -134,31 +138,32 @@ install_marcellus() {
   fi
 }
 
-# install_npm_tools: the chosen command-line agents from npm, for your user (~/.local/bin). Every run (and `update`)
-# brings them to their latest version.
-install_npm_tools() {
-  local -a pkgs
-  mapfile -t pkgs < <(chosen_by_source npm)
-  ((${#pkgs[@]})) || return 0
-  npm install -g --prefix "$HOME/.local" "${pkgs[@]}"
-}
+# install_npm_tool PACKAGE...: a command-line agent from npm, for your user (~/.local/bin). Every run (and `update`)
+# brings it to its latest version.
+install_npm_tool() { npm install -g --prefix "$HOME/.local" "$@"; }
 
-# install_uv_tools: the chosen command-line tools from PyPI (Aider), each in its own environment, kept up to date.
-install_uv_tools() {
-  local pkg
-  for pkg in $(chosen_by_source uvtool); do
-    uv tool list 2>/dev/null | grep -q "^$pkg " || uv tool install --python "$UVTOOL_PYTHON" "$pkg"
-  done
-  if chosen_by_source uvtool | grep -q .; then uv tool upgrade --all; fi
+# install_uv_tool PACKAGE: a command-line tool from PyPI (Aider) in its own environment, kept up to date.
+install_uv_tool() {
+  if uv tool list 2>/dev/null | grep "^$1 " >/dev/null; then
+    uv tool upgrade "$1"
+  else
+    uv tool install --python "$UVTOOL_PYTHON" "$1"
+  fi
 }
 
 install_apps() {
-  local fn
-  # Catalog apps that install themselves (JetBrains Toolbox, Claude Code, ArtCraft).
-  for fn in $(chosen_by_source script); do "$fn"; done
-  install_npm_tools
-  install_uv_tools
-  install_nerd_font
+  local id
+  local -a pkgs
+  for id in $(chosen_items); do
+    read -ra pkgs <<<"${CAT_PACKAGES[$id]}"
+    case "${CAT_SOURCE[$id]}" in
+      # Catalog apps that install themselves (JetBrains Toolbox, Claude Code, ArtCraft).
+      script) try_app "$id" "${CAT_LABEL[$id]}" "${pkgs[@]}" ;;
+      npm) try_app "$id" "${CAT_LABEL[$id]}" install_npm_tool "${pkgs[@]}" ;;
+      uvtool) try_app "$id" "${CAT_LABEL[$id]}" install_uv_tool "${pkgs[@]}" ;;
+    esac
+  done
+  try_app nerd-font "JetBrains Mono Nerd Font" install_nerd_font
   install_marcellus
   install_cursors
   install_icon_theme
@@ -170,7 +175,7 @@ install_artcraft() {
   json=$(curl -fsSL "https://api.github.com/repos/$ARTCRAFT_REPO/releases/latest")
   app_url=$(jq -r '.assets[] | select(.name | test("linux-x86_64\\.AppImage$")) | .browser_download_url' <<<"$json")
   sums_url=$(jq -r '.assets[] | select(.name == "SHA256SUMS.txt") | .browser_download_url' <<<"$json")
-  if [[ -z "$app_url" || -z "$sums_url" ]]; then warn "ArtCraft release has no Linux AppImage or checksums, skipped."; return 0; fi
+  if [[ -z "$app_url" || -z "$sums_url" ]]; then warn "ArtCraft release has no Linux AppImage or checksums."; return 1; fi
   tmp=$(mktemp -d)
   name=$(basename "$app_url")
   curl -fsSL -o "$tmp/$name" "$app_url"
@@ -178,7 +183,7 @@ install_artcraft() {
   if ! sha256_ok "$tmp/$name" "$tmp/SHA256SUMS.txt"; then
     warn "ArtCraft download failed its checksum check, so it was not installed."
     rm -rf "$tmp"
-    return 0
+    return 1
   fi
   mkdir -p "$(dirname "$ARTCRAFT_APPIMAGE")"
   install -m 755 "$tmp/$name" "$ARTCRAFT_APPIMAGE"

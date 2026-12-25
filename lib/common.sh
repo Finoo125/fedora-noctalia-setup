@@ -58,6 +58,44 @@ warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# Apps that couldn't be installed don't stop the install: they are listed in $STATE_DIR/not-installed as
+# "STEP|ID|LABEL" and shown at the end. STEP_FN is the running step; each step forgets its own entries when it starts.
+failed_forget() {
+  local file="$STATE_DIR/not-installed" left
+  [[ -f "$file" ]] || return 0
+  left=$(grep -v "^$1|" "$file" || true)
+  if [[ -n "$left" ]]; then printf '%s\n' "$left" >"$file"; else rm -f "$file"; fi
+}
+
+# failed_labels -> what is missing, one per line, each once.
+failed_labels() {
+  [[ -f "$STATE_DIR/not-installed" ]] || return 0
+  cut -d'|' -f3- "$STATE_DIR/not-installed" | awk '!seen[$0]++'
+}
+
+# failed_has ID -> 0 when app or driver ID couldn't be installed.
+failed_has() { [[ -f "$STATE_DIR/not-installed" ]] && grep -qxF -- "$1" < <(cut -d'|' -f2 "$STATE_DIR/not-installed"); }
+
+# try_app ID LABEL COMMAND...: runs COMMAND, stopping at its first error, but lets the install go on when it fails: LABEL
+# is then listed as not installed. Without an ID it is only a warning. Call it as a plain command, never in a condition:
+# there bash ignores set -e inside COMMAND, so a failure in the middle would go unnoticed.
+try_app() {
+  local id=$1 label=$2 opts=$- err_trap rc
+  shift 2
+  err_trap=$(trap -p ERR)
+  trap - ERR
+  set +e
+  (set -Eeuo pipefail; "$@")
+  rc=$?
+  if [[ "$opts" == *e* ]]; then set -e; fi
+  if [[ -n "$err_trap" ]]; then eval "$err_trap"; fi
+  if ((rc == 0)); then return 0; fi
+  if [[ -z "$id" ]]; then warn "This didn't work, going on without it: $label"; return 0; fi
+  warn "Not installed: $label. The install goes on; run it again later to retry."
+  mkdir -p "$STATE_DIR"
+  printf '%s|%s|%s\n' "${STEP_FN:-}" "$id" "$label" >>"$STATE_DIR/not-installed"
+}
+
 # ask QUESTION [DEFAULT y|n] -> status 0 for yes. ASSUME=yes|no answers without asking (unattended runs).
 ask() {
   local question="$1" default="${2:-n}" hint="[y/N]" reply=""

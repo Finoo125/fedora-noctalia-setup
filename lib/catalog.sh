@@ -234,25 +234,28 @@ catalog_ids() {
   done
 }
 
+# Next to another desktop (GNOME, Plasma, ...) only these are ticked at first: enough to try tiling. Its apps are there
+# already, and it is the fallback.
+ALONGSIDE_ITEMS=(umbriel ghostty luciole)
+
+# default_on ID -> 0 when ID is ticked on a new install.
+default_on() {
+  if [[ -n "${HOST_DESKTOP:-}" ]]; then [[ " ${ALONGSIDE_ITEMS[*]} " == *" $1 "* ]]; else [[ "${CAT_DEFAULT[$1]:-}" == 1 ]]; fi
+}
+
 # default_items -> the ids ticked on a new install.
 default_items() {
   local id
-  for id in "${CAT_IDS[@]}"; do
-    # Next to another desktop that one is the fallback; no second one by default.
-    if [[ -n "${HOST_DESKTOP:-}" && "${CAT_MENU[$id]}" == fallback ]]; then continue; fi
-    if [[ "${CAT_DEFAULT[$id]}" == 1 ]]; then echo "$id"; fi
-  done
+  for id in "${CAT_IDS[@]}"; do if default_on "$id"; then echo "$id"; fi; done
 }
 
 # item_on ID -> 0 when app ID is chosen (SOFTWARE_ITEMS, else the defaults).
 item_on() {
-  if [[ -n "${SOFTWARE_ITEMS+set}" ]]; then
-    [[ " $SOFTWARE_ITEMS " == *" $1 "* ]]
-  else
-    # Next to another desktop that one is the fallback (see default_items).
-    [[ "${CAT_DEFAULT[$1]:-}" == 1 && ! ( -n "${HOST_DESKTOP:-}" && "${CAT_MENU[$1]:-}" == fallback ) ]]
-  fi
+  if [[ -n "${SOFTWARE_ITEMS+set}" ]]; then [[ " $SOFTWARE_ITEMS " == *" $1 "* ]]; else default_on "$1"; fi
 }
+
+# item_ready ID -> 0 when app ID is chosen and didn't fail to install, so its service can be switched on.
+item_ready() { item_on "$1" && ! failed_has "$1"; }
 
 # chosen_items -> the chosen app ids, one per line, in catalog order.
 chosen_items() {

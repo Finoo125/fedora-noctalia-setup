@@ -59,4 +59,21 @@ unset ASSUME
 
 kernels=$'6.19.8-300.fc45.x86_64\n7.0.2-200.fc45.x86_64\n6.19.10-300.fc45.x86_64'
 assert_eq "7.0.2-200.fc45.x86_64" "$(newest_version <<<"$kernels")" "newest kernel wins by version, not by text"
+
+# An app that can't be installed is listed and doesn't stop the install. Run under set -e with an ERR trap, as in install.sh.
+try() {
+  STATE_DIR="$tmp/try" bash -c 'set -Eeuo pipefail
+    source lib/common.sh; STATE_DIR=$1; trap "echo TRAP" ERR
+    good() { echo good; }; bad() { false; echo "went on"; }
+    STEP_FN=install_apps
+    try_app one One good; try_app two "Two, too" bad; try_app "" "a source" bad
+    STEP_FN=install_flatpaks; try_app two "Two, too" bad; try_app three Three bad
+    echo "$-" | grep -q e && echo "still strict"; trap -p ERR | grep -q TRAP && echo "trap kept"
+    failed_labels; failed_has two && echo "has two"; failed_has one || echo "not one"
+    failed_forget install_flatpaks; echo "left: $(failed_labels)"
+    failed_forget install_apps; [[ -e "$STATE_DIR/not-installed" ]] || echo clean' _ "$tmp/try" 2>/dev/null
+}
+tmp=${tmp:-$(mktemp -d)}
+assert_eq $'good\nstill strict\ntrap kept\nTwo, too\nThree\nhas two\nnot one\nleft: Two, too\nclean' "$(try)" "failed apps are listed once, per step, and nothing stops"
+rm -rf "$tmp/try"
 finish

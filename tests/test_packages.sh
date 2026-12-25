@@ -228,4 +228,38 @@ assert_true "LocalSend comes from Terra" grep -qx localsend-bin <<<"$(all_by_sou
   [[ $FAILS -eq $before ]]
 ) || FAILS=$((FAILS + 1))
 
+
+# One missing package: dnf refuses the whole transaction, so the desktop goes in first and each app on its own.
+one_by_one() {
+  bash -c 'set -Eeuo pipefail
+    source lib/common.sh; for l in lib/*.sh; do [[ $l == lib/common.sh ]] || source "$l"; done
+    STATE_DIR=$1 SOFTWARE_ITEMS="umbriel ghostty firefox plasma obsidian" DRIVER_ITEMS="intel-graphics" DEFAULT_SESSION=umbriel STEP_FN=install_packages
+    sudo() { echo "$*" >>"$LOG"; [[ " $* " != *" $BROKEN "* ]]; }
+    rpm() { return 1; }; remove_replaced_apps() { :; }; swap_renamed_packages() { :; }
+    LOG=$1/log BROKEN=$2; mkdir -p "$1"; : >"$LOG"
+    install_packages; echo "end: $(failed_labels | tr "\n" ,)"' _ "$1" "$2" 2>/dev/null
+}
+t=$(mktemp -d)
+assert_eq "end: " "$(one_by_one "$t/a" nothing)" "with every package there nothing is listed"
+assert_eq "1" "$(grep -c ' ghostty' "$t/a/log")" "and the apps go in with one transaction"
+assert_eq "end: Ghostty," "$(one_by_one "$t/b" ghostty)" "one broken app is listed, the install goes on"
+assert_true "the other apps are still installed" grep -qx 'dnf install -y firefox' "$t/b/log"
+assert_true "the drivers too" grep -q '^dnf install -y intel-media-driver' "$t/b/log"
+assert_eq "end: KDE Plasma," "$(one_by_one "$t/c" kwin)" "a broken fallback desktop doesn't stop it either"
+assert_eq "" "$(one_by_one "$t/d" umbriel)" "without the compositor the install stops"
+assert_eq "" "$(one_by_one "$t/e" noctalia)" "and without Noctalia"
+
+# Flathub: one app missing, the others are installed.
+(
+  before=$FAILS STATE_DIR="$t/f" SOFTWARE_ITEMS="obsidian joplin" STEP_FN=install_flatpaks
+  # shellcheck disable=SC2032 # only the test calls the fakes
+  sudo() { echo "$*" >>"$t/flat"; [[ "$*" != *obsidian* && "$*" != *Obsidian* ]]; }
+  flatpak() { [[ "$1" != info ]]; }
+  moved_flatpaks() { :; }
+  install_flatpaks 2>/dev/null
+  assert_eq "Obsidian" "$(failed_labels)" "a Flatpak that fails is listed"
+  assert_true "the other one is installed" grep -q 'flathub net.cozic.joplin_desktop$' "$t/flat"
+  [[ $FAILS -eq $before ]]
+) || FAILS=$((FAILS + 1))
+rm -rf "$t"
 finish

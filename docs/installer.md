@@ -34,7 +34,9 @@ with how many apps you ticked in each menu), the current page on the right, the 
 your system before you press **Install now** on the review page.
 
 On the welcome screen, **Choose everything** walks through every page; **Quick install** goes straight to the review
-with the recommended apps and the glass look (on a second run it is **Review my choices**, with last time's).
+with the recommended apps and the glass look (on a second run it is **Review my choices**, with last time's). Next to
+GNOME, KDE or another desktop only Umbriel, Ghostty and Luciole start ticked: enough to try tiling. **V** goes straight
+to the review from any page; what you didn't touch keeps its setting.
 
 | Page | What you decide |
 |---|---|
@@ -49,7 +51,7 @@ with the recommended apps and the glass look (on a second run it is **Review my 
 | Keybindings | Every keybinding; change any of them. See [Keybindings](keybindings.md). |
 | Review | What will be added, set up and removed. **Show every package** lists them all. |
 | Install | Each step with its progress, the time left, tips about the new desktop and the latest lines of the log (**L** shows the whole log). |
-| Done | Enrolls your fingerprint if you ticked it, asks for the one-time password for drivers built on your PC (NVIDIA, Xbox, ...) when Secure Boot is on, then reboots if you want. |
+| Done | Enrolls your fingerprint if you ticked it, asks for the one-time password for drivers built on your PC (NVIDIA, Xbox, ...) when Secure Boot is on, then reboots if you want. Lists what couldn't be installed, with **Try again**. |
 
 Keys: arrows (or j/k) move, **Space** ticks, **D** sets a default, **Enter** continues, **Backspace** goes back,
 **?** shows the keys and explains the words, **Esc** asks before quitting. The mouse works too: click a row to tick it,
@@ -75,6 +77,13 @@ Noctalia next to it. That desktop stays as it was:
 The answer is remembered in `~/.local/state/fedora-noctalia-setup/host-desktop`, so a later run (or `update`) treats
 the machine the same way. The Fedora Atomic editions (Silverblue, Kinoite, ...) are not supported: they install
 packages as layers, not with dnf.
+
+## When something fails
+
+One app that can't be downloaded doesn't stop the install: the desktop is finished without it, and the last page says
+"Not installed: ..." with a **Try again** button. If something the desktop needs fails (the base packages, the
+compositor, the login screen), the install stops there; **Try again** goes on at that step. You can also run
+`install.sh` again later. The log is `~/.cache/fedora-noctalia-setup/install.log`.
 
 ## Adding apps later
 

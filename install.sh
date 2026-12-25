@@ -55,7 +55,7 @@ optional_steps() {
   # Once installed, every run keeps grub-btrfs current; the question only comes the first time.
   if sudo snapper -c root get-config >/dev/null 2>&1 && { [[ -f "$STATE_DIR/grub-btrfs-version" ]] ||
     ask_once grub-btrfs "Add system snapshots to the boot menu, to start the system as it was before an update?" y; }; then
-    setup_grub_btrfs
+    try_app grub-btrfs "Snapshots in the boot menu" setup_grub_btrfs
   fi
 }
 
@@ -70,7 +70,7 @@ enroll_fingerprint() {
 }
 
 plain_install() {
-  local step
+  local step STEP_FN missing
   mkdir -p "$(dirname "$LOG_FILE")"
   exec > >(tee -a "$LOG_FILE") 2>&1
   trap 'warn "Stopped at line $LINENO. Full log: $LOG_FILE. Fix the problem and run ./install.sh again; finished steps are skipped."' ERR
@@ -80,8 +80,12 @@ plain_install() {
   if [[ -n "${RETIRED:-}" ]]; then save_choices; fi
   for step in "${STEPS[@]}"; do
     log "${step%%|*}"
-    "${step#*|}"
+    STEP_FN=${step#*|}
+    failed_forget "$STEP_FN"
+    "$STEP_FN"
   done
+  missing=$(failed_labels | sed ':a;N;$!ba;s/\n/, /g')
+  if [[ -n "$missing" ]]; then warn "Not installed (or not updated): $missing. Everything else is done; run it again to retry. Full log: $LOG_FILE"; fi
   if alongside && ! noctalia_greeter_wanted; then
     log "Done. Log out. $(host_session_hint) $HOST_LABEL stays as it was."
   else

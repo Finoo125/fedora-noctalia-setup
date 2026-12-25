@@ -150,6 +150,9 @@ build_akmod_drivers() {
   fi
 }
 
+# driver_ready ID -> 0 when driver ID is chosen and didn't fail to install.
+driver_ready() { driver_on "$1" && ! failed_has "$1"; }
+
 # chosen_driver_packages KIND -> packages of chosen driver rows: rpm (dnf, rpmfusion, terra) or terra.
 # NVIDIA's packages are installed by setup_nvidia, not here.
 chosen_driver_packages() {

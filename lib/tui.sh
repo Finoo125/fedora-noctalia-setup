@@ -421,6 +421,7 @@ declare -gA TUI_ON TUI_OFF_WHY TUI_DEFAULT TUI_INSTALLED TUI_PV_CACHE
 ROLES=(terminal browser files editor session)
 # Starting values; tui_main and tui_detect set the real ones.
 TUI_MODE=16 TUI_RETURNING="" TUI_OVERLAY="" TUI_QUICK="" TUI_DEFAULTS_SET="" TUI_FULL_LOG="" TUI_FOOT_HELP="" TUI_DIM=""
+TUI_SPENT=0 TUI_CHOICE=exit TUI_JUMP="" TUI_DONE_BTNS=()
 TUI_DRIVER_IDS="" TUI_EXTRA_IDS="fingerprint home-snapshots grub-btrfs " TUI_QBTN=1 TUI_BTN=0
 
 # tui_defaults: every choice's starting value: saved apps, remembered "no"s, what the hardware allows.
@@ -604,13 +605,17 @@ tui_screen_welcome() {
     TUI_COL="" TUI_TW=""
   fi
   if [[ -n "$TUI_RETURNING" ]]; then quick="Review my choices"; else quick="Quick install"; fi
+  local quick_what="Quick install: the recommended apps and the glass look" quick_short="Quick install: recommended apps"
+  if [[ -n "${HOST_LABEL:-}" ]]; then
+    quick_what="Quick install: just the tiling desktop, a terminal and a file manager" quick_short="Quick install: just the desktop"
+  fi
   tui_buttons $((TUI_R1 - 1)) "$TUI_BTN" "Choose everything" "$quick" "Quit"
   if [[ -n "$TUI_RETURNING" ]]; then
     tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" muted "Review my choices: last time's, straight to the review."
   elif ((TUI_CW >= 80)); then
-    tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" muted "Quick install: the recommended apps and the glass look, straight to the review."
+    tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" muted "$quick_what, straight to the review."
   else
-    tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" muted "Quick install: recommended apps, to the review."
+    tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" muted "$quick_short, to the review."
   fi
   tui_footer "nothing changes before Install now" "Enter|press" "Tab|next button" "Esc|quit"
 }
@@ -714,9 +719,9 @@ tui_screen_list() {
   TUI_COL="" TUI_TW="" TUI_RLIMIT=""
   if ((wide)); then tui_legend $((TUI_R1)); fi
   if [[ -n "$roles" ]]; then
-    tui_footer "" "$G_UP$G_DOWN|move" "Space|tick" "D|default" "Enter|next" "Backspace|back"
+    tui_footer "" "$G_UP$G_DOWN|move" "Space|tick" "D|default" "Enter|next" "V|review" "Backspace|back"
   else
-    tui_footer "" "$G_UP$G_DOWN|move" "Space|tick" "Enter|next" "Backspace|back"
+    tui_footer "" "$G_UP$G_DOWN|move" "Space|tick" "Enter|next" "V|review" "Backspace|back"
   fi
 }
 
@@ -786,7 +791,7 @@ tui_screen_look() {
     tui_text "bright,,b" "$name $G_DOT $first"
     if [[ -n "$rest" ]]; then tui_text muted "$rest"; fi
     TUI_COL="" TUI_TW="" TUI_RLIMIT=""
-    tui_footer "" "$G_UP$G_DOWN|move" "Space|choose" "Enter|continue" "Backspace|back"
+    tui_footer "" "$G_UP$G_DOWN|move" "Space|choose" "Enter|continue" "V|review" "Backspace|back"
     return 0
   fi
   if [[ "$name" != off && "$TUI_MODE" != 16 ]] && ((pw >= 24)); then
@@ -802,7 +807,7 @@ tui_screen_look() {
     if [[ "$TUI_MODE" != 16 ]]; then TUI_ROW=$((TUI_ROW + 1)); tui_text muted "the palette your terminal, GTK and KDE apps get"; fi
   fi
   TUI_COL="" TUI_TW=""
-  tui_footer "" "$G_UP$G_DOWN|move" "Space|choose" "Enter|continue" "Backspace|back"
+  tui_footer "" "$G_UP$G_DOWN|move" "Space|choose" "Enter|continue" "V|review" "Backspace|back"
 }
 
 # tui_plan: the review's numbers and lists, from the current choices.
@@ -844,7 +849,10 @@ tui_screen_review() {
   col=$((col + bw + 2))
   tui_box "$top" "$col" "$bw" "$bh" "accent,,b" "~ Sets up"
   TUI_ROW=$((top + 1)) TUI_COL=$((col + 2))
-  for role in terminal browser files editor; do tui_text fg "$role: $(tui_default_label "$role")"; done
+  for role in terminal browser files editor; do
+    # Next to another desktop a job without a new app keeps the one you use there.
+    if [[ -n "${HOST_LABEL:-}" && -z "${TUI_DEFAULT[$role]:-}" ]]; then tui_text fg "$role: yours"; else tui_text fg "$role: $(tui_default_label "$role")"; fi
+  done
   look=$PRESET_CHOICE
   [[ "$look" == off ]] && look="plain Ayu"
   if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[share-look]:-}" ]]; then look+=" (Noctalia only)"; fi
@@ -995,12 +1003,18 @@ tui_screen_install() {
 }
 
 tui_screen_done() {
-  local ok=$1 mins
+  local ok=$1 mins missing btn
+  local -a failed labels=()
   tui_frame_begin
   mins=$(((SECONDS + 30) / 60))
   TUI_PROGRESS="${#STEPS[@]} ${#STEPS[@]}"
   tui_topbar "Done $G_DOT $(printf '%02d:%02d' $((SECONDS / 60)) $((SECONDS % 60)))"
   TUI_ROW=$TUI_R0
+  mapfile -t failed < <(failed_labels)
+  tui_done_buttons "$ok"
+  for btn in "${TUI_DONE_BTNS[@]}"; do
+    case "$btn" in retry) labels+=("Try again") ;; reboot) labels+=("Reboot now") ;; exit) labels+=("Exit") ;; esac
+  done
   if [[ "$ok" == yes ]]; then
     tui_install_sidebar
     tui_text "green,,b" "$G_DONE Installed in $mins minute$( ((mins == 1)) || echo s)"
@@ -1012,32 +1026,37 @@ tui_screen_done() {
       tui_text fg "Reboot, and the login screen starts $(session_label)."
     fi
     tui_gap
+    if ((${#failed[@]})); then
+      missing=$(printf '%s, ' "${failed[@]:0:6}")
+      missing=${missing%, }
+      if ((${#failed[@]} > 6)); then missing+=" and $((${#failed[@]} - 6)) more"; fi
+      tui_text "accent,,b" "Not installed: $missing"
+      tui_text fg "Your desktop works without. Try again now, or run install.sh again later; the log says why."
+      tui_gap
+    fi
     tui_text "muted,,b" "FIRST STEPS"
     TUI_COL=$TUI_C0 TUI_TW=$TUI_CW
     tui_keyline "${KB_KEY[launcher]:-Super+Space}" "the launcher: apps, files, emoji, sums" 18
     tui_keyline "${KB_KEY[terminal]:-Super+Return}" "a terminal" 18
     tui_keyline "${KB_KEY[control-center]:-Super+X}" "Wi-Fi, Bluetooth, sound, night light" 18
     TUI_COL="" TUI_TW=""
-    tui_gap
-    tui_text "bright,,b" "update"
-    tui_text muted "everything: packages, Flatpaks, firmware and these defaults"
-    tui_text "bright,,b" "noctalia-preset"
-    tui_text muted "switch the look"
-    if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then
-      tui_buttons "$TUI_R1" "$TUI_BTN" "Exit" "Reboot now"
-    else
-      tui_buttons "$TUI_R1" "$TUI_BTN" "Reboot now" "Exit"
+    if ((${#failed[@]} == 0)); then
+      tui_gap
+      tui_text "bright,,b" "update"
+      tui_text muted "everything: packages, Flatpaks, firmware and these defaults"
+      tui_text "bright,,b" "noctalia-preset"
+      tui_text muted "switch the look"
     fi
   else
     tui_install_sidebar
     tui_text "red,,b" "$G_FAIL Stopped at: $(tui_step_title "${STEPS[TUI_STEP]%%|*}")"
-    tui_text fg "Fix the problem, then run install.sh again: finished steps are skipped."
+    tui_text fg "Try again goes on at this step. Or fix the problem first and run install.sh again; finished steps go by quickly."
     tui_gap
     local lines=() i
     mapfile -t lines < <(tail -n $((TUI_R1 - TUI_ROW - 2)) "$LOG_FILE" 2>/dev/null | sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/.*\r//')
     for i in "${lines[@]}"; do tui_put "$TUI_ROW" "$TUI_C0" "$TUI_CW" muted "$i"; TUI_ROW=$((TUI_ROW + 1)); done
-    tui_buttons "$TUI_R1" 0 "Exit"
   fi
+  tui_buttons "$TUI_R1" "$TUI_BTN" "${labels[@]}"
   tui_footer "${LOG_FILE/#$HOME/\~}" "Tab|next button" "Enter|press"
 }
 
@@ -1115,7 +1134,7 @@ tui_screen_monitors() {
     if [[ "$MON_LAPTOP_DOCKED" == off ]]; then line="off while docked (L)"; else line="on while docked, as one more screen (L)"; fi
     tui_put $((r + 1)) "$TUI_C0" "$TUI_CW" muted "Laptop screen: $line"
   fi
-  tui_footer "" "$G_UP$G_DOWN|pick" "$G_PTR|move" "R|rotate" "S|scale" "B|below" "Space|on/off" "Enter|${TUI_MON_ENTER:-next}"
+  tui_footer "" "$G_UP$G_DOWN|pick" "$G_PTR|move" "R|rotate" "S|scale" "B|below" "Space|on/off" "Enter|${TUI_MON_ENTER:-next}" "V|review"
 }
 
 # tui_monitors_key: a key on the monitors page. Left/right move the highlighted monitor in the row (the page itself is
@@ -1206,7 +1225,7 @@ tui_screen_keys() {
     tui_footer "" "e.g.|Super+Shift+B" "Enter|save" "Esc|cancel"
   else
     tui_put "$TUI_R1" "$TUI_C0" "$TUI_CW" "${TUI_KB_MSG_STYLE:-muted}" "${TUI_KB_MSG:-* = changed by you. Modifiers: Super, Ctrl, Alt, Shift.}"
-    tui_footer "" "$G_UP$G_DOWN|move" "Enter|change" "R|default" "Backspace|back" "Esc|quit"
+    tui_footer "" "$G_UP$G_DOWN|move" "Enter|change" "R|default" "V|review" "Backspace|back" "Esc|quit"
   fi
 }
 
@@ -1299,7 +1318,7 @@ tui_screen_page() {
 # tui_goto INDEX: opens a wizard page with its cursor reset.
 tui_goto() {
   local i
-  TUI_PAGE=$1 TUI_SEL=0 TUI_TOP=0 TUI_BTN=0
+  TUI_PAGE=$1 TUI_SEL=0 TUI_TOP=0 TUI_BTN=0 TUI_JUMP=""
   case "${TUI_PAGES[TUI_PAGE]}" in
     look)
       tui_load_presets
@@ -1404,6 +1423,7 @@ tui_wizard() {
       continue
     fi
     if [[ "$KEY_CHAR" == "?" ]]; then TUI_OVERLAY=help; continue; fi
+    if [[ "$KEY_CHAR" == [vV] ]]; then tui_jump_review; continue; fi
     # The monitors page uses letters (R, S, B, A, L) and the arrows itself.
     if [[ "${TUI_PAGES[TUI_PAGE]}" == monitors && "$KEY" != esc && "$KEY" != q ]]; then
       tui_monitors_key
@@ -1493,25 +1513,29 @@ tui_remember_no() {
   done
 }
 
-# tui_install: runs STEPS one by one in the background, drawing progress. TUI_OK is "yes" when all of them worked, "no"
+# tui_install [FROM]: runs STEPS one by one in the background, drawing progress; FROM (default 0) is the step to start
+# with, for "Try again". TUI_OK is "yes" when all of them worked, "no"
 # when one failed. L switches between the tips and the whole log.
 # Call it as a plain command, never as `if tui_install` or `tui_install ||`: in a condition bash ignores set -e in
 # everything below it, the steps too, so a failed command would go unnoticed and the step count as done. The drawing is
 # the part that may fail without stopping the install, hence its `|| true`.
 tui_install() {
-  local i pid fn
-  TUI_STATE=() TUI_FULL_LOG="" TUI_OK=no
-  for i in "${!STEPS[@]}"; do TUI_STATE[i]=todo; done
+  local i pid from=${1:-0} STEP_FN
+  if ((from == 0)); then TUI_STATE=() TUI_SPENT=0; fi
+  TUI_FULL_LOG="" TUI_OK=no
+  for i in "${!STEPS[@]}"; do if ((i >= from)); then TUI_STATE[i]=todo; fi; done
   mkdir -p "$(dirname "$LOG_FILE")"
   : >>"$LOG_FILE"
-  SECONDS=0
+  SECONDS=$TUI_SPENT # the time on the last page doesn't count
   for i in "${!STEPS[@]}"; do
-    fn=${STEPS[i]#*|}
-    if [[ "$fn" == setup_nvidia && "${NVIDIA:-}" == no ]]; then TUI_STATE[i]=skip; continue; fi
+    if ((i < from)); then continue; fi
+    STEP_FN=${STEPS[i]#*|}
+    failed_forget "$STEP_FN"
+    if [[ "$STEP_FN" == setup_nvidia && "${NVIDIA:-}" == no ]]; then TUI_STATE[i]=skip; continue; fi
     TUI_STEP=$i TUI_STATE[i]=run
     TUI_LOG_START=$(stat -c %s "$LOG_FILE")
     printf '\n==> %s\n' "${STEPS[i]%%|*}" >>"$LOG_FILE"
-    ("$fn") >>"$LOG_FILE" 2>&1 </dev/null &
+    ("$STEP_FN") >>"$LOG_FILE" 2>&1 </dev/null &
     pid=$!
     trap 'kill "$pid" 2>/dev/null; tui_stop; echo "Stopped. Run install.sh again to continue; finished steps are skipped."; exit 130' INT TERM
     while kill -0 "$pid" 2>/dev/null; do
@@ -1522,28 +1546,58 @@ tui_install() {
         if [[ -n "$TUI_FULL_LOG" ]]; then TUI_FULL_LOG=""; else TUI_FULL_LOG=1; fi
       fi
     done
-    if ! wait "$pid"; then TUI_STATE[i]=fail; return 0; fi
+    if ! wait "$pid"; then TUI_STATE[i]=fail TUI_SPENT=$SECONDS; return 0; fi
     TUI_STATE[i]="done"
   done
-  TUI_OK=yes
+  TUI_OK=yes TUI_SPENT=$SECONDS
 }
 
-# tui_finish OK: the last screen; reboots when asked. Next to another desktop whose login screen stays, Exit comes
-# first: logging out is enough.
-tui_finish() {
-  local ok=$1 reboot="" reboot_btn=0
-  if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then reboot_btn=1; fi
-  TUI_BTN=0
+# tui_done_buttons OK -> TUI_DONE_BTNS: the last page's buttons, the likeliest first. Next to another desktop whose login
+# screen stays, Exit comes before Reboot: logging out is enough.
+tui_done_buttons() {
+  TUI_DONE_BTNS=()
+  if [[ "$1" != yes || -n "$(failed_labels)" ]]; then TUI_DONE_BTNS+=(retry); fi
+  if [[ "$1" != yes ]]; then
+    TUI_DONE_BTNS+=(exit)
+  elif [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then
+    TUI_DONE_BTNS+=(exit reboot)
+  else
+    TUI_DONE_BTNS+=(reboot exit)
+  fi
+}
+
+# tui_done_page OK: the last page -> TUI_CHOICE: retry, reboot or exit.
+tui_done_page() {
+  local ok=$1 n
+  tui_done_buttons "$ok"
+  n=${#TUI_DONE_BTNS[@]} TUI_BTN=0 TUI_CHOICE=exit
   while true; do
     tui_draw "done" "$ok"
     tui_read_key 1
     if [[ "$KEY" == click ]]; then tui_click; fi
     case "$KEY" in
-      tab | right | left) [[ "$ok" == yes ]] && TUI_BTN=$(((TUI_BTN + 1) % 2)) ;;
-      enter) if [[ "$ok" == yes && "$TUI_BTN" == "$reboot_btn" ]]; then reboot=1; fi; break ;;
-      esc | q) break ;;
+      tab | right) TUI_BTN=$(((TUI_BTN + 1) % n)) ;;
+      left) TUI_BTN=$(((TUI_BTN + n - 1) % n)) ;;
+      enter) TUI_CHOICE=${TUI_DONE_BTNS[TUI_BTN]}; return 0 ;;
+      esc | q) return 0 ;;
     esac
   done
+}
+
+# tui_retry_from OK -> the step "Try again" starts with: the one that stopped the install, or, when only apps are missing,
+# the package sources (one of them may have been the reason). What is installed already goes by quickly.
+tui_retry_from() {
+  local i
+  if [[ "$1" != yes ]]; then echo "$TUI_STEP"; return 0; fi
+  for i in "${!STEPS[@]}"; do
+    if [[ "${STEPS[i]#*|}" == setup_repos ]]; then echo "$i"; return 0; fi
+  done
+  echo 0
+}
+
+# tui_finish OK: closes the installer after the last page; what needs the terminal comes now, then the reboot.
+tui_finish() {
+  local ok=$1
   tui_stop
   if [[ "$ok" != yes ]]; then
     warn "Stopped at ${STEPS[TUI_STEP]%%|*}. Full log: $LOG_FILE"
@@ -1552,8 +1606,8 @@ tui_finish() {
   if [[ -n "${TUI_ON[fingerprint]:-}" ]]; then ANSWER_fingerprint=yes enroll_fingerprint; fi
   # Secure Boot's one-time password needs the terminal too.
   if [[ "${NVIDIA:-}" == yes ]] || akmod_driver_on; then driver_key_enroll || warn "The driver's key isn't enrolled: run sudo mokutil --import $DRIVER_KEY before you reboot."; fi
-  if [[ -n "$reboot" ]]; then systemctl reboot; fi
-  if [[ "$reboot_btn" == 1 ]]; then
+  if [[ "$TUI_CHOICE" == reboot ]]; then sudo systemctl reboot; fi
+  if [[ -n "${HOST_LABEL:-}" && -z "${TUI_ON[login-screen]:-}" ]]; then
     log "Done. Log out; $(host_session_hint)"
   else
     log "Done. Reboot to start $(session_label): systemctl reboot"
@@ -1589,6 +1643,13 @@ tui_main() {
   tui_remember_no
   tui_start
   tui_install
+  while true; do
+    tui_done_page "$TUI_OK"
+    if [[ "$TUI_CHOICE" != retry ]]; then break; fi
+    # The page may have been open for a while: ask again on the normal screen if sudo forgot the password.
+    if ! sudo -n true 2>/dev/null; then tui_stop; sudo -v; tui_start; fi
+    tui_install "$(tui_retry_from "$TUI_OK")"
+  done
   tui_finish "$TUI_OK"
 }
 
@@ -1647,7 +1708,7 @@ tui_step_count() {
 tui_key_action() {
   case "$1" in
     Enter) echo "key enter" ;; Backspace) echo "key back" ;; Esc) echo "key esc" ;; Space) echo "key space" ;;
-    Tab) echo "key tab" ;; D) echo "key d" ;; R) echo "char r" ;; L) echo "char l" ;; "?") echo "char ?" ;;
+    Tab) echo "key tab" ;; D) echo "key d" ;; R) echo "char r" ;; L) echo "char l" ;; V) echo "char v" ;; "?") echo "char ?" ;;
     *) echo "" ;;
   esac
 }
@@ -1670,7 +1731,7 @@ tui_overlay_help() {
   local w=$((TUI_W - 8 < 76 ? TUI_W - 8 : 76)) h=$((TUI_H - 4 < 24 ? TUI_H - 4 : 24)) r c line k v
   local row=$(((TUI_H - h) / 2 + 1)) col=$(((TUI_W - w) / 2 + 1))
   local -a lines=("KEYS|" "Up Down|move in a list (the mouse wheel too)" "Space|tick or untick, choose" "D|make it the default (★)"
-    "Enter|next page" "Backspace|previous page" "Esc, Q|quit (asks first; nothing has changed yet)"
+    "Enter|next page (Backspace: previous page)" "V|straight to the review, from any page" "Esc, Q|quit (asks first; nothing has changed yet)"
     "Mouse|click a row, a button or a step in the sidebar" "|" "WORDS|"
     "Compositor|draws your windows; Umbriel is Noctalia's own" "Fallback|a second desktop on the login screen, for emergencies"
     "Terra|a community repository for Fedora with newer apps" "Flathub|sandboxed apps that update on their own"
@@ -1979,7 +2040,21 @@ tui_overlay_key() {
 
 # tui_review_back: from the review back to where you came from (the welcome screen after a quick install).
 tui_review_back() {
-  if [[ -n "$TUI_QUICK" ]]; then TUI_QUICK=""; tui_goto 0; TUI_BTN=1; else tui_goto $((TUI_PAGE - 1)); fi
+  if [[ -n "$TUI_JUMP" ]]; then
+    tui_goto "$TUI_JUMP"
+  elif [[ -n "$TUI_QUICK" ]]; then
+    TUI_QUICK=""; tui_goto 0; TUI_BTN=1
+  else
+    tui_goto $((TUI_PAGE - 1))
+  fi
+}
+
+# tui_jump_review: V on any page goes straight to the review; Back returns to that page.
+tui_jump_review() {
+  local from=$TUI_PAGE review=$((${#TUI_PAGES[@]} - 1))
+  if ((from == review)); then return 0; fi
+  tui_goto "$review"
+  TUI_JUMP=$from
 }
 
 tui_pages
