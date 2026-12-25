@@ -92,3 +92,23 @@ The active look is linked as `~/.config/noctalia/30-preset.toml`, so it updates 
 moves to its successor. The palettes are linked into `~/.config/noctalia/palettes`, next to any you save yourself.
 Your own looks go in `~/.config/noctalia-presets/NAME.toml` and win over a repo look of the same name. Looks leave your
 cursor alone.
+
+## Hotaru icons and dock
+
+An icon set of its own, for any look: every app sits on the same rounded square, folders are yellow with an anthracite
+back. It isn't part of the installer; turn it on yourself from the repository:
+
+```bash
+bin/hotaru-icons on                 # build and use it; `off` brings your old icons back
+bin/hotaru-icons style cream        # colour (default), cream or anthracite squares
+bin/hotaru-icons update             # squares for apps you installed since
+```
+
+- **colour:** the app's own color fills the square, with a big logo. **cream** and **anthracite:** the same square for
+  every app, logos in their own colors.
+- It is built on your PC from Colloid, Papirus and the apps' own icons, so it needs both icon themes (Colloid comes with
+  the looks golden-hour and comet). The first build also puts numpy into `~/.local/share/hotaru-icons/venv`. The result
+  is about 240 MB in `~/.local/share/icons/Hotaru`.
+- `extras/hotaru/noctalia.toml` has the matching warm anthracite colors and the flared dock; its first lines say where
+  to copy it.
+- `extras/hotaru/build.py` is GPL-3.0-or-later, not MIT, because it contains Colloid's folder outline.

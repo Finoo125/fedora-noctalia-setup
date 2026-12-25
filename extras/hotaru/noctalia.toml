@@ -1,0 +1,20 @@
+# The warm anthracite colors and the flared dock that go with the Hotaru icons, on top of any dark look.
+# Copy to ~/.config/noctalia/40-hotaru.toml, and AnthrazitWarm.json to ~/.config/noctalia/palettes/.
+[theme]
+source         = "custom"
+custom_palette = "AnthrazitWarm"
+mode           = "dark"    # apps: dark anthracite
+shell_mode     = "light"   # Noctalia's own surfaces: the palette's second, lighter anthracite (not a light theme)
+
+# The dock sits on the screen edge and curves into it.
+[dock]
+position             = "bottom"
+margin_edge          = 0
+concave_edge_corners = true
+radius               = 30
+radius_top_left      = 30
+radius_top_right     = 30
+radius_bottom_left   = 30
+radius_bottom_right  = 30
+background_opacity   = 0.9
+compositor_blur      = true

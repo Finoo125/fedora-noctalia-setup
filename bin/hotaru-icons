@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# The Hotaru icon set: every app on the same square, yellow folders with an anthracite back.
+# Usage: hotaru-icons on | off | update | rebuild | style colour|cream|anthracite
+#   on       use the icons (built first if needed)       off      back to the icons you had before
+#   update   squares for newly installed apps            rebuild  build everything again (about half a minute)
+# Built from the Colloid and Papirus icons on this PC by extras/hotaru/build.py; everything stays in your home folder.
+set -u
+state="$HOME/.local/share/hotaru-icons" # the style, the Python environment, what `off` restores
+theme="$HOME/.local/share/icons/Hotaru"
+apps="$HOME/.local/share/applications"
+src="$(dirname "$(readlink -f "$0")")/../extras/hotaru"
+export PYTHONDONTWRITEBYTECODE=1
+
+die() { echo "$*" >&2; exit 1; }
+
+build() { # build [update]
+  [[ -d "$HOME/.local/share/icons/Colloid-Dark/apps/scalable" ]] || die "The Colloid icons are missing: pick the look golden-hour or comet in the installer, or run Colloid's own install script."
+  [[ -d /usr/share/icons/Papirus-Dark ]] || die "The Papirus icons are missing: sudo dnf install papirus-icon-theme"
+  mkdir -p "$state"
+  if ! "$state/venv/bin/python" -c 'import numpy, PIL, gi, cairo' 2>/dev/null; then
+    python3 -c 'import PIL, gi, cairo' 2>/dev/null || die "Needed first: sudo dnf install python3-pillow python3-gobject python3-cairo librsvg2"
+    if ! python3 -m venv --system-site-packages "$state/venv" || ! "$state/venv/bin/python" -m pip -q install numpy; then
+      die "Could not set up numpy in $state/venv"
+    fi
+  fi
+  "$state/venv/bin/python" "$src/build.py" "$@"
+}
+
+current() { gsettings get org.gnome.desktop.interface icon-theme | tr -d "'"; }
+
+set_theme() { # set_theme DESKTOP GTK3 GTK4
+  local g
+  gsettings set org.gnome.desktop.interface icon-theme "$1"
+  kwriteconfig6 --file kdeglobals --group Icons --key Theme "$1"
+  sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=$2/" "$HOME/.config/gtk-3.0/settings.ini"
+  sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=$3/" "$HOME/.config/gtk-4.0/settings.ini"
+  for g in 0 1 2 3 4 5; do dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged "int32:$g"; done
+}
+
+# Launchers that name a picture file instead of an icon (games added by Faugus or Lutris) get the square too.
+launchers_on() {
+  local f p n
+  while read -r f; do
+    p=$(grep -m1 '^Icon=' "$f")
+    p=${p#Icon=}
+    n=hotaru-$(basename "${p%.*}")
+    [[ -e "$theme/apps/128/$n.png" ]] || continue
+    printf '%s\t%s\t%s\n' "$f" "$p" "$n" >>"$state/before.launchers"
+    sed -i "s|^Icon=$p\$|Icon=$n|" "$f"
+  done < <(grep -l '^Icon=/' "$apps"/*.desktop 2>/dev/null)
+}
+
+case "${1:-}" in
+  on)
+    [[ -d "$theme" ]] || build || exit 1
+    if [[ "$(current)" != Hotaru ]]; then
+      {
+        current
+        sed -n 's/^gtk-icon-theme-name=//p' "$HOME/.config/gtk-3.0/settings.ini" | head -1
+        sed -n 's/^gtk-icon-theme-name=//p' "$HOME/.config/gtk-4.0/settings.ini" | head -1
+      } >"$state/before"
+    fi
+    set_theme Hotaru Hotaru Hotaru
+    launchers_on
+    echo "Hotaru icons are on. Back again: hotaru-icons off"
+    ;;
+  off)
+    [[ -s "$state/before" ]] || die "Nothing saved to go back to."
+    mapfile -t old <"$state/before"
+    set_theme "${old[0]}" "${old[1]:-${old[0]}}" "${old[2]:-${old[0]}}"
+    if [[ -f "$state/before.launchers" ]]; then
+      while IFS=$'\t' read -r f p n; do
+        if [[ -f "$f" ]]; then sed -i "s|^Icon=$n\$|Icon=$p|" "$f"; fi
+      done <"$state/before.launchers"
+      rm -f "$state/before.launchers"
+    fi
+    echo "Back to ${old[0]}."
+    ;;
+  update)
+    [[ -d "$theme" ]] || die "Not built yet: hotaru-icons on"
+    build update || exit 1
+    if [[ "$(current)" == Hotaru ]]; then
+      launchers_on
+      set_theme Hotaru Hotaru Hotaru
+    fi
+    ;;
+  rebuild) build ;;
+  style)
+    case "${2:-}" in
+      colour | cream | anthracite) ;;
+      *) die "usage: hotaru-icons style colour|cream|anthracite" ;;
+    esac
+    mkdir -p "$state"
+    echo "$2" >"$state/style"
+    build || exit 1
+    if [[ "$(current)" == Hotaru ]]; then set_theme Hotaru Hotaru Hotaru; fi
+    ;;
+  *) die "usage: hotaru-icons on | off | update | rebuild | style colour|cream|anthracite" ;;
+esac
