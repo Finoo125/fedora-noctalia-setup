@@ -44,7 +44,7 @@ install_jetbrains_toolbox() {
   curl -fsSL "$url" | tar -xz -C "$tmp" --strip-components=1
   # Toolbox 2.x lives in ~/.local/share/JetBrains/Toolbox/bin and updates itself there.
   mkdir -p "$TOOLBOX_DIR"
-  cp -r "$tmp"/. "$TOOLBOX_DIR"/
+  cp -R "$tmp"/. "$TOOLBOX_DIR"/
   rm -rf "$tmp"
   write_desktop_entry jetbrains-toolbox "JetBrains Toolbox" "$TOOLBOX_DIR/bin/jetbrains-toolbox" \
     "$TOOLBOX_DIR/bin/toolbox-tray-color.png" "Development;"
@@ -91,7 +91,7 @@ install_cursors() {
   mkdir -p "$ICON_DIR"
   for theme in "${CURSOR_THEMES[@]}"; do
     rm -rf "${ICON_DIR:?}/$theme"
-    cp -r "$tmp/src/themes/$theme" "$ICON_DIR/$theme"
+    cp -R "$tmp/src/themes/$theme" "$ICON_DIR/$theme"
   done
   rm -rf "$tmp"
 }

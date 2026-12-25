@@ -88,7 +88,7 @@ ask_once() {
 copy_once() {
   [[ -e "$2" ]] && return 0
   mkdir -p "$(dirname "$2")"
-  cp -r "$1" "$2"
+  cp -R "$1" "$2"
 }
 
 # write_once DEST CONTENT: copy_once for generated content.

@@ -39,11 +39,11 @@ mango_stub "$PWD" "$HOME" us "" >~/.config/mango/config.conf
 umbriel_stub "$PWD" >~/.config/umbriel/config.toml
 # A look's window style too: orchard has no border, which turns niri's focus ring off.
 write_look_files ~/.config config/noctalia/presets/orchard.toml
-niri validate -c ~/.config/niri/config.kdl 2>&1 | grep -q 'config is valid' || { echo "niri: config invalid"; niri validate -c ~/.config/niri/config.kdl; fail=1; }
+grep -q 'config is valid' <<<"$(niri validate -c ~/.config/niri/config.kdl 2>&1)" || { echo "niri: config invalid"; niri validate -c ~/.config/niri/config.kdl; fail=1; }
 out=$(mango -c ~/.config/mango/config.conf -p 2>&1)
 grep -q 'keybinds.conf' ~/.config/mango/keybinds.conf 2>/dev/null || true
 if [[ -n "$out" ]]; then echo "mango: $out"; fail=1; fi
-umbriel config validate 2>&1 | grep -q '^config: ok' || { echo "umbriel: config invalid"; umbriel config validate; fail=1; }
+grep -q '^config: ok' <<<"$(umbriel config validate 2>&1)" || { echo "umbriel: config invalid"; umbriel config validate; fail=1; }
 useradd -m tester
 chmod -R a+rX "$PWD"
 runuser -u tester -- bash -c "cd '$PWD' && source lib/common.sh && source lib/catalog.sh && source lib/keybinds.sh &&

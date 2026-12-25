@@ -313,7 +313,7 @@ rm -f "$tmp/home/.local/state/noctalia/settings.toml"
 units="$tmp/home/.config/systemd/user" walls="$tmp/home/Pictures/Wallpapers"
 assert_false "a look without wallpapers by the time starts no timer" test -e "$tmp/home/systemctl"
 FAKE_TIME=0700 run golden-hour >/dev/null 2>&1
-assert_eq "4" "$(ls "$walls"/niko_p-*.jpg | wc -l)" "a look's wallpapers for the day are all downloaded"
+assert_eq "4" "$(find "$walls" -name 'niko_p-*.jpg' | wc -l)" "a look's wallpapers for the day are all downloaded"
 assert_eq "$walls/niko_p-3423825.jpg" "$(cat "$tmp/home/wallpaper")" "the one for the time is set"
 assert_true "its timer is written" grep -q '^OnCalendar=\*-\*-\* 17:00:00$' "$units/look-wallpaper.timer"
 assert_true "with a service that ticks" grep -qF "ExecStart=\"$PWD/bin/noctalia-preset\" tick" "$units/look-wallpaper.service"
