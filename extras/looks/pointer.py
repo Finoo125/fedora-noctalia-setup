@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Draws the Hotaru pointer: firefly yellow with an anthracite outline. pointer.py ICONS_DIR makes ICONS_DIR/Hotaru-pointer,
-an XCursor theme with every name a desktop asks for. lib/looks.sh runs it for looks with "# cursor = Hotaru-pointer".
+"""Draws the looks' pointers. pointer.py NAME ICONS_DIR makes ICONS_DIR/NAME, an XCursor theme with every name a desktop asks
+for; NAME is one of THEMES. lib/looks.sh runs it for looks with "# cursor = NAME".
 The shapes are drawn here on a 64x64 field, so they stay sharp at every size."""
 import math
 import os
@@ -10,8 +10,12 @@ import sys
 
 import cairo
 
-NAME = "Hotaru-pointer"
-YELLOW, DARK, TRACK = "#f7d775", "#1e1d1b", "#57534a"
+# name: (color, outline, the busy ring's track, the busy sign, comment)
+THEMES = {
+    "Hotaru-pointer": ("#f7d775", "#1e1d1b", "#57534a", "ring", "Firefly yellow with an anthracite outline"),
+    "Hanami-pointer": ("#e0568a", "#ffffff", "#fbd9e4", "blossom", "Cherry pink with a white outline"),
+}
+FILL, EDGE, TRACK, BUSY, COMMENT = THEMES["Hotaru-pointer"]
 SIZES = (24, 32, 48, 64, 96)
 FRAMES, FRAME_MS = 24, 40
 FIELD = 64
@@ -61,20 +65,20 @@ def poly(c, points, close=True):
 
 
 def filled(c, width=3.2):
-    """The current path in yellow, the dark outline around it."""
-    color(c, DARK)
+    """The current path in the pointer's color, the outline around it."""
+    color(c, EDGE)
     c.set_line_width(width * 2)
     c.stroke_preserve()
-    color(c, YELLOW)
+    color(c, FILL)
     c.fill()
 
 
 def lines(c, width=3.4, edge=2.6):
-    """The current path as a yellow line with a dark edge."""
-    color(c, DARK)
+    """The current path as a line in the pointer's color with an outline."""
+    color(c, EDGE)
     c.set_line_width(width + edge * 2)
     c.stroke_preserve()
-    color(c, YELLOW)
+    color(c, FILL)
     c.set_line_width(width)
     c.stroke()
 
@@ -87,7 +91,7 @@ def arrow(c):
 def ring(c, x, y, r, width, turn):
     c.new_path()
     c.arc(x, y, r, 0, 2 * math.pi)
-    color(c, DARK)
+    color(c, EDGE)
     c.set_line_width(width + 4)
     c.stroke_preserve()
     color(c, TRACK)
@@ -95,18 +99,58 @@ def ring(c, x, y, r, width, turn):
     c.stroke()
     start = turn * 2 * math.pi - math.pi / 2
     c.arc(x, y, r, start, start + math.pi / 2)
-    color(c, YELLOW)
+    color(c, FILL)
     c.stroke()
 
 
+def blossom(c, x, y, r, turn):
+    """A cherry blossom of five petals; the darkest one travels around it."""
+    c.save()
+    c.translate(x, y)
+    c.scale(r / 21, r / 21)
+    for edge in (True, False):
+        for i in range(5):
+            c.save()
+            c.rotate(math.radians(72 * i))
+            c.move_to(0, -2)
+            c.curve_to(-8, -8, -8, -17, -3, -21)
+            c.line_to(0, -18)
+            c.line_to(3, -21)
+            c.curve_to(8, -17, 8, -8, 0, -2)
+            c.close_path()
+            if edge:
+                color(c, EDGE)
+                c.set_line_width(6)
+                c.stroke()
+            else:
+                k = ((turn * 5 - i) % 5) / 5
+                k = 1 - k if k < .8 else (k - .8) * 4 + .2  # fades behind, rises quickly in front
+                a, b = ([int(h[j:j + 2], 16) / 255 for j in (1, 3, 5)] for h in (FILL, TRACK))
+                c.set_source_rgb(*(q + (p - q) * k for p, q in zip(a, b)))
+                c.fill()
+            c.restore()
+    c.new_path()
+    c.arc(0, 0, 3.6, 0, 2 * math.pi)
+    color(c, "#f5c542")
+    c.fill()
+    c.restore()
+
+
+def busy(c, x, y, r, width, turn):
+    if BUSY == "blossom":
+        blossom(c, x, y, r + width / 2 + 2, turn)
+    else:
+        ring(c, x, y, r, width, turn)
+
+
 def badge(c, draw):
-    """A small yellow disc at the lower right of the arrow with a dark sign in it."""
+    """A small disc at the lower right of the arrow with a sign in it."""
     c.new_path()
     c.arc(46, 48, 11, 0, 2 * math.pi)
     filled(c, 2.4)
     c.new_path()
     draw(c)
-    color(c, DARK)
+    color(c, EDGE)
     c.set_line_width(3.2)
     c.stroke()
 
@@ -139,7 +183,7 @@ def hand(c, fingers):
         rounded(c, -5, -17, 8.8, 24, 4.4)
         c.restore()
     parts.append(thumb)
-    for width, tint in ((6.4, DARK), (0, YELLOW)):
+    for width, tint in ((6.4, EDGE), (0, FILL)):
         for part in parts:
             c.new_path()
             part()
@@ -148,7 +192,7 @@ def hand(c, fingers):
                 c.set_line_width(width)
                 c.stroke_preserve()
             c.fill()
-    color(c, DARK)
+    color(c, EDGE)
     c.set_line_width(1.8)
     for x, top in fingers[1:]:
         c.move_to(x, max(top + 6, 30))
@@ -192,7 +236,7 @@ def draw(c, shape, turn=0.0):
             c.line_to(46, 54.1)
         badge(c, question)
     elif shape == "progress":
-        ring(c, 46, 48, 9, 4.4, turn)
+        busy(c, 46, 48, 9, 4.4, turn)
     elif shape == "alias":
         def bent(c):
             c.move_to(41, 53)
@@ -212,7 +256,7 @@ def draw(c, shape, turn=0.0):
         poly(c, ((27, 12), (37, 12), (37, 27), (52, 27), (52, 37), (37, 37), (37, 52), (27, 52), (27, 37), (12, 37), (12, 27), (27, 27)))
         filled(c)
     elif shape == "wait":
-        ring(c, 32, 32, 19, 7, turn)
+        busy(c, 32, 32, 19, 7, turn)
     elif shape == "pointer":
         hand(c, ((21, 6), (29.6, 24), (38.2, 26), (46.8, 29)))
     elif shape == "grab":
@@ -260,7 +304,7 @@ def draw(c, shape, turn=0.0):
         filled(c)
         c.move_to(13, 41)
         c.line_to(23, 51)
-        color(c, DARK)
+        color(c, EDGE)
         c.set_line_width(2.4)
         c.stroke()
     elif shape == "color-picker":
@@ -292,22 +336,24 @@ def xcursor(shape, hot):
     return head + toc + body
 
 
-def main(icons):
-    out, tmp = os.path.join(icons, NAME), os.path.join(icons, f".{NAME}-new")
+def main(name, icons):
+    global FILL, EDGE, TRACK, BUSY, COMMENT
+    FILL, EDGE, TRACK, BUSY, COMMENT = THEMES[name]
+    out, tmp = os.path.join(icons, name), os.path.join(icons, f".{name}-new")
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(os.path.join(tmp, "cursors"))
     for shape, (hot, names) in SHAPES.items():
         with open(os.path.join(tmp, "cursors", shape), "wb") as f:
             f.write(xcursor(shape, hot))
-        for name in names.split():
-            os.symlink(shape, os.path.join(tmp, "cursors", name))
+        for other in names.split():
+            os.symlink(shape, os.path.join(tmp, "cursors", other))
     with open(os.path.join(tmp, "index.theme"), "w") as f:
-        f.write("[Icon Theme]\nName=Hotaru pointer\nComment=Firefly yellow with an anthracite outline\nInherits=Adwaita\n")
+        f.write(f"[Icon Theme]\nName={name.replace('-', ' ')}\nComment={COMMENT}\nInherits=Adwaita\n")
     shutil.rmtree(out, ignore_errors=True)
     os.rename(tmp, out)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: pointer.py ICONS_DIR")
-    main(sys.argv[1])
+    if len(sys.argv) != 3 or sys.argv[1] not in THEMES:
+        sys.exit(f"usage: pointer.py {'|'.join(THEMES)} ICONS_DIR")
+    main(*sys.argv[1:])

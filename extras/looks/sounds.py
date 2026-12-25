@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Synthesises Hotaru's sounds: a small wind bell and struck wood. sounds.py OUT_DIR writes the five events Noctalia
-plays. The results are in config/noctalia/sounds/Hotaru; run this only to change them (needs numpy and ffmpeg)."""
+"""Synthesises the looks' sounds: a small wind bell and struck wood for Hotaru, plucked strings and water drops for Hanami.
+sounds.py NAME OUT_DIR writes the five events Noctalia plays. The results are in config/noctalia/sounds/NAME; run this only
+to change them (needs numpy and ffmpeg)."""
 import os
 import subprocess
 import sys
@@ -42,25 +43,40 @@ def clap(f):  # two pieces of hardwood
     return strike(f, ((1, 1, .014), (1.53, .7, .010), (2.61, .5, .006), (4.3, .25, .003)), .0006)
 
 
-# name: (peak in dBFS, sound)
-SOUNDS = {
+def pluck(f):  # a string plucked near its end, like a small koto: high partials fade first
+    return strike(f, [(h * (1 + .0003 * h * h), abs(np.sin(np.pi * h * .22)) / h ** 1.3, .34 / h ** .8) for h in range(1, 12)], .002)
+
+
+def drop(f, seconds=.07):  # a drop of water: a short tone that rises as it closes
+    t = np.arange(int(seconds * 5 * RATE)) / RATE
+    return np.sin(2 * np.pi * np.cumsum(f * (1 + 1.1 * (1 - np.exp(-t / seconds)))) / RATE) * np.exp(-t / (seconds * .45)) * np.minimum(1, t / .002)
+
+
+# theme: event: (peak in dBFS, sound)
+SOUNDS = {"Hotaru": {
     "message-new-instant": (-17, mix(1.4, (0, 1, bell(1174.7)), (.17, .6, bell(1568.0)))),
     "audio-volume-change": (-15, mix(.09, (0, 1, clap(720)))),
     "power-plug": (-16, mix(.9, (0, .8, bar(392.0)), (.13, 1, bar(587.3)))),
     "power-unplug": (-16, mix(.9, (0, .8, bar(587.3)), (.13, 1, bar(392.0)))),
     "screen-capture": (-10, mix(.3, (0, .55, clap(980)), (.075, 1, clap(1120)))),
-}
+}, "Hanami": {
+    "message-new-instant": (-15, mix(1.4, (0, .8, pluck(587.3)), (.12, .9, pluck(880.0)), (.24, 1, pluck(987.8)))),
+    "audio-volume-change": (-16, mix(.16, (0, 1, drop(620, .05)))),
+    "power-plug": (-15, mix(1.1, (0, .8, pluck(440.0)), (.14, 1, pluck(659.3)))),
+    "power-unplug": (-15, mix(1.1, (0, .8, pluck(659.3)), (.14, 1, pluck(440.0)))),
+    "screen-capture": (-12, mix(.4, (0, .7, drop(820, .045)), (.09, 1, drop(1180, .05)))),
+}}
 
 
-def main(out):
+def main(theme, out):
     os.makedirs(out, exist_ok=True)
-    for name, (peak, sound) in SOUNDS.items():
+    for name, (peak, sound) in SOUNDS[theme].items():
         pcm = (sound / np.abs(sound).max() * 10 ** (peak / 20) * 32767).astype("<i2").tobytes()
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-map_metadata", "-1",
                         "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "5", os.path.join(out, name + ".oga")], input=pcm, check=True)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: sounds.py OUT_DIR")
-    main(sys.argv[1])
+    if len(sys.argv) != 3 or sys.argv[1] not in SOUNDS:
+        sys.exit(f"usage: sounds.py {'|'.join(SOUNDS)} OUT_DIR")
+    main(*sys.argv[1:])

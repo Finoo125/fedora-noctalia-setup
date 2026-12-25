@@ -15,7 +15,7 @@ bin/
   monitors              arrange monitors (the installer's Monitors page on its own)
   open-default          start the default browser, file manager or editor (installed to /usr/local/bin)
   dock-watch            laptop panel off while docked, when chosen (installed to /usr/local/bin)
-  hotaru-icons          the Hotaru icon set: make, update, on, off, style
+  look-icons            the looks' own icon sets: make, update, on, off (hotaru-icons is its old name)
 lib/
   common.sh             logging, ask/ask_once, copy_once/write_once/write_root, choices, state migration
   catalog.sh            the menus: every app, its source, packages and default; vendor repos
@@ -23,7 +23,7 @@ lib/
   keybinds.sh           the keybindings table and its translation into each compositor
   monitors.sh           monitors from /sys and their EDID, the layout, and its translation into each compositor
   looks.sh              a look's window style, motion and pointer in each compositor, its icons, its parts for each
-                        screen, the palette and sound links, renamed looks
+                        screen, the palette, sound and picture links, renamed looks
   look_widgets.py       are the widgets Noctalia saved still as the look made them?
   host.sh               installing next to another desktop: what is found, remembered and left alone
   packages.sh           repositories, the base package lists, the dnf transactions, Flatpaks
@@ -35,11 +35,12 @@ lib/
 config/
   keybinds.tsv          the standard keybindings
   umbriel/ hypr/ niri/  compositor defaults (included by the user's own config)
-  noctalia/             Noctalia defaults, the looks (presets/), their palettes (palettes/), sounds (sounds/)
-                        and previews (previews/)
+  noctalia/             Noctalia defaults, the looks (presets/), their palettes (palettes/), sounds (sounds/),
+                        pictures and fonts (art/) and previews (previews/)
   xdg-desktop-portal/   portal settings per compositor
   ...                   terminals, GTK, MIME defaults, wallpapers, snapper
-extras/hotaru/          what makes the Hotaru icons, pointer and sounds
+extras/icons/           what makes the looks' own icon sets, one style file for each
+extras/looks/           what makes their pointers, sounds and small fonts
 tests/                  unit tests (test_*.sh) and CI-only container checks
 docs/                   these guides; superpowers/ has the designs and plans of larger changes
 ```
@@ -84,5 +85,8 @@ CI (GitHub Actions) runs three jobs:
 | lint-and-test | shellcheck and every unit test |
 | packages | in a Fedora 45 container with the real repos: every package of every menu and driver exists, every Flatpak, npm and PyPI package exists; the default install pulls in no other desktop, the fallbacks no other login manager |
 | compositors | installs Umbriel, Hyprland and niri and has each validate the config, keybindings and monitor layout the installer writes |
+
+GitHub's lint-and-test machine is Ubuntu 26.04, without Papirus, Colloid or python3-cairo. Its shellcheck is stricter than some, and any
+note fails the job.
 
 To run a container check locally: `podman run --rm -v "$PWD":/repo:ro,Z fedora:45 bash -c 'cp -r /repo /work && cd /work && bash tests/compositors.sh'`.

@@ -134,9 +134,9 @@ tick() {
 # screens: some parts of a look are made for each screen (lib/looks.sh, write_look_front). The installer runs before there
 # is one, and monitors come and go, so this runs at login and makes them when they don't fit. Noctalia has by then saved
 # the look's widgets to its settings, which would win. They are forgotten like at a switch, but only while they are as the
-# look made them: once you moved or changed one, everything stays (noctalia-preset NAME starts over).
+# look made them, now or before an update: once you moved or changed one, everything stays (noctalia-preset NAME starts over).
 screens() {
-  local f i
+  local f i name
   f=$(readlink -f "$active" 2>/dev/null) || return 0
   [[ -f "$f" ]] && look_has_screens "$f" || return 0
   for ((i = 0; i < 30; i++)); do
@@ -144,7 +144,12 @@ screens() {
     sleep 2
   done
   if [[ -z "$(look_outputs)" ]] || look_front_fits "$config_dir" "$STATE_DIR" "$f"; then return 0; fi
-  python3 -I "$REPO_DIR/lib/look_widgets.py" "$f" "$config_dir/noctalia/31-look-front.toml" "$settings" || return 0
+  name=$(basename "$f" .toml)
+  python3 -I "$REPO_DIR/lib/look_widgets.py" "$f" "$config_dir/noctalia/31-look-front.toml" "$settings" \
+    "$STATE_DIR/look-preset.toml" "$REPO_DIR/config/noctalia/presets-before/$name.toml" || {
+    echo "You changed the look's widgets, so they stay as they are. To get the look's own ones: noctalia-preset $name" >&2
+    return 0
+  }
   write_look_front "$config_dir" "$STATE_DIR" "$f"
   show_look_widgets "$config_dir" "$f" "$settings" "${dirs[@]}" || true
 }
@@ -180,6 +185,7 @@ case "${1:-}" in
     fetch_wallpaper "$f"
     link_palettes "$config_dir"
     link_sounds "${XDG_DATA_HOME:-$HOME/.local/share}"
+    link_art "$config_dir" "${XDG_DATA_HOME:-$HOME/.local/share}"
     if [[ ! -L "$active" ]]; then
       mkdir -p "$(dirname "$previous")"
       noctalia msg wallpaper-get >"$previous"
@@ -195,5 +201,8 @@ case "${1:-}" in
     wallpaper=$(look_wallpaper_at "$f" "$(date +%H%M)")
     [[ -n "$wallpaper" ]] && noctalia msg wallpaper-set "$wallpaper" >/dev/null
     warn_overrides "$f"
+    if look_fonts_wait "${XDG_DATA_HOME:-$HOME/.local/share}" "$f"; then
+      echo "This look has marks of its own that Noctalia shows after your next login; until then you see numbers." >&2
+    fi
     echo "preset $1 active" ;;
 esac

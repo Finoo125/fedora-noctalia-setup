@@ -35,8 +35,9 @@ SOFTWARE_ITEMS="umbriel niri"
 write_keybinds ~/.config
 niri_stub "$PWD" us "" >~/.config/niri/config.kdl
 umbriel_stub "$PWD" >~/.config/umbriel/config.toml
-# The looks' window styles too: orchard has no border, which turns niri's focus ring off; hotaru has a pointer and motion.
-for look in orchard hotaru; do
+# The looks' window styles too: orchard has no border, which turns niri's focus ring off; hotaru and hanami have a
+# pointer and motion.
+for look in orchard hotaru hanami; do
   write_look_files ~/.config "config/noctalia/presets/$look.toml"
   grep -q 'config is valid' <<<"$(niri validate -c ~/.config/niri/config.kdl 2>&1)" || { echo "niri: config invalid with $look"; niri validate -c ~/.config/niri/config.kdl; fail=1; }
   grep -q '^config: ok' <<<"$(umbriel config validate 2>&1)" || { echo "umbriel: config invalid with $look"; umbriel config validate; fail=1; }
@@ -47,7 +48,7 @@ runuser -u tester -- bash -c "cd '$PWD' && source lib/common.sh && source lib/ca
   source lib/looks.sh && source lib/user.sh && mkdir -p ~/.config/hypr && hypr_stub '$PWD' >~/.config/hypr/hyprland.lua &&
   SOFTWARE_ITEMS=hyprland write_keybinds ~/.config && cp /tmp/monitors.lua ~/.config/hypr/monitors.lua &&
   export XDG_RUNTIME_DIR=/tmp/rt && mkdir -p /tmp/rt &&
-  for look in terminal hotaru; do
+  for look in terminal hotaru hanami; do
     write_look_files ~/.config config/noctalia/presets/\$look.toml
     Hyprland --verify-config -c ~/.config/hypr/hyprland.lua >/tmp/rt/out 2>&1
     grep -qx 'config ok' /tmp/rt/out || { echo with \$look:; cat /tmp/rt/out; exit 1; }

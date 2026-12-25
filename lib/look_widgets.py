@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""look_widgets.py PRESET FRONT SETTINGS: exit 0 when the widgets Noctalia saved in SETTINGS are still as the look placed
-them (PRESET, and FRONT for the parts made for each screen), so they may be replaced. Anything moved, restyled, removed,
-switched off or added by the user, or a file that can't be read, gives 1. Used at login (lib/looks.sh)."""
+"""look_widgets.py PRESET FRONT SETTINGS [OLDER...]: exit 0 when the widgets Noctalia saved in SETTINGS are still as the
+look placed them (PRESET, and FRONT for the parts made for each screen; or an OLDER version of the preset, which an update
+replaced), so they may be replaced. Anything moved, restyled, removed, switched off or added by the user, or a file that
+can't be read, gives 1. Used at login (lib/looks.sh)."""
 import os
 import sys
 import tomllib
@@ -25,6 +26,8 @@ def place(w):  # Noctalia fits a widget without a screen of its own to the real 
 
 
 def untouched(saved, made):
+    if "placement_width" not in made:  # Noctalia adds the screen it first showed it on, and keeps the place
+        made = made | {k: saved[k] for k in ("placement_width", "placement_height") if k in saved}
     if saved.get("enabled") is False or abs(saved.get("rotation", 0)) > 0.01 or saved.get("type") != made.get("type"):
         return False
     if any(not same(x, y, 0.002) for x, y in zip(place(saved), place(made))):
@@ -34,30 +37,34 @@ def untouched(saved, made):
     return all(same(saved.get("settings", {}).get(k, v), v, 0.001) for k, v in made.get("settings", {}).items())
 
 
-def main(preset, front, settings):
-    preset, front, settings = load(preset), load(front), load(settings)
-    for table in ("desktop_widgets", "lockscreen_widgets"):
-        saved = settings.get(table, {})
-        if saved.get("enabled") is False and preset.get(table, {}).get("enabled") is not False:
+def as_made(table, preset, front, settings):
+    saved = settings.get(table, {})
+    # Off is your choice only when the look had them on: for a look without any, Noctalia itself saves "off".
+    if saved.get("enabled") is False and preset.get(table, {}).get("enabled", table in front):
+        return False
+    widgets = saved.get("widget", {})
+    if not widgets:
+        return True
+    own, parts = preset.get(table, {}).get("widget", {}), front.get(table, {})
+    made = own | parts.get("widget", {})
+    for name, w in widgets.items():
+        box = name.startswith("lockscreen-login-box@")
+        if name not in made and not box:
             return False
-        widgets = saved.get("widget", {})
-        if not widgets:
-            continue
-        own, parts = preset.get(table, {}).get("widget", {}), front.get(table, {})
-        made = own | parts.get("widget", {})
-        for name, w in widgets.items():
-            box = name.startswith("lockscreen-login-box@")
-            if name not in made and not box:
-                return False
-            if name in made and not untouched(w, made[name]):
-                return False
-        shown = parts.get("widget_order") or preset.get(table, {}).get("widget_order") or list(own)
-        if any(name not in widgets and not name.startswith("lockscreen-login-box@") for name in shown):
+        if name in made and not untouched(w, made[name]):
             return False
-    return True
+    shown = parts.get("widget_order") or preset.get(table, {}).get("widget_order") or list(own)
+    return all(name in widgets or name.startswith("lockscreen-login-box@") for name in shown)
+
+
+def main(preset, front, settings, *older):
+    front, settings = load(front), load(settings)
+    # Each version with the parts made for the screens and without: Noctalia may have saved its widgets before those came.
+    versions = [(load(p), f) for p in (preset, *older) if os.path.exists(p) for f in (front, {})]
+    return all(any(as_made(t, p, f, settings) for p, f in versions) for t in ("desktop_widgets", "lockscreen_widgets"))
 
 
 try:
-    sys.exit(0 if main(*sys.argv[1:4]) else 1)
+    sys.exit(0 if main(*sys.argv[1:]) else 1)
 except (OSError, ValueError, TypeError, AttributeError):
     sys.exit(1)
