@@ -3,8 +3,12 @@
 # source = https://image.api.playstation.com/vulcan/ap/rnd/202602/1300/d14826b1fb3d85ca04a986caeb9372a05d5431c7b20481e5.png
 # credit = Key art from Beast of Reincarnation, ©2026 GAME FREAK inc. All rights reserved. Published by Fictions, Inc.
 # front = hotaru_time 3840x2160 1155,442,1549,594 1842,872 1930,872 1990,876 2037,924 2085,983 2091,992 2091,998 2089,1003 2079,1009 2058,1009 2034,1005 2015,998 2002,1014 2014,1032 2002,1065 2020,1108 2019,1111 1810,1110 1815,1084 1837,1000 1844,964 1852,942 1850,937 1844,937 1841,935 1838,923 1846,911 1830,893 1829,889 1829,880 1832,876 1841,873
+# front-lock = hotaru_lock_time
+# login = pill
 # icons = Hotaru
 # font = Inter 11
+# cursor = Hotaru-pointer
+# motion = popin 92 220
 # windows = corners=12 border=0 outer=0 gaps=5 shadow=on blur=on
 # colors = #1e1d1b #3d3a35 #efebe0 #f7d775 #f0a04b #cfe08a #f07a55 #aca79d
 # "Hotaru" is Japanese for firefly. Apps are dark anthracite; Noctalia's own surfaces (bar, dock, panels) use the
@@ -125,10 +129,14 @@ icon_shadow          = true
 [notification]
 position = "top_right"
 
+# A small wind bell, wooden ticks: config/noctalia/sounds/Hotaru.
+[audio]
+sound_theme = "Hotaru"
+
 [lockscreen]
 transition      = ["fade"]
 blurred_desktop = false
-tint_intensity  = 0.15
+tint_intensity  = 0.0 # a tint would color the wallpaper but not the hat in front of the clock
 blur_intensity  = 0.0
 
 [lockscreen_widgets]
@@ -169,7 +177,7 @@ fill_mode  = "crop"
 transition = ["fade"]
 
 # A big clock and, while something plays, a music player on the right; no cards. noctalia-preset puts the clock behind
-# the samurai's hat on every screen (the "front" line above, see lib/looks.sh). Where it can't, this one shows: above
+# the samurai's hat on every screen, on the lock screen too (the "front" lines above, see lib/looks.sh). Where it can't, this one shows: above
 # the hat. Positions are for a 1800x1200 screen; at startup Noctalia scales them to the real one (placement_*).
 [desktop_widgets]
 enabled      = true

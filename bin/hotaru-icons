@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # The Hotaru icon set: every app on the same square, yellow folders with an anthracite back.
-# Usage: hotaru-icons on | off | update | rebuild | style colour|cream|anthracite
+# Usage: hotaru-icons on | off | make | update | rebuild | style colour|cream|anthracite
 #   on       use the icons (built first if needed)       off      back to the icons you had before
-#   update   squares for newly installed apps            rebuild  build everything again (about half a minute)
+#   make     build them if they are missing or older     update   the same, and squares for newly installed apps
+#            than the generator (noctalia-preset hotaru) rebuild  build everything again (about half a minute)
 # Built from the Colloid and Papirus icons on this PC by extras/hotaru/build.py; everything stays in your home folder.
 set -u
-state="$HOME/.local/share/hotaru-icons" # the style, the Python environment, what `off` restores
+state="$HOME/.local/share/hotaru-icons" # the style, what `off` restores
 theme="$HOME/.local/share/icons/Hotaru"
 apps="$HOME/.local/share/applications"
 src="$(dirname "$(readlink -f "$0")")/../extras/hotaru"
@@ -16,25 +17,37 @@ die() { echo "$*" >&2; exit 1; }
 build() { # build [update]
   [[ -d "$HOME/.local/share/icons/Colloid-Dark/apps/scalable" ]] || die "The Colloid icons are missing: run the installer or Colloid's own install script."
   [[ -d /usr/share/icons/Papirus-Dark ]] || die "The Papirus icons are missing: sudo dnf install papirus-icon-theme"
-  mkdir -p "$state"
-  if ! "$state/venv/bin/python" -c 'import numpy, PIL, gi, cairo' 2>/dev/null; then
-    python3 -c 'import PIL, gi, cairo' 2>/dev/null || die "Needed first: sudo dnf install python3-pillow python3-gobject python3-cairo librsvg2"
-    if ! python3 -m venv --system-site-packages "$state/venv" || ! "$state/venv/bin/python" -m pip -q install numpy; then
-      die "Could not set up numpy in $state/venv"
-    fi
+  # The installer brings these; an environment from before it did (with pip's numpy) still works.
+  local py=python3 needs='import numpy, PIL.Image, gi, cairo; numpy.array; gi.require_version("Rsvg", "2.0"); from gi.repository import Rsvg'
+  if ! python3 -c "$needs" 2>/dev/null; then
+    py="$state/venv/bin/python"
+    "$py" -c "$needs" 2>/dev/null ||
+      die "Needed first: sudo dnf install python3-numpy python3-pillow python3-gobject python3-cairo librsvg2 gobject-introspection"
   fi
-  "$state/venv/bin/python" "$src/build.py" "$@"
+  mkdir -p "$state"
+  "$py" "$src/build.py" "$@" || return 1
+  if [[ $# -eq 0 ]]; then generator >"$theme/.generator"; fi
 }
+
+# The generator's checksum. The one a theme was built with is kept in it, so a new version builds the icons again.
+generator() { cat "$src/build.py" "$src/lib.py" | sha256sum | cut -d' ' -f1; }
+up_to_date() { [[ -f "$theme/index.theme" && "$(cat "$theme/.generator" 2>/dev/null)" == "$(generator)" ]]; }
 
 current() { gsettings get org.gnome.desktop.interface icon-theme | tr -d "'"; }
 
 set_theme() { # set_theme DESKTOP GTK3 GTK4
-  local g
   gsettings set org.gnome.desktop.interface icon-theme "$1"
   kwriteconfig6 --file kdeglobals --group Icons --key Theme "$1"
   sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=$2/" "$HOME/.config/gtk-3.0/settings.ini"
   sed -i "s/^gtk-icon-theme-name=.*/gtk-icon-theme-name=$3/" "$HOME/.config/gtk-4.0/settings.ini"
-  for g in 0 1 2 3 4 5; do dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged "int32:$g"; done
+  refresh
+}
+
+refresh() { # running KDE apps load their icons again; nothing to tell without a session
+  local g
+  for g in 0 1 2 3 4 5; do
+    dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged "int32:$g" 2>/dev/null || true
+  done
 }
 
 # Launchers that name a picture file instead of an icon (games added by Faugus or Lutris) get the square too.
@@ -74,14 +87,21 @@ case "${1:-}" in
       done <"$state/before.launchers"
       rm -f "$state/before.launchers"
     fi
+    rm -f "$state/before"
     echo "Back to ${old[0]}."
     ;;
+  make) up_to_date || build || exit 1 ;;
   update)
-    [[ -d "$theme" ]] || die "Not built yet: hotaru-icons on"
-    build update || exit 1
+    if up_to_date; then build update || exit 1; else build || exit 1; fi
     if [[ "$(current)" == Hotaru ]]; then
-      launchers_on
-      set_theme Hotaru Hotaru Hotaru
+      # GTK's settings files and the launchers are yours: only `on`, which `off` can undo, changes them. A look that
+      # brought the icons leaves them alone.
+      if [[ -s "$state/before" ]]; then
+        launchers_on
+        set_theme Hotaru Hotaru Hotaru
+      else
+        refresh
+      fi
     fi
     ;;
   rebuild) build ;;
@@ -95,5 +115,5 @@ case "${1:-}" in
     build || exit 1
     if [[ "$(current)" == Hotaru ]]; then set_theme Hotaru Hotaru Hotaru; fi
     ;;
-  *) die "usage: hotaru-icons on | off | update | rebuild | style colour|cream|anthracite" ;;
+  *) die "usage: hotaru-icons on | off | make | update | rebuild | style colour|cream|anthracite" ;;
 esac

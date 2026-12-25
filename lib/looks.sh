@@ -10,6 +10,13 @@
 #                                                                     it is downloaded
 #   # front = WIDGET 3840x2160 LEFT,TOP,WIDTH,HEIGHT X,Y X,Y X,Y...   (optional) the outline of something in the
 #                                                                     wallpaper that stands in front of the clock WIDGET
+#   # cursor = Hotaru-pointer                                         (optional) the pointer, Classic Pointer without it
+#   # motion = popin 92 220                                           (optional) how windows open and close: popin, slide
+#                                                                     or fade, from 92 % of their size, in 220 ms
+#   # front-lock = WIDGET                                             (optional) the lock screen's clock WIDGET behind the
+#                                                                     same outline
+#   # login = pill                                                    (optional) a slim login box at the bottom of the
+#                                                                     lock screen
 #   # windows = corners=12 border=1 outer=0 gaps=12 shadow=on blur=on  the compositors' window style
 # The window style goes to every compositor that has a config dir, in a file its defaults include:
 #   ~/.config/umbriel/look.toml  ~/.config/niri/look.kdl  ~/.config/hypr/look.lua
@@ -20,12 +27,16 @@
 LOOK_PLAIN_WINDOWS="corners=14 border=2 outer=0 gaps=10 shadow=on blur=on"
 LOOK_PLAIN_ICONS="Papirus-Dark"
 LOOK_PLAIN_FONT="Noto Sans 11"
+LOOK_PLAIN_CURSOR="Classic-pointer"
 # The folder colors Papirus ships (the names papirus-folders uses); blue is Papirus' own.
 LOOK_FOLDER_COLORS="adwaita black blue bluegrey breeze brown carmine cyan darkcyan deeporange green grey indigo magenta
   nordic orange palebrown paleorange pink red teal violet white yaru yellow"
 # Looks that were renamed or replaced, old=new: an active old look moves to its successor on the next update.
 LOOK_RENAMED=(waterfall=glass synthwave=neon fuji=daylight alpine=studio meadow=material ridge=terminal sakura=hanami
   pixel=material twilight=yoru aurora=glass dunes=orchard spirit=yoru)
+
+# Builds the Hotaru icons on this PC (see bin/hotaru-icons); the tests put their own here.
+LOOK_ICON_BUILDER=${LOOK_ICON_BUILDER:-${REPO_DIR:-.}/bin/hotaru-icons}
 
 # look_header FILE KEY -> the value of FILE's "# KEY = VALUE" header line.
 look_header() {
@@ -54,8 +65,60 @@ look_windows() {
   echo "${w[corners]} ${w[border]} ${w[outer]} ${w[gaps]} ${w[shadow]} ${w[blur]}"
 }
 
-# The window style in each compositor's terms. Arguments: NAME CORNERS BORDER OUTER GAPS SHADOW BLUR.
-# Umbriel's gap is both the gap between windows and the one at the screen edge.
+# look_motion FILE|"" -> "STYLE SCALE MS" from the look's "# motion" line; nothing without one, or when it isn't a style
+# (popin, slide, fade), a size in percent (10-100) and a time (50-1000 ms).
+look_motion() {
+  local style scale ms
+  read -r style scale ms <<<"$(look_header "${1:-}" motion)"
+  [[ "$style" =~ ^(popin|slide|fade)$ && "$scale" =~ ^[1-9][0-9]{1,2}$ && "$ms" =~ ^[1-9][0-9]{1,3}$ ]] || return 0
+  if ((scale <= 100 && ms >= 50 && ms <= 1000)); then echo "$style $scale $ms"; fi
+}
+
+# look_cursor FILE|"" -> the look's pointer: its "# cursor" when that theme is installed, else the plain one.
+look_cursor() {
+  local cursor
+  cursor=$(look_header "${1:-}" cursor)
+  if [[ "$cursor" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] && icon_theme_installed "$cursor"; then echo "$cursor"; else echo "$LOOK_PLAIN_CURSOR"; fi
+}
+
+# look_own_cursor FILE|"" -> the same, but nothing for a look that has none.
+look_own_cursor() {
+  local want
+  want=$(look_header "${1:-}" cursor)
+  if [[ -n "$want" && "$(look_cursor "$1")" == "$want" ]]; then echo "$want"; fi
+}
+
+# hypr_cursor OLD_LOOK_LUA PRESET_FILE|"" -> the pointer a running Hyprland should change to, or nothing when it stays:
+# the look's own, or, when OLD_LOOK_LUA (the last look's file) had one, yours again: the apps' when the look reaches
+# them (apply_look_desktop has just restored it), else the one in ~/.config/uwsm/env.
+hypr_cursor() {
+  local own yours=""
+  own=$(look_own_cursor "$2")
+  if [[ -n "$own" ]]; then echo "$own"; return 0; fi
+  grep -q '^hl.env("XCURSOR_THEME"' <<<"$1" || return 0
+  if look_shared; then yours=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'") || yours=""; fi
+  [[ -n "$yours" ]] || yours=$(sed -n 's/^export XCURSOR_THEME=//p' "$HOME/.config/uwsm/env" 2>/dev/null | tr -d "\"'" | tail -1) || yours=""
+  echo "${yours:-$LOOK_PLAIN_CURSOR}"
+}
+
+# build_look_cursor FILE|"": draws the pointer of a look that has one of ours, when it is missing or its generator
+# changed in an update (the generator's checksum is kept in the theme).
+build_look_cursor() {
+  local icons="${XDG_DATA_HOME:-$HOME/.local/share}/icons" script="${REPO_DIR:-.}/extras/hotaru/pointer.py" sum
+  [[ "$(look_header "${1:-}" cursor)" == Hotaru-pointer ]] || return 0
+  sum=$(sha256sum "$script" | cut -d' ' -f1)
+  [[ "$(cat "$icons/Hotaru-pointer/.generator" 2>/dev/null)" == "$sum" ]] && return 0
+  mkdir -p "$icons"
+  if python3 "$script" "$icons" 2>/dev/null; then
+    echo "$sum" >"$icons/Hotaru-pointer/.generator"
+  else
+    echo "Could not draw the Hotaru pointer (needs python3-cairo), so the pointer stays as it is." >&2
+  fi
+}
+
+# The window style, pointer and motion in each compositor's terms. Arguments: NAME CORNERS BORDER OUTER GAPS SHADOW BLUR
+# CURSOR "STYLE SCALE MS"|"" (Hyprland: CURSOR only when it is the look's own, else empty). Umbriel's gap is both the gap between windows and the one at the screen edge. Windows
+# close in two thirds of the time they take to open.
 look_umbriel() {
   local tf=(false true)
   cat <<EOF
@@ -74,8 +137,19 @@ radius = 3
 
 [layout]
 gap = $5
+
+[input.cursor]
+theme = "$8"
 EOF
+  local style scale ms
+  read -r style scale ms <<<"${9:-}"
+  [[ -n "$style" ]] || return 0
+  printf '\n[animation.%s]\nstyle = "%s"\nscale = %s\nduration_ms = %s\ncurve = "easeout"\n' \
+    windows_in "$style" "$(look_percent "$scale")" "$ms" windows_out "$style" "$(look_percent "$scale")" $((ms * 2 / 3))
 }
+
+# look_percent 92 -> 0.92, whatever the decimal sign of your language.
+look_percent() { printf '%d.%02d\n' $(($1 / 100)) $(($1 % 100)); }
 
 look_niri() {
   local ring="width $3" shadow=off
@@ -97,6 +171,27 @@ window-rule {
     geometry-corner-radius $2
     clip-to-geometry true
 }
+
+cursor {
+    xcursor-theme "$8"
+}
+EOF
+  local ms
+  read -r _ _ ms <<<"${9:-}"
+  [[ -n "$ms" ]] || return 0
+  # niri draws its own opening and closing; only the time and the curve are the look's.
+  cat <<EOF
+
+animations {
+    window-open {
+        duration-ms $ms
+        curve "ease-out-cubic"
+    }
+    window-close {
+        duration-ms $((ms * 2 / 3))
+        curve "ease-out-quad"
+    }
+}
 EOF
 }
 
@@ -113,6 +208,24 @@ hl.config({
   },
 })
 EOF
+  # Hyprland's pointer is yours (~/.config/uwsm/env), so only a look with its own names one. What your hyprland.lua sets
+  # with hl.env comes later and wins, also at the start.
+  if [[ -n "${8:-}" ]]; then
+    cat <<EOF
+hl.env("XCURSOR_THEME", "$8")
+hl.on("hyprland.start", function() hl.exec_cmd('hyprctl setcursor "\$XCURSOR_THEME" "\${XCURSOR_SIZE:-32}"') end)
+EOF
+  fi
+  local style scale ms leaf
+  read -r style scale ms <<<"${9:-}"
+  [[ -n "$style" ]] || return 0
+  case "$style" in popin) style="popin $scale%" ;; fade) style="popin 100%" ;; esac # windows always fade there too
+  for leaf in windowsIn windowsOut; do
+    # Hyprland counts in tenths of a second.
+    printf 'hl.animation({ leaf = "%s", enabled = true, speed = %s, bezier = "quick", style = "%s" })\n' \
+      "$leaf" "$(look_percent "$ms")" "$style"
+    ms=$((ms * 2 / 3))
+  done
 }
 
 # look_schedule FILE -> "HHMM PATH URL" for each "# wallpaper-at = HH:MM PATH URL" line of a look, by time, ~ expanded.
@@ -175,15 +288,18 @@ EOF
 # write_look_files CONFIG_DIR [PRESET_FILE]: the window style of the look (or the plain one) for every compositor
 # with a config dir. Umbriel and niri reload on their own; Hyprland needs `hyprctl reload`. A look with
 # wallpaper-at lines gets its timer in CONFIG_DIR/systemd/user (look-wallpaper.timer and .service); apply_look_timer
-# starts or stops it.
+# starts or stops it. A look with parts for each screen gets look-screens.service there, which runs at login.
 write_look_files() {
-  local name=off
-  local -a w
+  local name=off own
+  local -a win
   [[ -n "${2:-}" ]] && name=$(basename "$2" .toml)
-  read -ra w <<<"$(look_windows "${2:-}")"
-  if [[ -d "$1/umbriel" ]]; then look_umbriel "$name" "${w[@]}" >"$1/umbriel/look.toml"; fi
-  if [[ -d "$1/niri" ]]; then look_niri "$name" "${w[@]}" >"$1/niri/look.kdl"; fi
-  if [[ -d "$1/hypr" ]]; then look_hypr "$name" "${w[@]}" >"$1/hypr/look.lua"; fi
+  build_look_cursor "${2:-}" || true
+  read -ra win <<<"$(look_windows "${2:-}")"
+  win+=("$(look_cursor "${2:-}")" "$(look_motion "${2:-}")")
+  if [[ -d "$1/umbriel" ]]; then look_umbriel "$name" "${win[@]}" >"$1/umbriel/look.toml"; fi
+  if [[ -d "$1/niri" ]]; then look_niri "$name" "${win[@]}" >"$1/niri/look.kdl"; fi
+  own=$(look_own_cursor "${2:-}")
+  if [[ -d "$1/hypr" ]]; then look_hypr "$name" "${win[@]:0:6}" "$own" "${win[7]}" >"$1/hypr/look.lua"; fi
   local units="$1/systemd/user" timer
   timer=$(look_timer "${2:-}")
   if [[ -n "$timer" ]]; then
@@ -195,11 +311,20 @@ write_look_files() {
   elif grep -qs '^# Written by fedora-noctalia-setup' "$units/look-wallpaper.timer"; then
     rm -f "$units/look-wallpaper.timer" "$units/look-wallpaper.service"
   fi
+  if look_has_screens "${2:-}"; then
+    mkdir -p "$units"
+    printf '%s\n' "# Written by fedora-noctalia-setup (noctalia-preset)." "[Unit]" \
+      "Description=The look's parts for the screens that are on" "After=graphical-session.target" "" "[Service]" \
+      "Type=oneshot" "ExecStart=\"$REPO_DIR/bin/noctalia-preset\" screens" "" "[Install]" \
+      "WantedBy=graphical-session.target" >"$units/look-screens.service"
+  elif grep -qs '^# Written by fedora-noctalia-setup' "$units/look-screens.service"; then
+    rm -f "$units/look-screens.service"
+  fi
   return 0
 }
 
 # apply_look_timer CONFIG_DIR: starts the look's wallpaper timer write_look_files wrote, or stops the one of the last
-# look when this one has none. Nothing happens for looks without one.
+# look when this one has none; look-screens.service likewise. Nothing happens for looks without them.
 apply_look_timer() {
   local units="$1/systemd/user" wants="$1/systemd/user/graphical-session.target.wants/look-wallpaper.timer"
   command -v systemctl >/dev/null 2>&1 || return 0
@@ -209,6 +334,15 @@ apply_look_timer() {
     systemctl --user restart look-wallpaper.timer >/dev/null 2>&1 || true
   elif [[ -L "$wants" ]]; then
     systemctl --user stop look-wallpaper.timer >/dev/null 2>&1 || true
+    rm -f "$wants"
+    systemctl --user daemon-reload >/dev/null 2>&1 || true
+  fi
+  # Only enabled: it is for the next login, noctalia-preset has just done its work for this one.
+  wants="$units/graphical-session.target.wants/look-screens.service"
+  if [[ -f "$units/look-screens.service" ]]; then
+    systemctl --user daemon-reload >/dev/null 2>&1 || true
+    systemctl --user enable look-screens.service >/dev/null 2>&1 || true
+  elif [[ -L "$wants" ]]; then
     rm -f "$wants"
     systemctl --user daemon-reload >/dev/null 2>&1 || true
   fi
@@ -223,6 +357,21 @@ link_palettes() {
   for f in "$REPO_DIR"/config/noctalia/palettes/*.json; do ln -sfn "$f" "$dir/$(basename "$f")"; done
   for f in "$dir"/*.json; do
     if [[ -L "$f" && ! -e "$f" && "$(readlink "$f")" == "$REPO_DIR"/config/noctalia/palettes/* ]]; then rm -f "$f"; fi
+  done
+  return 0
+}
+
+# link_sounds DATA_DIR: the looks' sound themes (config/noctalia/sounds) where Noctalia looks for them. A folder or
+# link of yours with the same name stays; links to themes the repo no longer has are removed.
+link_sounds() {
+  local dir="$1/sounds" d to
+  mkdir -p "$dir"
+  for d in "$REPO_DIR"/config/noctalia/sounds/*/; do
+    d=${d%/} to="$dir/${d##*/}"
+    if [[ ! -e "$to" || (-L "$to" && "$(readlink "$to")" == */config/noctalia/sounds/*) ]]; then ln -sfn "$d" "$to"; fi
+  done
+  for d in "$dir"/*; do
+    if [[ -L "$d" && ! -e "$d" && "$(readlink "$d")" == "$REPO_DIR"/config/noctalia/sounds/* ]]; then rm -f "$d"; fi
   done
   return 0
 }
@@ -299,10 +448,45 @@ icon_theme_installed() {
   return 1
 }
 
+# build_look_icons PRESET_FILE|"": makes the icons no package has (Hotaru's) for a look that uses them, when they are
+# missing or their generator changed in an update.
+build_look_icons() {
+  [[ "$(look_header "${1:-}" icons)" == Hotaru ]] || return 0
+  if ! icon_theme_installed Hotaru; then echo "Making the Hotaru icons; this takes about half a minute, once..." >&2; fi
+  "$LOOK_ICON_BUILDER" make >/dev/null
+}
+
+# update_look_icons PRESET_FILE|"": the same, and squares for the apps installed since.
+update_look_icons() {
+  [[ "$(look_header "${1:-}" icons)" == Hotaru ]] || return 0
+  "$LOOK_ICON_BUILDER" update >/dev/null
+}
+
+# look_cursor_change PRESET_FILE|"" STATE_DIR -> the pointer to set for GTK and KDE apps, or nothing when it stays. A look
+# with a pointer remembers the one from before in STATE_DIR/look-cursor (two lines: the look's, yours), and the next look
+# without one brings yours back. A pointer you picked in the meantime stays.
+look_cursor_change() {
+  local file="$2/look-cursor" now want ours="" yours=""
+  now=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'") || now=""
+  if [[ -f "$file" ]]; then { read -r ours; read -r yours; } <"$file" || true; fi
+  want=$(look_own_cursor "${1:-}")
+  if [[ -n "$want" ]]; then
+    if [[ "$now" != "$ours" ]]; then yours=$now; fi
+    [[ "$yours" == "$want" ]] && yours=""
+    mkdir -p "$2"
+    printf '%s\n%s\n' "$want" "$yours" >"$file"
+    echo "$want"
+  elif [[ -n "$ours" ]]; then
+    rm -f "$file"
+    if [[ "$now" == "$ours" ]]; then echo "${yours:-$LOOK_PLAIN_CURSOR}"; fi
+  fi
+}
+
 # apply_look_desktop PRESET_FILE|"": icons, GTK theme and font for GTK apps, the icons and font for KDE apps too. A
 # look whose icon theme isn't installed (its download failed) shows the plain icons.
 apply_look_desktop() {
-  local cmds icons base font
+  local cmds icons base font cursor before="" rc=0
+  build_look_icons "${1:-}" || true # what is missing then is said below
   cmds=$(look_desktop_settings "${1:-}")
   icons=$(look_icon_theme "${1:-}") base=$(look_header "${1:-}" icons)
   base=${base:-$LOOK_PLAIN_ICONS}
@@ -315,25 +499,34 @@ apply_look_desktop() {
   fi
   icons=$(sed -n 's/.* icon-theme //p' <<<"$cmds")
   if [[ "$icons" == Hotaru ]] && ! icon_theme_installed Hotaru && icon_theme_installed Colloid-Dark; then
-    echo "The Hotaru icons aren't built yet, the look shows Colloid's. Build them with: $REPO_DIR/bin/hotaru-icons on" >&2
+    echo "The Hotaru icons could not be made, so the look shows Colloid's. Try again with: $REPO_DIR/bin/hotaru-icons on" >&2
     cmds=${cmds/icon-theme Hotaru/icon-theme Colloid-Dark} icons=Colloid-Dark
   fi
   if [[ "$icons" != "$LOOK_PLAIN_ICONS" ]] && ! icon_theme_installed "$icons"; then
     echo "The icon theme $icons isn't installed (the installer gets it); the look shows $LOOK_PLAIN_ICONS." >&2
     cmds=${cmds/icon-theme $icons/icon-theme $LOOK_PLAIN_ICONS}
   fi
+  if [[ -f "$STATE_DIR/look-cursor" ]]; then before=$(cat "$STATE_DIR/look-cursor"); fi
+  cursor=$(look_cursor_change "${1:-}" "$STATE_DIR")
+  # As an argument, not in the text: pointer names may have any sign ("Capitaine Cursors (Gruvbox)").
+  # shellcheck disable=SC2016 # expanded by the sh below
+  if [[ -n "$cursor" ]]; then cmds+=$'\n''gsettings set org.gnome.desktop.interface cursor-theme "$1"'; fi
   if [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
-    sh -c "$cmds"
+    sh -c "$cmds" sh "$cursor" || rc=1
   else
-    dbus-run-session -- sh -c "$cmds" # from a TTY there is no session bus yet
+    dbus-run-session -- sh -c "$cmds" sh "$cursor" || rc=1 # from a TTY there is no session bus yet
   fi
+  if ((rc == 0)); then mkdir -p "$STATE_DIR" && look_mark "${1:-}" >"$STATE_DIR/look-applied"; fi
+  # Not set: remember your pointer for the next time.
+  if ((rc)) && [[ -n "$before" ]]; then echo "$before" >"$STATE_DIR/look-cursor"; fi
   icons=$(sed -n 's/.* icon-theme //p' <<<"$cmds")
   if command -v kwriteconfig6 >/dev/null 2>&1; then
     kwriteconfig6 --file kdeglobals --group Icons --key Theme "$icons"
     font=$(look_font "${1:-}")
     kwriteconfig6 --file kdeglobals --group General --key font "${font% *},${font##* }" # KDE writes "Inter,11"
+    if [[ -n "$cursor" ]]; then kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "$cursor"; fi
   fi
-  return 0
+  return $rc
 }
 
 # look_outputs -> "NAME WIDTH HEIGHT" (logical pixels) for each screen that is on, asked from the running compositor.
@@ -363,40 +556,111 @@ look_front_place() {
     printf "%.1f %.1f %.1f %.1f\n", cx, cy, w, h }'
 }
 
-# look_front_toml PRESET_FILE CUTOUT_PNG < look_outputs: the Noctalia config that puts the look's clock behind the
-# cutout on each of these screens: the clock (its settings from the preset) and over it the cutout, exactly where the
-# wallpaper shows the same thing. A sticker doesn't grow with the screen, hence one pair per screen. The look's other
+# look_widget_settings PRESET_FILE TABLE WIDGET -> the settings lines of a widget in the preset (TABLE desktop_widgets or
+# lockscreen_widgets).
+look_widget_settings() {
+  awk -v t="[$2.widget.$3.settings]" '/^\[/ { on = ($0 == t); next } on && /=/' "$1"
+}
+
+# look_widget_order PRESET_FILE TABLE SKIP -> the preset's widgets of TABLE except SKIP, as the end of a widget_order list.
+look_widget_order() {
+  local id
+  while read -r id; do
+    [[ "$id" == "$3" ]] || printf '"%s", ' "$id"
+  done < <(sed -n "s/^\[$2\.widget\.\([A-Za-z0-9_-]*\)\]\$/\1/p" "$1")
+}
+
+# look_front_pair PRESET_FILE TABLE WIDGET CUTOUT_PNG OUTPUT W H -> two widgets for one screen: the clock (its settings from
+# the preset's WIDGET) and over it the cutout, exactly where the wallpaper shows the same thing. Their ids start with
+# look_ on the desktop and look_lock_ on the lock screen.
+look_front_pair() {
+  local size clock points id=${5//[^A-Za-z0-9]/_} prefix=look cx cy bw bh kind type settings
+  local -a xy
+  [[ "$2" == lockscreen_widgets ]] && prefix=look_lock
+  read -r _ size clock points <<<"$(look_header "$1" front)"
+  read -ra xy <<<"$(look_front_box "$points")"
+  for kind in behind front; do
+    if [[ $kind == behind ]]; then
+      type=clock settings=$(look_widget_settings "$1" "$2" "$3")
+      read -r cx cy bw bh <<<"$(look_front_place "${size/x/ }" "$6 $7" "${clock//,/ }" fit)"
+    else
+      type=sticker
+      printf -v settings 'image_path = "%s"\nbackground = false\nopacity = 1.0' "$4"
+      read -r cx cy bw bh <<<"$(look_front_place "${size/x/ }" "$6 $7" "${xy[*]}")"
+    fi
+    printf '\n[%s.widget.%s_%s_%s]\ntype = "%s"\noutput = "%s"\ncx = %s\ncy = %s\nplacement_width = %s.0\nplacement_height = %s.0\nbox_width = %s\nbox_height = %s\n[%s.widget.%s_%s_%s.settings]\n%s\n' \
+      "$2" "$prefix" "$kind" "$id" "$type" "$5" "$cx" "$cy" "$6" "$7" "$bw" "$bh" "$2" "$prefix" "$kind" "$id" "$settings"
+  done
+}
+
+# look_front_toml PRESET_FILE CUTOUT_PNG < look_outputs: the Noctalia config that puts the look's desktop clock behind the
+# cutout on each of these screens. A sticker doesn't grow with the screen, hence one pair per screen. The look's other
 # desktop widgets stay. Nothing without screens.
 look_front_toml() {
-  local widget size clock points name w h id cx cy bw bh kind settings order="" body="" out
-  local -a xy
-  read -r widget size clock points <<<"$(look_header "$1" front)"
-  read -ra xy <<<"$(look_front_box "$points")"
-  settings=$(awk -v t="[desktop_widgets.widget.$widget.settings]" '/^\[/ { on = ($0 == t); next } on && /=/' "$1")
+  local widget name w h id order="" body=""
+  read -r widget _ <<<"$(look_header "$1" front)"
   while read -r name w h; do
-    [[ "$name" =~ ^[A-Za-z0-9._-]+$ && "$w" =~ ^[0-9]+$ && "$h" =~ ^[0-9]+$ ]] || continue
+    look_is_output "$name" "$w" "$h" || continue
     id=${name//[^A-Za-z0-9]/_}
-    for kind in behind front; do
-      if [[ $kind == behind ]]; then
-        read -r cx cy bw bh <<<"$(look_front_place "${size/x/ }" "$w $h" "${clock//,/ }" fit)"
-      else
-        read -r cx cy bw bh <<<"$(look_front_place "${size/x/ }" "$w $h" "${xy[*]}")"
-      fi
-      order+="\"look_${kind}_$id\", "
-      printf -v out '\n[desktop_widgets.widget.look_%s_%s]\ntype = "%s"\noutput = "%s"\ncx = %s\ncy = %s\nplacement_width = %s.0\nplacement_height = %s.0\nbox_width = %s\nbox_height = %s\n[desktop_widgets.widget.look_%s_%s.settings]\n%s\n' \
-        "$kind" "$id" "$([[ $kind == behind ]] && echo clock || echo sticker)" "$name" "$cx" "$cy" "$w" "$h" "$bw" "$bh" \
-        "$kind" "$id" "$([[ $kind == behind ]] && echo "$settings" || printf 'image_path = "%s"\nbackground = false\nopacity = 1.0' "$2")"
-      body+=$out
-    done
+    order+="\"look_behind_$id\", \"look_front_$id\", "
+    body+=$(look_front_pair "$1" desktop_widgets "$widget" "$2" "$name" "$w" "$h")$'\n'
   done
   [[ -n "$order" ]] || return 0
-  while read -r id; do
-    [[ "$id" == "$widget" ]] || order+="\"$id\", "
-  done < <(sed -n 's/^\[desktop_widgets\.widget\.\([A-Za-z0-9_-]*\)\]$/\1/p' "$1")
-  echo "# Written by fedora-noctalia-setup for the look \"$(basename "$1" .toml)\" (noctalia-preset): its clock behind a part"
-  echo "# of the wallpaper. Made for the screens that were on; after adding one, run noctalia-preset again."
+  order+=$(look_widget_order "$1" desktop_widgets "$widget")
   printf '[desktop_widgets]\nwidget_order = [%s]\n%s' "${order%, }" "$body"
 }
+
+# look_lock_toml PRESET_FILE CUTOUT_PNG|"" < look_outputs: the same for the lock screen's clock ("# front-lock") and, with
+# "# login = pill", a slim login box at the bottom of each screen. Without a cutout the preset's own clock stays.
+look_lock_toml() {
+  local widget login name w h id order="" body=""
+  widget=$(look_header "$1" front-lock) login=$(look_header "$1" login)
+  [[ -n "$2" ]] || widget=""
+  while read -r name w h; do
+    look_is_output "$name" "$w" "$h" || continue
+    id=${name//[^A-Za-z0-9]/_}
+    if [[ -n "$widget" ]]; then
+      order+="\"look_lock_behind_$id\", \"look_lock_front_$id\", "
+      body+=$(look_front_pair "$1" lockscreen_widgets "$widget" "$2" "$name" "$w" "$h")$'\n'
+    fi
+    if [[ "$login" == pill ]]; then
+      order+="\"lockscreen-login-box@$name\", "
+      body+=$(look_login_pill "$name" "$w" "$h")$'\n'
+    fi
+  done
+  [[ -n "$order" ]] || return 0
+  order+=$(look_widget_order "$1" lockscreen_widgets "$widget")
+  printf '[lockscreen_widgets]\nwidget_order = [%s]\n%s' "${order%, }" "$body"
+}
+
+# look_login_pill OUTPUT W H -> Noctalia's login box as one slim rounded field.
+look_login_pill() {
+  cat <<EOF
+
+[lockscreen_widgets.widget."lockscreen-login-box@$1"]
+type = "login_box"
+output = "$1"
+cx = $(($2 / 2)).0
+cy = $(($3 * 91 / 100)).0
+placement_width = $2.0
+placement_height = $3.0
+[lockscreen_widgets.widget."lockscreen-login-box@$1".settings]
+layout = "compact"
+show_session_buttons = false
+show_media = false
+show_weather = false
+show_unlock_hint = false
+show_password_reveal = false
+center_password_text = true
+background_radius = 28
+background_opacity = 0.9
+input_radius = 20
+input_opacity = 0.0
+EOF
+}
+
+# look_is_output NAME W H -> 0 for a screen's name and size in whole pixels.
+look_is_output() { [[ "$1" =~ ^[A-Za-z0-9._-]+$ && "$2" =~ ^[0-9]+$ && "$3" =~ ^[0-9]+$ ]]; }
 
 # look_front_box "X,Y X,Y..." -> "LEFT TOP WIDTH HEIGHT" around an outline, with a small margin for its soft edge.
 look_front_box() {
@@ -421,20 +685,85 @@ look_front_cutout() {
     -alpha off -compose CopyOpacity -composite "PNG32:$2" 2>/dev/null
 }
 
-# write_look_front CONFIG_DIR STATE_DIR [PRESET_FILE]: CONFIG_DIR/noctalia/31-look-front.toml and the cutout it shows,
-# for a look with a "# front" line; both go for any other look, or when they can't be made (the look's own clock shows).
+# look_has_screens PRESET_FILE|"" -> 0 when a look has parts made for each screen (write_look_front).
+look_has_screens() { [[ -n "$(look_header "${1:-}" front)$(look_header "${1:-}" login)" ]]; }
+
+# look_screens STATE_DIR -> the screens that are on and, from STATE_DIR/look-screens, those seen before (a dock's), so their
+# parts are there when they come back. Nothing when no compositor answers.
+look_screens() {
+  local now
+  now=$(look_outputs)
+  [[ -n "$now" ]] || return 0
+  { echo "$now"; cat "$1/look-screens" 2>/dev/null || true; } | awk 'NF == 3 && !seen[$1]++' | sort
+}
+
+# write_look_front CONFIG_DIR STATE_DIR [PRESET_FILE]: CONFIG_DIR/noctalia/31-look-front.toml, the parts of a look that are
+# made for each screen, and the cutout they show. Both go for a look without such parts, or when they can't be made (the
+# look's own clocks show).
 write_look_front() {
-  local conf="$1/noctalia/31-look-front.toml" png="$2/look-front.png" toml=""
-  if [[ -n "${3:-}" && -n "$(look_header "$3" front)" ]] && look_front_cutout "$3" "$png"; then
-    toml=$(look_outputs | look_front_toml "$3" "$png")
+  local conf="$1/noctalia/31-look-front.toml" png="$2/look-front.png" toml="" screens
+  if look_has_screens "${3:-}"; then
+    screens=$(look_screens "$2")
+    rm -f "$2/look-front.failed"
+    if [[ -n "$(look_header "$3" front)" ]] && look_front_cutout "$3" "$png"; then
+      toml=$(look_front_toml "$3" "$png" <<<"$screens")$'\n\n'$(look_lock_toml "$3" "$png" <<<"$screens")
+    else
+      rm -f "$png"
+      mkdir -p "$2"
+      look_wallpaper_stamp "$3" >"$2/look-front.failed" # so it isn't tried at every login
+      toml=$(look_lock_toml "$3" "" <<<"$screens")
+    fi
   fi
-  if [[ -n "$toml" ]]; then
-    mkdir -p "$(dirname "$conf")"
-    echo "$toml" >"$conf"
+  if [[ "$toml" == *[![:space:]]* ]]; then
+    mkdir -p "$(dirname "$conf")" "$2"
+    echo "$screens" >"$2/look-screens"
+    {
+      echo "# Written by fedora-noctalia-setup for the look \"$(basename "$3" .toml)\" (noctalia-preset): the parts that are made for each"
+      echo "# screen. A new screen gets them at the next login, or with: noctalia-preset screens"
+      echo "$toml"
+    } >"$conf"
   else
     rm -f "$conf" "$png"
   fi
   return 0
+}
+
+# look_wallpaper_stamp PRESET_FILE -> size and time of the look's wallpaper, or "none".
+look_wallpaper_stamp() {
+  local wall
+  wall=$(look_header "$1" wallpaper)
+  stat -c '%s %Y' "${wall/#\~/$HOME}" 2>/dev/null || echo none
+}
+
+# look_front_fits CONFIG_DIR STATE_DIR PRESET_FILE -> 0 when those parts were made for this look and every screen that is on.
+look_front_fits() {
+  local conf="$1/noctalia/31-look-front.toml" screen
+  grep -qsF "for the look \"$(basename "$3" .toml)\"" "$conf" || return 1
+  # The wallpaper came later than the look: its cutout is still to be made.
+  if [[ -n "$(look_header "$3" front)" && ! -f "$2/look-front.png" &&
+    "$(look_wallpaper_stamp "$3")" != "$(cat "$2/look-front.failed" 2>/dev/null)" ]]; then return 1; fi
+  while read -r screen; do
+    [[ -z "$screen" ]] || grep -qxF "$screen" "$2/look-screens" 2>/dev/null || return 1
+  done < <(look_outputs)
+}
+
+# refresh_look CONFIG_DIR PRESET_FILE: after an update, what the look you already have gained: the icons and pointer of a look
+# that brings its own (once for each change of its header lines, so what you picked since stays), and its parts for each
+# screen. In a running Noctalia those come now, otherwise at the next login.
+refresh_look() {
+  local mark="$STATE_DIR/look-applied" now
+  apply_look_timer "$1"
+  if look_shared && [[ -n "$(look_header "$2" cursor)" ]]; then
+    now=$(look_mark "$2")
+    if [[ "$(cat "$mark" 2>/dev/null)" != "$now" ]]; then apply_look_desktop "$2" || return 1; fi
+  fi
+  if look_has_screens "$2" && pgrep -x noctalia >/dev/null 2>&1; then "$REPO_DIR/bin/noctalia-preset" screens || return 1; fi
+}
+
+# look_mark PRESET_FILE|"" -> a look's name and the header lines apply_look_desktop sets.
+look_mark() {
+  basename "${1:-off}" .toml
+  if [[ -n "${1:-}" ]]; then grep -E '^# (icons|folders|font|cursor) = ' "$1" || true; fi
 }
 
 # look_renamed NAME -> the look that replaced NAME, or nothing.
@@ -495,7 +824,7 @@ forget_look_lock_widgets() {
   [[ -f "$settings" ]] && grep -q '^[[:space:]]*\[lockscreen_widgets' "$settings" || return 1
   while read -r id; do known[$id]=1; done < <(lock_widget_ids "$@")
   while read -r id; do
-    [[ -n "${known[$id]:-}" || "$id" == lockscreen-login-box@* ]] || return 1
+    [[ -n "${known[$id]:-}" || "$id" == lockscreen-login-box@* || "$id" == look_lock_* ]] || return 1
   done < <(saved_lock_widget_ids "$settings")
   awk '
     /^[[:space:]]*\[/ { h = $0; gsub(/[[:space:]]/, "", h); lock = (h ~ /^\[lockscreen_widgets[].]/) }
@@ -527,6 +856,35 @@ forget_look_widgets() {
     { print }' "$settings" >"$settings.tmp" && mv "$settings.tmp" "$settings"
 }
 
+# look_widgets_shown CONFIG_DIR PRESET_FILE|"" SETTINGS_TOML -> 0 when the widgets Noctalia saved are the ones this look has
+# now (its own, or the parts made for each screen in 31-look-front.toml), or when it saved none.
+look_widgets_shown() {
+  local front="$1/noctalia/31-look-front.toml" table saved want
+  for table in desktop_widgets lockscreen_widgets; do
+    if [[ $table == desktop_widgets ]]; then saved=$(saved_widget_ids "$3"); else saved=$(saved_lock_widget_ids "$3"); fi
+    saved=$(grep -v '^lockscreen-login-box@' <<<"$saved" | sort)
+    [[ -n "$saved" ]] || continue
+    want=$(awk -v t="[$table]" '/^\[/ { on = ($0 == t) } on && /^widget_order/' "$front" 2>/dev/null | grep -o '"[^"]*"' | tr -d '"') || want=""
+    if [[ -z "$want" && -n "${2:-}" ]]; then want=$(sed -n "s/^\[$table\.widget\.\([A-Za-z0-9_-]*\)\]\$/\1/p" "$2"); fi
+    [[ "$saved" == "$(grep -v '^lockscreen-login-box@' <<<"$want" | sort)" ]] || return 1
+  done
+}
+
+# show_look_widgets CONFIG_DIR PRESET_FILE|"" SETTINGS_TOML PRESET_DIR...: after a switch, forgets the widgets Noctalia
+# saved (forget_look_widgets). It saves them by itself while it reads the new look, sometimes a moment later and from
+# before the switch, so this looks again for a second and a half. Returns 0 when it removed some.
+show_look_widgets() {
+  local dir=$1 file=$2 settings=$3 i rc=1
+  shift 3
+  for ((i = 0; i < 6; i++)); do
+    if ((i == 0)) || ! look_widgets_shown "$dir" "$file" "$settings"; then
+      if forget_look_widgets "$settings" "$@"; then rc=0; elif ((i > 0)); then break; fi
+    fi
+    if ((i < 5)); then sleep "${LOOK_SETTLE:-0.3}"; fi
+  done
+  return $rc
+}
+
 # toml_keys FILE -> every key of a TOML file as a dotted path (table.key), for the simple TOML Noctalia writes.
 toml_keys() {
   awk '
@@ -545,7 +903,7 @@ look_overrides() {
   [[ -f "$2" ]] || return 0
   while read -r id; do known[$id]=1; done < <(sed -n 's/^\[lockscreen_widgets\.widget\.\([A-Za-z0-9_-]*\)\]$/\1/p' "$1")
   while read -r id; do
-    [[ -n "${known[$id]:-}" || "$id" == lockscreen-login-box@* ]] || own=1
+    [[ -n "${known[$id]:-}" || "$id" == lockscreen-login-box@* || "$id" == look_lock_* ]] || own=1
   done < <(saved_lock_widget_ids "$2")
   ((own)) || skip='^(wallpaper|lockscreen_widgets)\.'
   comm -12 <(toml_keys "$1" | sort -u) <(toml_keys "$2" | sort -u) | { grep -Ev "$skip" || true; } | cut -d. -f1-2 |

@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Synthesises Hotaru's sounds: a small wind bell and struck wood. sounds.py OUT_DIR writes the five events Noctalia
+plays. The results are in config/noctalia/sounds/Hotaru; run this only to change them (needs numpy and ffmpeg)."""
+import os
+import subprocess
+import sys
+
+import numpy as np
+
+RATE = 48000
+
+
+def strike(freq, partials, attack=0.002):
+    """One struck body: PARTIALS are (frequency ratio, loudness, seconds until it has faded to a third)."""
+    length = max(p[2] for p in partials) * 6
+    t = np.arange(int(length * RATE)) / RATE
+    out = sum(a * np.exp(-t / d) * np.sin(2 * np.pi * freq * r * t) for r, a, d in partials if freq * r < RATE / 2.2)
+    return out * np.minimum(1, t / attack)
+
+
+def mix(seconds, *parts):
+    """PARTS are (start in seconds, loudness, sound); the end is faded out so it never clicks."""
+    out = np.zeros(int(seconds * RATE))
+    for start, loud, sound in parts:
+        i = int(start * RATE)
+        n = min(len(sound), len(out) - i)
+        out[i:i + n] += loud * sound[:n]
+    fade = min(len(out) // 4, int(0.12 * RATE))
+    out[-fade:] *= np.linspace(1, 0, fade) ** 2
+    return out
+
+
+def bell(f):  # glass: long, clear, two close partials that beat a little
+    return strike(f, ((1, 1, .30), (1.004, .5, .30), (2.76, .28, .10), (5.4, .08, .035)), .003)
+
+
+def bar(f):  # a wooden bar, like a marimba
+    return strike(f, ((1, 1, .13), (3.93, .22, .035), (9.2, .05, .010)), .003)
+
+
+def clap(f):  # two pieces of hardwood
+    return strike(f, ((1, 1, .014), (1.53, .7, .010), (2.61, .5, .006), (4.3, .25, .003)), .0006)
+
+
+# name: (peak in dBFS, sound)
+SOUNDS = {
+    "message-new-instant": (-17, mix(1.4, (0, 1, bell(1174.7)), (.17, .6, bell(1568.0)))),
+    "audio-volume-change": (-15, mix(.09, (0, 1, clap(720)))),
+    "power-plug": (-16, mix(.9, (0, .8, bar(392.0)), (.13, 1, bar(587.3)))),
+    "power-unplug": (-16, mix(.9, (0, .8, bar(587.3)), (.13, 1, bar(392.0)))),
+    "screen-capture": (-10, mix(.3, (0, .55, clap(980)), (.075, 1, clap(1120)))),
+}
+
+
+def main(out):
+    os.makedirs(out, exist_ok=True)
+    for name, (peak, sound) in SOUNDS.items():
+        pcm = (sound / np.abs(sound).max() * 10 ** (peak / 20) * 32767).astype("<i2").tobytes()
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-map_metadata", "-1",
+                        "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "libvorbis", "-q:a", "5", os.path.join(out, name + ".oga")], input=pcm, check=True)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("usage: sounds.py OUT_DIR")
+    main(sys.argv[1])
