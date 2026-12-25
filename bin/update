@@ -18,4 +18,11 @@ fwupdmgr update -y --no-reboot-check || echo "No firmware updates."
 log "fedora-noctalia-setup defaults"
 git -C "$REPO_DIR" pull --ff-only
 "$REPO_DIR/install.sh" --plain
+# Runtimes no Flatpak uses any more and packages only installed for something that is gone. Both list what they would
+# remove and ask first (dnf defaults to no); unattended runs (ASSUME, no terminal) leave them alone.
+if [[ -z "${ASSUME:-}" && -t 0 ]]; then
+  log "Leftovers"
+  sudo flatpak uninstall --unused || warn "Unused Flatpak runtimes were kept."
+  sudo dnf autoremove || warn "Unneeded packages were kept."
+fi
 log "If firmware or the kernel was updated, reboot to finish: systemctl reboot"

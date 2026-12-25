@@ -58,4 +58,20 @@ assert_true "Ghostty's service becomes Type=notify"     grep -qx 'Type=notify' <
 # shellcheck disable=SC2016 # $MAINPID is systemd's, not the shell's
 assert_true "a reload still sends SIGUSR2"              grep -qxF 'ExecReload=/bin/kill -USR2 $MAINPID' <<<"$dropin"
 assert_true "the drop-in sits next to the user unit"    grep -q '^/etc/systemd/user/app-com.mitchellh.ghostty.service.d/.*\.conf$' <<<"$GHOSTTY_DROPIN"
+
+# The firewall opens only for the chosen apps; KDE Connect is always installed.
+assert_eq "service kdeconnect" "$(SOFTWARE_ITEMS="firefox" firewall_rules)" "without LocalSend, Syncthing or Steam only KDE Connect gets in"
+fw=$(SOFTWARE_ITEMS="localsend syncthing steam" firewall_rules)
+assert_true "LocalSend receives files"        grep -qx 'port 53317/tcp' <<<"$fw"
+assert_true "LocalSend finds devices"         grep -qx 'port 53317/udp' <<<"$fw"
+assert_true "Syncthing syncs"                 grep -qx 'service syncthing' <<<"$fw"
+assert_true "Steam streams and copies games"  grep -qx 'service steam-streaming' <<<"$fw"
+assert_true "every rule is a service or a port" bash -c '! grep -vE "^(service [a-z-]+|port [0-9]+/(tcp|udp))$"' <<<"$fw"
+# firewalld only knows the services it ships; a misspelled one would stop the install.
+if [[ -d /usr/lib/firewalld/services ]]; then
+  while read -r kind name; do
+    [[ "$kind" == service ]] || continue
+    assert_true "firewalld has a $name service" test -f "/usr/lib/firewalld/services/$name.xml"
+  done <<<"$fw"
+fi
 finish

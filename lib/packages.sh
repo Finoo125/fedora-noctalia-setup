@@ -38,7 +38,8 @@ DNF_MEDIA=(libva-utils)
 DNF_AMD=(mesa-va-drivers-freeworld)
 DNF_SYSTEM=(fuse-libs avahi nss-mdns
   NetworkManager-openvpn-gnome NetworkManager-openconnect-gnome wireguard-tools fprintd fprintd-pam
-  snapper btrfs-assistant btrfsmaintenance smartmontools libdnf5-plugin-actions fwupd thermald intel-lpmd inotify-tools)
+  snapper btrfs-assistant btrfsmaintenance smartmontools libdnf5-plugin-actions fwupd thermald intel-lpmd inotify-tools
+  systemd-oomd-defaults)
 DNF_NVIDIA=(akmod-nvidia xorg-x11-drv-nvidia-cuda xorg-x11-drv-nvidia-libs.i686 xorg-x11-drv-nvidia-power
   libva-nvidia-driver switcheroo-control)
 DNF_SECUREBOOT=(kmodtool akmods mokutil openssl)
