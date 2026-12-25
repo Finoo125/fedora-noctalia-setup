@@ -301,6 +301,8 @@ assert_true "a light look sets the light GTK theme" grep -qx 'gtk-theme adw-gtk3
 run fetch studio 2>/dev/null
 assert_true "fetch only downloads"            test -f "$tmp/home/Pictures/Wallpapers/wallhaven-1qqwq3.jpg"
 assert_eq "$tmp/home/Pictures/Wallpapers/wallhaven-9o6py8.png" "$(cat "$tmp/home/wallpaper")" "fetch doesn't switch the look"
+# hanami's icon theme, so a PC without Papirus (GitHub's) doesn't get the note that it is missing.
+mkdir -p "$tmp/home/.local/share/icons/Papirus-Light"; : >"$tmp/home/.local/share/icons/Papirus-Light/index.theme"
 mkdir -p "$tmp/home/.local/state/noctalia"
 printf '[wallpaper.default]\npath = "x"\n' >"$tmp/home/.local/state/noctalia/settings.toml"
 assert_eq "preset hanami active" "$(run hanami 2>&1)" "Settings that don't touch the look: nothing to say"
