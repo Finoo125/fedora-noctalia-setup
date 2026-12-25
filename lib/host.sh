@@ -89,6 +89,7 @@ noctalia_templates_toml() {
   look_shared && return 0
   ids=$(sed -n 's/^builtin_ids *= *\[\(.*\)\].*/\1/p' "$1" | tr -d ' "' | tr ',' '\n' |
     grep -vxF -f <(tr ' ' '\n' <<<"$SHARED_TEMPLATES") | sed 's/.*/"&"/' | paste -sd, - | sed 's/,/, /g')
-  printf '\n# Next to %s: its GTK and KDE apps keep their own colors.\n[theme.templates]\nbuiltin_ids = [%s]\n' \
+  # Noctalia also writes its dark or light mode to GNOME's own setting (color-scheme) when it starts; not here.
+  printf '\n# Next to %s: its GTK and KDE apps keep their own colors.\n[theme]\nsync_color_scheme = false\n\n[theme.templates]\nbuiltin_ids = [%s]\n' \
     "${HOST_LABEL:-another desktop}" "$ids"
 }

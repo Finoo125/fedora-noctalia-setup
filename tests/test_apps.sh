@@ -36,4 +36,22 @@ echo 2000-01-01 >"$tmp/icons/Colloid-Dark/.fedora-noctalia-setup-tag"
 # shellcheck disable=SC2016 # the inner bash expands $1
 assert_false "an older one is" bash -c \
   'source lib/common.sh; source lib/apps.sh; ICON_DIR=$1; git() { exit 7; }; install_icon_theme' _ "$tmp/icons"
+
+# A download that fails doesn't stop the others. Not "( ... ) ||": there bash ignores the set -e that try_app relies on.
+(
+  before=$FAILS STATE_DIR=$(mktemp -d) SOFTWARE_ITEMS="jetbrains claude"
+  source lib/catalog.sh
+  for id in $(chosen_items); do eval "${CAT_PACKAGES[$id]}() { echo $id; }"; done
+  first=$(chosen_items | head -1); eval "${CAT_PACKAGES[$first]}() { false; echo went on; }"
+  # shellcheck disable=SC2317,SC2329 # called by install_apps
+  install_nerd_font() { return 1; }; install_marcellus() { :; }; install_cursors() { :; }; install_icon_theme() { echo last; }
+  out=$(install_apps 2>/dev/null)
+  assert_eq "$(chosen_items | tail -1) last" "$(tr '\n' ' ' <<<"$out" | sed 's/ $//')" "the other apps are installed"
+  assert_eq "${CAT_LABEL[$first]},JetBrains Mono Nerd Font" "$(failed_labels | paste -sd,)" "what failed is listed"
+  assert_false "its service isn't switched on" item_ready "$first"
+  rm -rf "$STATE_DIR"
+  [[ $FAILS -eq $before ]]
+)
+# shellcheck disable=SC2181 # see above
+if [[ $? -ne 0 ]]; then FAILS=$((FAILS + 1)); fi
 finish

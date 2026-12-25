@@ -74,4 +74,5 @@ if [[ -d /usr/lib/firewalld/services ]]; then
     assert_true "firewalld has a $name service" test -f "/usr/lib/firewalld/services/$name.xml"
   done <<<"$fw"
 fi
+assert_true "KDE's video bridge starts in Plasma only" grep -qx "ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE" <<<"$(videobridge_dropin)"
 finish

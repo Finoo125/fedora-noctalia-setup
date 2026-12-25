@@ -59,6 +59,7 @@ assert_true "the templates are listed again" grep -q '^builtin_ids = \[' <<<"$te
 assert_false "without GTK 3"            grep -q '"gtk3"' <<<"$templates"
 assert_false "without GTK 4"            grep -q '"gtk4"' <<<"$templates"
 assert_false "without the KDE scheme"   grep -q '"kcolorscheme"' <<<"$templates"
+assert_true "GNOME's own dark or light mode stays" grep -qx "sync_color_scheme = false" <<<"$templates"
 assert_true "the terminals keep theirs" grep -q '"ghostty"' <<<"$templates"
 assert_eq "$(sed -n 's/^builtin_ids *= *\[\(.*\)\].*/\1/p' config/noctalia/00-fedora-noctalia.toml | tr ',' '\n' | grep -c .)" \
   "$(($(sed -n 's/^builtin_ids = \[\(.*\)\]/\1/p' <<<"$templates" | tr ',' '\n' | grep -c .) + 3))" "only those three are left out"
@@ -67,6 +68,7 @@ assert_eq "" "$(noctalia_templates_toml config/noctalia/00-fedora-noctalia.toml)
 unset SHARE_LOOK
 assert_false "Plasma's KWallet stays on" grep -q kwalletrc <<<"$(kde_settings Classic-pointer 32 plasma)"
 assert_true "on a machine of its own KWallet goes off (gnome-keyring is the keyring)" grep -q kwalletrc <<<"$(kde_settings Classic-pointer 32 "")"
+assert_eq "umbriel ghostty luciole" "$(default_items | paste -sd' ')" "only the tiling desktop, a terminal and a file manager are ticked"
 assert_false "no second fallback desktop by default" grep -qxE 'plasma|gnome' <<<"$(default_items)"
 ( unset SOFTWARE_ITEMS; ! item_on plasma ) && r=0 || r=1
 assert_eq 0 "$r" "Plasma isn't installed next to GNOME unless ticked"
@@ -90,6 +92,7 @@ HOST_DESKTOP="" HOST_LABEL=""
 assert_true "the Noctalia login screen" noctalia_greeter_wanted
 assert_true "the look everywhere" look_shared
 assert_true "every default" default_changed files
+assert_true "the recommended apps" grep -qx steam <<<"$(default_items)"
 assert_true "the Plasma fallback by default" grep -qx plasma <<<"$(default_items)"
 
 # The choices file keeps both answers.

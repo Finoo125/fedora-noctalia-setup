@@ -208,6 +208,18 @@ setup_power() {
 # cpu_is_intel CPUINFO -> 0 on an Intel CPU. thermald only supports Intel; on AMD it refuses to start.
 cpu_is_intel() { grep -q '^vendor_id[[:space:]]*:[[:space:]]*GenuineIntel' "$1"; }
 
+# videobridge_dropin -> a drop-in for KDE's Xwayland Video Bridge (screen sharing for X11 apps), which comes with Fedora's
+# KDE edition and starts in every session. Only KWin hides its window; in our compositors it is a big black tile. So it
+# starts in Plasma only.
+VIDEOBRIDGE_DROPIN=/etc/systemd/user/app-org.kde.xwaylandvideobridge@autostart.service.d/10-fedora-noctalia-setup.conf
+videobridge_dropin() {
+  cat <<'EOF'
+# Written by fedora-noctalia-setup/install.sh.
+[Unit]
+ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE
+EOF
+}
+
 # ghostty_service_dropin -> a drop-in for Ghostty's user service. Ghostty 1.3 tells systemd it is ready before it
 # handles SIGUSR2, and systemd 258+ then refuses to start a notify-reload service ("lacks handler for reload signal",
 # ghostty-org/ghostty#14398). As a plain notify service it starts; a reload still sends SIGUSR2.
@@ -236,14 +248,14 @@ setup_system() {
   setup_greeter
   setup_fingerprint
   setup_snapper
-  setup_icons
+  try_app "" "the yellow Papirus folders" setup_icons
   setup_power
   sudo systemctl enable --now bluetooth avahi-daemon tuned tuned-ppd fwupd-refresh.timer
-  if item_on printing; then sudo systemctl enable --now cups; fi
+  if item_ready printing; then sudo systemctl enable --now cups; fi
   # Drivers from the scanner that need a service or a group.
-  if driver_on smartcard; then sudo systemctl enable --now pcscd.socket; fi
-  if driver_on amd-lact; then sudo systemctl enable --now lactd; fi
-  if driver_on razer; then sudo usermod -aG plugdev "$USER"; fi
+  if driver_ready smartcard; then sudo systemctl enable --now pcscd.socket; fi
+  if driver_ready amd-lact; then sudo systemctl enable --now lactd; fi
+  if driver_ready razer; then sudo usermod -aG plugdev "$USER"; fi
   if cpu_is_intel /proc/cpuinfo; then
     sudo systemctl enable --now thermald
     # Low Power Mode Daemon: keeps light work on the efficient cores of hybrid Intel CPUs (Meteor Lake and newer,
@@ -256,13 +268,14 @@ setup_system() {
   write_root /etc/sysctl.d/60-fedora-noctalia-setup-gaming.conf 'kernel.split_lock_mitigate = 0'
   sudo sysctl -q -p /etc/sysctl.d/60-fedora-noctalia-setup-gaming.conf || warn "The split-lock setting applies after a reboot."
   # Docker starts on first use instead of at boot, where it made boot wait ~7 s for the network.
-  if item_on docker; then
+  if item_ready docker; then
     sudo systemctl disable docker.service
     sudo systemctl enable docker.socket
     sudo usermod -aG docker "$USER"
   fi
+  write_root "$VIDEOBRIDGE_DROPIN" "$(videobridge_dropin)"
   # Ghostty keeps one instance running per user, so Super+Return opens windows instantly.
-  if item_on ghostty; then
+  if item_ready ghostty; then
     write_root "$GHOSTTY_DROPIN" "$(ghostty_service_dropin)"
     sudo systemctl --global enable app-com.mitchellh.ghostty.service
   fi

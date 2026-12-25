@@ -81,10 +81,15 @@ terra_allow() {
   printf '%s*,' "${pkgs[@]}" | sed 's/,$//'
 }
 
+# base_dnf_packages -> the packages every install gets, whatever is chosen.
+base_dnf_packages() {
+  printf '%s\n' "${DNF_DESKTOP[@]}" "${DNF_APPS[@]}" "${DNF_STORAGE[@]}" "${DNF_CLI[@]}" "${DNF_SYSTEM[@]}"
+}
+
 # main_dnf_packages -> the packages install_packages installs in one dnf transaction, one per line: the base plus
 # the chosen apps.
 main_dnf_packages() {
-  printf '%s\n' "${DNF_DESKTOP[@]}" "${DNF_APPS[@]}" "${DNF_STORAGE[@]}" "${DNF_CLI[@]}" "${DNF_SYSTEM[@]}"
+  base_dnf_packages
   { chosen_by_source rpm; chosen_driver_packages rpm; } | awk '!seen[$0]++'
 }
 
@@ -125,7 +130,7 @@ setup_repos() {
       "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${fedora}.noarch.rpm"
   fi
   # COPRs only for what is chosen (Hyprland); fedora-hyprland's Hyprland COPR goes when Hyprland isn't.
-  for repo in $(chosen_by_source copr); do sudo dnf copr enable -y "$repo"; done
+  for repo in $(chosen_by_source copr); do try_app "" "the COPR $repo" sudo dnf copr enable -y "$repo"; done
   if ! chosen_by_source copr | grep -qx "$OLD_COPR" && grep -q "^$OLD_COPR_ID " <<<"$(dnf repo list --all 2>/dev/null)"; then
     sudo dnf copr remove -y "$OLD_COPR"
   fi
@@ -139,8 +144,8 @@ setup_repos() {
     sudo dnf config-manager setopt "$repo.enabled=0"
   done
   # Vendor repos (Docker, VS Code, Brave, ...) only for the apps chosen from them.
-  for repo in $(chosen_by_source repo); do setup_vendor_repo "$repo"; done
-  sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  for repo in $(chosen_by_source repo); do try_app "" "the package source for $repo" setup_vendor_repo "$repo"; done
+  try_app "" "adding Flathub" sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 }
 
 # swap_renamed_packages: replaces installed packages by their new name, when the new one is wanted.
@@ -155,13 +160,35 @@ swap_renamed_packages() {
   done
 }
 
+# install_one_by_one: after the one big transaction failed. dnf installs nothing when a single package is missing or
+# broken, so the desktop goes in first (without it there is nothing to log in to: a failure stops the install), then each
+# app and driver on its own; what fails is listed at the end.
+install_one_by_one() {
+  local id session
+  local -a pkgs
+  warn "Not everything could be installed in one go. Installing the desktop first, then each app on its own."
+  session=$(default_for session)
+  mapfile -t pkgs < <(base_dnf_packages; SOFTWARE_ITEMS="$session" chosen_by_source rpm)
+  sudo dnf install -y "${pkgs[@]}"
+  for id in $(chosen_items); do
+    mapfile -t pkgs < <(SOFTWARE_ITEMS="$id" chosen_by_source rpm)
+    if [[ "$id" == "$session" ]] || ((${#pkgs[@]} == 0)); then continue; fi
+    try_app "$id" "${CAT_LABEL[$id]}" sudo dnf install -y "${pkgs[@]}"
+  done
+  for id in "${DRV_IDS[@]}"; do
+    if ! driver_on "$id"; then continue; fi
+    mapfile -t pkgs < <(DRIVER_ITEMS="$id" chosen_driver_packages rpm)
+    if ((${#pkgs[@]})); then try_app "$id" "${DRV_LABEL[$id]}" sudo dnf install -y "${pkgs[@]}"; fi
+  done
+}
+
 install_packages() {
-  local pkgs
+  local pkgs id
   mapfile -t pkgs < <(main_dnf_packages)
   swap_renamed_packages
   # The key must exist before the drivers' modules are built, or Secure Boot refuses them.
   if akmod_driver_on; then driver_key_setup || warn "The key for the drivers built on this PC isn't set up; Secure Boot will refuse them until it is."; fi
-  sudo dnf install -y "${pkgs[@]}"
+  if ! sudo dnf install -y "${pkgs[@]}"; then install_one_by_one; fi
   build_akmod_drivers
   # RPM Fusion's full ffmpeg replaces Fedora's ffmpeg-free; the multimedia group adds the matching GStreamer plugins.
   sudo dnf install -y --allowerasing ffmpeg
@@ -173,9 +200,12 @@ install_packages() {
   # Minimal Install leaves out the firmware for Wi-Fi, Bluetooth and audio chips (e.g. Intel iwlwifi).
   sudo dnf group install -y hardware-support
   # The Qt theme and the chosen fallback desktops, without weak dependencies (no login manager, no extra apps).
-  local -a fallback
-  mapfile -t fallback < <(chosen_by_source noweak)
-  sudo dnf install -y --setopt=install_weak_deps=False "${DNF_QT_THEME[@]}" "${fallback[@]}"
+  sudo dnf install -y --setopt=install_weak_deps=False "${DNF_QT_THEME[@]}"
+  for id in $(chosen_items); do
+    if [[ "${CAT_SOURCE[$id]}" != noweak ]]; then continue; fi
+    mapfile -t pkgs < <(SOFTWARE_ITEMS="$id" chosen_by_source noweak)
+    try_app "$id" "${CAT_LABEL[$id]}" sudo dnf install -y --setopt=install_weak_deps=False "${pkgs[@]}"
+  done
   remove_replaced_apps
 }
 
@@ -249,10 +279,19 @@ moved_flatpaks() {
   done
 }
 
+# install_flatpak APP: one app from Flathub, unless it is there already.
+install_flatpak() { flatpak info "$1" >/dev/null 2>&1 || sudo flatpak install -y --noninteractive flathub "$1"; }
+
 install_flatpaks() {
+  local id
   local -a apps
   mapfile -t apps < <(chosen_by_source flatpak)
-  sudo flatpak install -y --noninteractive flathub "${apps[@]}" "${FLATPAK_THEMES[@]}"
+  if ! sudo flatpak install -y --noninteractive flathub "${apps[@]}" "${FLATPAK_THEMES[@]}"; then
+    for id in $(chosen_items); do
+      if [[ "${CAT_SOURCE[$id]}" == flatpak ]]; then try_app "$id" "${CAT_LABEL[$id]}" install_flatpak "${CAT_PACKAGES[$id]}"; fi
+    done
+    for id in "${FLATPAK_THEMES[@]}"; do try_app "" "the theme for older GTK Flatpaks ($id)" install_flatpak "$id"; done
+  fi
   # Cursors (and icons) installed for your user live in ~/.local/share/icons, which Flatpaks can't see otherwise.
   # Noctalia's colors: GTK apps read them from gtk-3.0/gtk-4.0, Qt apps from kdeglobals through the KDE runtime's
   # platform theme, like the desktop itself (without it Qt Flatpaks get Qt's plain look).
