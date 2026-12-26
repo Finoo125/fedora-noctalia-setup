@@ -420,7 +420,7 @@ TUI_EXTRAS=("fingerprint|Fingerprint login|Unlock sudo, the login and the lock s
 declare -gA TUI_ON TUI_OFF_WHY TUI_DEFAULT TUI_INSTALLED TUI_PV_CACHE
 ROLES=(terminal browser files editor session)
 # Starting values; tui_main and tui_detect set the real ones.
-TUI_MODE=16 TUI_RETURNING="" TUI_OVERLAY="" TUI_QUICK="" TUI_DEFAULTS_SET="" TUI_FULL_LOG="" TUI_FOOT_HELP="" TUI_DIM=""
+TUI_MODE=16 TUI_NO_LOOK="" TUI_RETURNING="" TUI_OVERLAY="" TUI_QUICK="" TUI_DEFAULTS_SET="" TUI_FULL_LOG="" TUI_FOOT_HELP="" TUI_DIM=""
 TUI_SPENT=0 TUI_CHOICE=exit TUI_JUMP="" TUI_DONE_BTNS=()
 TUI_DRIVER_IDS="" TUI_EXTRA_IDS="fingerprint home-snapshots grub-btrfs " TUI_QBTN=1 TUI_BTN=0
 
@@ -447,10 +447,23 @@ tui_defaults() {
   [[ "$TUI_ROOT_FS" == btrfs ]] || TUI_OFF_WHY[grub-btrfs]="/ not on btrfs"
   [[ -f "$STATE_DIR/grub-btrfs-version" ]] && TUI_OFF_WHY[grub-btrfs]="already on"
   for key in "${!TUI_OFF_WHY[@]}"; do TUI_ON[$key]=""; done
-  PRESET_CHOICE=$(basename "$(readlink "$HOME/.config/noctalia/30-preset.toml" 2>/dev/null || echo glass.toml)" .toml)
-  # A look renamed in an update shows as its successor.
-  PRESET_CHOICE=$(look_renamed "$PRESET_CHOICE" || echo "$PRESET_CHOICE")
+  PRESET_CHOICE=$(tui_current_look) TUI_NO_LOOK=""
+  if [[ "$PRESET_CHOICE" == off ]]; then TUI_NO_LOOK=1; fi
   TUI_DEFAULTS_SET=""
+}
+
+# tui_current_look -> the look ticked at the start: yours (one renamed in an update as its successor), "off" when our
+# setup is here without one, glass on a new install.
+tui_current_look() {
+  local name dir="$HOME/.config/noctalia"
+  if name=$(readlink "$dir/30-preset.toml" 2>/dev/null); then
+    name=$(basename "$name" .toml)
+    look_renamed "$name" || echo "$name"
+  elif [[ -f "$dir/10-fedora-noctalia-local.toml" ]]; then
+    echo off
+  else
+    echo glass
+  fi
 }
 
 # tui_sync: SOFTWARE_ITEMS and DEFAULT_<ROLE> from the ticks. A default that was unticked moves to the first
@@ -542,7 +555,7 @@ tui_found() {
 }
 
 tui_screen_welcome() {
-  local n pw=34 pcol tw quick
+  local n pw=34 pcol tw quick label note
   tui_frame_begin
   TUI_PROGRESS="1 ${#TUI_WIZARD[@]}"
   tui_topbar "Welcome $G_DOT $(tui_step 0)"
@@ -553,8 +566,10 @@ tui_screen_welcome() {
     pcol=$((TUI_C0 + TUI_CW - pw)) tw=$((TUI_CW - pw - 4))
     tui_put "$TUI_R0" "$pcol" "$pw" "muted,,b" "YOUR DESKTOP, AS INSTALLED"
     tui_preview $((TUI_R0 + 2)) "$pcol" "$pw" 10 "$PRESET_CHOICE"
-    tui_put $((TUI_R0 + 13)) "$pcol" ${#PRESET_CHOICE} "bright,,b" "$PRESET_CHOICE"
-    tui_put $((TUI_R0 + 13)) $((pcol + ${#PRESET_CHOICE} + 1)) $((pw - ${#PRESET_CHOICE} - 1)) muted "$G_DOT change it on the Look page"
+    label=$(look_label "$PRESET_CHOICE")
+    tui_put $((TUI_R0 + 13)) "$pcol" ${#label} "bright,,b" "$label"
+    if ((${#label} < 12)); then note="$G_DOT change it on the Look page"; else note="$G_DOT Look page"; fi
+    tui_put $((TUI_R0 + 13)) $((pcol + ${#label} + 1)) $((pw - ${#label} - 1)) muted "$note"
     tui_swatches $((TUI_R0 + 14)) "$pcol" "$PRESET_CHOICE" 1
   fi
   TUI_ROW=$TUI_R0 TUI_TW=$tw
@@ -729,7 +744,8 @@ tui_screen_list() {
   fi
 }
 
-# Presets: TUI_PRESETS=(name...), TUI_PRESET_DESC[name]=description; "off" is the plain look.
+# Presets: TUI_PRESETS=(name...), TUI_PRESET_DESC[name]=description; "off" is no look, only
+# for those who have none now: whoever wants it plain picks noctalia.
 tui_load_presets() {
   local mark name desc
   TUI_PRESETS=()
@@ -738,12 +754,13 @@ tui_load_presets() {
     TUI_PRESETS+=("$name")
     TUI_PRESET_DESC[$name]=$desc
   done < <("$REPO_DIR/bin/noctalia-preset" 2>/dev/null | sed 's/^ /-/')
+  [[ -n "$TUI_NO_LOOK" ]] || return 0
   TUI_PRESETS+=(off)
-  TUI_PRESET_DESC[off]="no look: Noctalia's Ayu palette and the first wallpaper of the list."
+  TUI_PRESET_DESC[off]="no look, as you have it now. For Noctalia's own colors, bar and wallpaper pick noctalia (standard)."
 }
 
 tui_screen_look() {
-  local i name r style mark desc first rest pcol pw ph mode listw=30 sel_style bg bottom=$TUI_R1 rows
+  local i name r style mark desc first rest pcol pw ph mode label listw=34 sel_style bg bottom=$TUI_R1 rows
   tui_frame_begin
   TUI_PROGRESS="$((TUI_PAGE + 1)) ${#TUI_WIZARD[@]}"
   tui_topbar "Look & keys $G_DOT $(tui_step "$TUI_PAGE")"
@@ -769,17 +786,18 @@ tui_screen_look() {
     tui_put "$r" "$TUI_C0" "$listw" "$style" "$(printf '%*s' "$listw" '')"
     ((i == TUI_SEL)) && tui_put "$r" "$TUI_C0" 1 "accent,$bg,b" "$G_PTR"
     tui_put "$r" $((TUI_C0 + 2)) ${#mark} "accent,$bg,b" "$mark"
-    [[ "$name" == off ]] && name="none, plain Ayu"
-    tui_put "$r" $((TUI_C0 + 3 + ${#mark})) 16 "$style" "$name"
-    if [[ "$name" != "none, plain Ayu" ]]; then
-      tui_swatches "$r" $((TUI_C0 + 20)) "$name" 1
+    if [[ "$name" == off ]]; then label="none, plain Ayu"; else label=$(look_label "$name"); fi
+    tui_put "$r" $((TUI_C0 + 3 + ${#mark})) 19 "$style" "$label"
+    if [[ "$name" != off ]]; then
+      tui_swatches "$r" $((TUI_C0 + 24)) "$name" 1
       mode=$(look_mode "$REPO_DIR/config/noctalia/presets/$name.toml")
-      [[ "$mode" == light && -n "$G_SUN" ]] && tui_put "$r" $((TUI_C0 + 27)) 1 "muted,$bg" "$G_SUN"
+      [[ "$mode" == light && -n "$G_SUN" ]] && tui_put "$r" $((TUI_C0 + 31)) 1 "muted,$bg" "$G_SUN"
     fi
     tui_hit "$r" "$TUI_C0" "$listw" "row $i"
     r=$((r + 1))
   done
   name=${TUI_PRESETS[TUI_SEL]}
+  if [[ "$name" == off ]]; then label="none"; else label=$(look_label "$name"); fi
   desc=${TUI_PRESET_DESC[$name]}
   first=${desc%%. *} rest=${desc#*. }
   [[ "$rest" == "$desc" ]] && rest=""
@@ -791,8 +809,8 @@ tui_screen_look() {
   # Narrow: no room beside the list, so the description goes under it (no preview, the dots in the list stay).
   if ((TUI_CW - listw - 3 < 30)); then
     TUI_ROW=$((bottom + 2)) TUI_COL=$TUI_C0 TUI_TW=$TUI_CW TUI_RLIMIT=$TUI_R1
-    [[ "$name" == off ]] && first="none, plain Ayu"
-    tui_text "bright,,b" "$name $G_DOT $first"
+    [[ "$name" == off ]] && first="plain Ayu"
+    tui_text "bright,,b" "$label $G_DOT $first"
     if [[ -n "$rest" ]]; then tui_text muted "$rest"; fi
     TUI_COL="" TUI_TW="" TUI_RLIMIT=""
     tui_footer "" "$G_UP$G_DOWN|move" "Space|choose" "Enter|continue" "V|review" "Backspace|back"
@@ -802,8 +820,8 @@ tui_screen_look() {
     tui_preview "$TUI_ROW" "$pcol" "$pw" "$ph" "$name"
     TUI_ROW=$((TUI_ROW + ph + 1))
   fi
-  [[ "$name" == off ]] && first="none, plain Ayu"
-  tui_text "bright,,b" "$name $G_DOT $first"
+  [[ "$name" == off ]] && first="plain Ayu"
+  tui_text "bright,,b" "$label $G_DOT $first"
   if [[ -n "$rest" ]]; then tui_text muted "$rest"; fi
   if [[ "$name" != off ]]; then
     tui_gap

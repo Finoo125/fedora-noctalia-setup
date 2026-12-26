@@ -11,6 +11,7 @@
 #   noctalia-preset screens  makes the look's parts for new screens (it runs at login)
 # A preset's "# source = URL" line says where its wallpaper comes from; it is downloaded the first time the preset
 # is used. "# source = fedora-night" (or -day) makes it from Fedora's own wallpaper of the installed release.
+# "# source = noctalia" copies the one Noctalia comes with.
 # "# source = art/LOOK/FILE" copies one that is in the repo (config/noctalia/art).
 # "# tone = #DARK #LIGHT" turns it into a duotone between those two colors (so one picture can serve two looks).
 # "# credit = TEXT" names the owner of the picture; it is shown when the wallpaper is downloaded.
@@ -68,6 +69,14 @@ fetch_one() {
         return 1
       fi
       magick "$jxl" -resize 3840x3840 -quality 92 "$wall"
+      ;;
+    noctalia)
+      if ! cp /usr/share/noctalia/assets/noctalia-wallpaper.png "$wall.part"; then
+        rm -f "$wall.part"
+        echo "Noctalia's own wallpaper isn't where its package puts it." >&2
+        return 1
+      fi
+      mv "$wall.part" "$wall"
       ;;
     art/*)
       if ! cp "$REPO_DIR/config/noctalia/$src" "$wall.part"; then rm -f "$wall.part"; return 1; fi

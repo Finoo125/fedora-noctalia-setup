@@ -159,9 +159,26 @@ before=$FAILS
 TUI_PAGE=18; PRESET_CHOICE=glass; tui_goto 18
 for i in "${!TUI_PRESETS[@]}"; do
   TUI_SEL=$i; tui_screen_look; name=${TUI_PRESETS[i]}
-  [[ "$name" == off ]] && name="none, plain Ayu"
-  assert_true "the Look page shows $name when it is picked" grep -qE "> *\(.\) *$name|▸ *[◉○] *$name" <<<"$(plain)"
+  name=$(look_label "$name")
+  assert_true "the Look page shows $name when it is picked" grep -qE "(> *\(.\)|▸ *[◉○]) *${name//[()]/.}" <<<"$(plain)"
 done
+assert_true "plain Noctalia is one of them" grep -qw noctalia <<<"${TUI_PRESETS[*]}"
+assert_false "a new install isn't offered no look at all" grep -qw off <<<"${TUI_PRESETS[*]}"
+PRESET_CHOICE=noctalia; tui_screen_review
+assert_true "the review names it" grep -qE "look: +noctalia" <<<"$(plain)"
+# Who has no look keeps that until they pick one.
+mkdir -p "$HOME/.config/noctalia"; : >"$HOME/.config/noctalia/10-fedora-noctalia-local.toml"
+assert_eq "off" "$(tui_current_look)" "an install without a look starts with none"
+TUI_NO_LOOK=1 PRESET_CHOICE=off; tui_goto 18; tui_screen_look
+assert_true "and finds it on the Look page" grep -q "none, plain Ayu" <<<"$(plain)"
+TUI_NO_LOOK=""
+ln -s "$PWD/config/noctalia/presets/hanami.toml" "$HOME/.config/noctalia/30-preset.toml"
+assert_eq "hanami" "$(tui_current_look)" "one with a look with that"
+ln -sfn /gone/config/noctalia/presets/neon.toml "$HOME/.config/noctalia/30-preset.toml"
+assert_eq "mocha" "$(tui_current_look)" "a renamed one with its successor"
+rm -r "$HOME/.config/noctalia"
+assert_eq "glass" "$(tui_current_look)" "a new one with glass"
+PRESET_CHOICE=glass
 
 # The keybindings page: change one, refuse a taken key, reset.
 kb_load

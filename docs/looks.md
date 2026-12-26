@@ -3,12 +3,14 @@
 A look styles the whole desktop: the palette (bar, panels, terminals, GTK and KDE apps, Luciole, Firefox), the font,
 the corners and depth of the shell, the bar and its widgets, the panels, the desktop widgets, the lock screen, the
 window style of your compositor (corners, borders, gaps, shadow, blur) and the icon theme. All seven also bring their own
-icons, pointer, sounds, window motion and lock screen.
+icons, pointer, sounds, window motion and lock screen. For Noctalia as it comes, without any of that, there is
+`noctalia`; the installer calls it "noctalia (standard)".
 
 ```bash
 noctalia-preset            # list the looks; * marks the active one
 noctalia-preset hanami     # use one (its wallpaper is downloaded the first time)
-noctalia-preset off        # back to plain Ayu and the wallpaper you had before
+noctalia-preset noctalia   # Noctalia as it comes
+noctalia-preset off        # no look: back to plain Ayu and the wallpaper you had before
 ```
 
 | Look | Style | Mode | Font | Bar | Wallpaper |
@@ -20,6 +22,7 @@ noctalia-preset off        # back to plain Ayu and the wallpaper you had before
 | `mocha` | Catppuccin Mocha: mauve, pink, dark blue | dark | Nunito | floating islands, each module its own color, and a dock; the hours over the minutes in mauve and pink; a card on the lock screen | painted boat under pink clouds |
 | `hearth` | a pixel-art game in Gruvbox | dark | Jersey 15 | bottom bar of colored blocks with a dock on it; framed cards with the time, gauges for processor, memory and temperature, and the music; "> Continue" on the lock screen | orange pixel-art city |
 | `hanami` | soft pastel anime under cherry blossoms | light | Comfortaa | short pill bar with a blossom for each workspace, a round dock; one card with a greeting, the time and the weather; the lock screen is a big blossom | village under cherry trees |
+| `noctalia` | Noctalia as it comes, nothing restyled | dark | Noto Sans | Noctalia's own: a slim bar with gaps at both ends; no dock, no cards; its own lock screen | Noctalia's owl on the moon |
 
 Screenshots of every look, from a real install: [README](../README.md#looks), full size in
 [screenshots/looks](screenshots/looks).
@@ -39,10 +42,10 @@ With windows open:
 The looks' weather widgets (graphite, golden-hour, hanami and others) need to know where you are: set your town in Noctalia's settings
 under Location. Until then they say "No location", cut short on the small cards.
 
-Every look has its own hand-made palette in `config/noctalia/palettes`, mocha's with Catppuccin's official
+Every look but `noctalia` has its own hand-made palette in `config/noctalia/palettes`, mocha's with Catppuccin's official
 colors, hearth's with Gruvbox'. A light look also switches GTK apps to the light theme.
 
-Only glass's wallpaper is downloaded during the install; graphite's is in the repo, every other look fetches its wallpaper into
+Only glass's wallpaper is downloaded during the install; graphite's is in the repo, noctalia's comes with Noctalia, every other look fetches its wallpaper into
 `~/Pictures/Wallpapers` the first time you pick it. The wallpapers belong to their artists; hearth's comes from the
 Gruvbox wallpaper collection.
 
@@ -87,7 +90,7 @@ custom_palette = "Glass"             # config/noctalia/palettes/Glass.json
 ```
 
 - `# source` is downloaded the first time; `art/LOOK/FILE` is a picture of the repo's own, from `config/noctalia`;
-  `fedora-night` (or `fedora-day`) makes the wallpaper from the installed
+  `noctalia` is the one Noctalia comes with; `fedora-night` (or `fedora-day`) makes the wallpaper from the installed
   Fedora release's own one (needs the `fNN-backgrounds-base` package).
 - `# tone = #02080b #4fb0bd` (optional) turns the wallpaper into a duotone from the dark to the light color after
   it is downloaded, so one picture can serve two looks. Needs ImageMagick.
@@ -107,6 +110,7 @@ custom_palette = "Glass"             # config/noctalia/palettes/Glass.json
   for the time is set, and a systemd user timer (`~/.config/systemd/user/look-wallpaper.timer`) runs
   `noctalia-preset tick` at each time and at login. It only switches while one of the look's wallpapers shows, so a
   wallpaper you pick yourself stays. Another look removes the timer.
+- `# label = noctalia (standard)` (optional) is the name the installer shows. The command keeps the file's name.
 - `# credit = TEXT` (optional) names the owner of the wallpaper; it is shown when the picture is downloaded.
 - `# front = WIDGET 3840x2160 LEFT,TOP,WIDTH,HEIGHT X,Y X,Y...` (optional) puts the desktop clock WIDGET behind something
   in the wallpaper. In pixels of the wallpaper: its size, where the clock goes, then the outline of what stands in front.

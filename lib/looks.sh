@@ -6,6 +6,7 @@
 #   # font = Inter 11                                                 (optional) GTK and KDE apps' font, Noto Sans 11 without it
 #   # wallpaper-at = 06:00 ~/Pictures/Wallpapers/a.jpg https://...    (optional, repeated) the wallpaper from that time
 #                                                                     on, downloaded from the URL; a timer switches them
+#   # label = noctalia (standard)                                     (optional) the name the installer shows
 #   # credit = Key art from ...                                       (optional) who the wallpaper belongs to, shown when
 #                                                                     it is downloaded
 #   # front = WIDGET 3840x2160 LEFT,TOP,WIDTH,HEIGHT X,Y X,Y X,Y...   (optional) the outline of something in the
@@ -59,6 +60,13 @@ LOOK_ICON_BUILDER=${LOOK_ICON_BUILDER:-${REPO_DIR:-.}/bin/look-icons}
 look_header() {
   [[ -f "$1" ]] || return 0
   sed -n "s/^# $2 = //p" "$1" | head -1
+}
+
+# look_label NAME -> the name people see: the look's "# label", else NAME.
+look_label() {
+  local label
+  label=$(look_header "${REPO_DIR:-.}/config/noctalia/presets/$1.toml" label)
+  echo "${label:-$1}"
 }
 
 # look_mode FILE -> dark or light, from the preset's [theme] mode (dark when it has none).

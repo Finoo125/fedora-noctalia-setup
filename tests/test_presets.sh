@@ -8,7 +8,7 @@ source lib/looks.sh
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export XDG_DATA_HOME="$tmp/xdgdata" # a look's pointer is drawn there, never into your own icons
 presets=(config/noctalia/presets/*.toml)
-assert_eq "7" "${#presets[@]}" "seven looks ship as presets"
+assert_eq "8" "${#presets[@]}" "seven looks and plain Noctalia ship as presets"
 assert_true "the default look's wallpaper is downloaded by the installer" grep -qx 'https://w.wallhaven.cc/full/rq/wallhaven-rq6j57.png' config/wallpapers.txt
 assert_eq "1" "$(grep -c 'w.wallhaven.cc' config/wallpapers.txt)" "the other looks' wallpapers are fetched on demand, not at install"
 for f in "${presets[@]}"; do
@@ -16,14 +16,14 @@ for f in "${presets[@]}"; do
   assert_true "$name is valid TOML" python3 -I -c 'import sys, tomllib; tomllib.load(open(sys.argv[1], "rb"))' "$f"
   assert_true "$name says what it is" grep -q "^# Preset \"$name\": " "$f"
   assert_true "$name names its wallpaper" grep -q '^# wallpaper = ~/Pictures/Wallpapers/' "$f"
-  assert_true "$name says where the wallpaper comes from" grep -qE '^# source = (https://|fedora-(day|night)$|art/[a-z-]+/[a-z-]+\.jpg$)' "$f"
+  assert_true "$name says where the wallpaper comes from" grep -qE '^# source = (https://|fedora-(day|night)$|noctalia$|art/[a-z-]+/[a-z-]+\.jpg$)' "$f"
   if grep -q '^# tone = ' "$f"; then
     assert_true "$name's duotone is two colors, dark first" grep -qE '^# tone = #[0-9a-f]{6} #[0-9a-f]{6}$' "$f"
   fi
   assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita|Colloid|Colloid-Dark|Colloid-Light|Hotaru|Hanami|Mocha|Hearth|GoldenHour|Glass|Graphite)$' "$f"
   assert_true "$name sets every part of the window style" \
     grep -qE '^# windows = corners=[0-9]+ border=[0-9]+ outer=[0-9]+ gaps=[0-9]+ shadow=(on|off) blur=(on|off)$' "$f"
-  assert_true "$name sets a font" grep -qE '^font_family *= *"[^"]+"' "$f"
+  if [[ "$name" != noctalia ]]; then assert_true "$name sets a font" grep -qE '^font_family *= *"[^"]+"' "$f"; fi
   assert_true "$name lists its eight colors" grep -qE '^# colors = (#[0-9a-f]{6} ){7}#[0-9a-f]{6}$' "$f"
   assert_eq "80 44" "$(head -1 "config/noctalia/previews/$name.txt" 2>/dev/null)" "$name has an installer preview"
   assert_eq "480" "$(sed -n '2,$p' "config/noctalia/previews/$name.txt" | awk '{print length}' | sort -u | paste -sd,)" "of 44 rows of 80 pixels"
@@ -66,6 +66,24 @@ for f in config/noctalia/presets/*.toml; do
     assert_true "light look $(basename "$f" .toml) has a light palette" grep -q '"light"' "config/noctalia/palettes/$palette.json"
   fi
 done
+
+# noctalia is Noctalia as it comes: its own colors, bar and wallpaper, the plain window style, nothing of ours on top.
+std=config/noctalia/presets/noctalia.toml
+assert_eq "noctalia (standard)" "$(look_label noctalia)" "plain Noctalia has a name to show"
+assert_eq "hanami" "$(look_label hanami)" "a look without a label shows its own name"
+assert_eq "builtin Noctalia 100 12 12 crop" "$(python3 -I -c '
+import sys, tomllib
+d = tomllib.load(open(sys.argv[1], "rb")); t, b = d["theme"], d["bar"]["default"]
+print(t["source"], t["builtin"], b["margin_ends"], b["radius_top_left"], b["radius_top_right"], d["wallpaper"]["fill_mode"])' "$std")" "its palette, bar and wallpaper are Noctalia's"
+assert_eq "bar theme wallpaper" "$(python3 -I -c 'import sys, tomllib; print(*sorted(tomllib.load(open(sys.argv[1], "rb"))))' "$std")" "and it sets nothing else"
+assert_eq "$(look_windows "")" "$(look_windows "$std")" "its windows have the plain style"
+assert_eq "$LOOK_PLAIN_ICONS|$LOOK_PLAIN_FONT|$LOOK_PLAIN_CURSOR|" "$(look_icon_theme "$std")|$(look_font "$std")|$(look_cursor "$std")|$(look_motion "$std")" "icons, font and pointer too"
+if have noctalia; then
+  # What the preset sets is what Noctalia has without any config; when Noctalia changes its defaults, change it too.
+  mkdir -p "$tmp/none/noctalia" "$tmp/std/noctalia"; cp "$std" "$tmp/std/noctalia/"
+  effective() { env -u NOCTALIA_CONFIG_HOME XDG_CONFIG_HOME="$1" XDG_STATE_HOME="$tmp/nostate" noctalia config export full 2>/dev/null; }
+  assert_eq "$(effective "$tmp/none")" "$(effective "$tmp/std")" "it is what Noctalia shows with no config at all"
+fi
 
 # The window style in each compositor's terms.
 assert_eq "0 3 0 12 0 0" "$(look_windows config/noctalia/presets/hearth.toml)" "hearth: square, thick border, no shadow or blur"

@@ -12,7 +12,7 @@ New here? Start with [Install](../README.md#install) and [First steps](../README
 **Using it**
 
 - [Everyday use](everyday.md): updates, snapshots and backups, power, your own changes
-- [Looks](looks.md): the seven looks and how to make one
+- [Looks](looks.md): the seven looks, plain Noctalia, and how to make a look
 - [Keybindings](keybindings.md): the defaults and how to change them
 - [Monitors](monitors.md): layout, rotation, laptops and docks
 - [If something breaks](troubleshooting.md)

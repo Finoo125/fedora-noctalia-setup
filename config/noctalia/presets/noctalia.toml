@@ -1,0 +1,20 @@
+# Preset "noctalia": Noctalia as it comes. Its own colors, bar and wallpaper, nothing restyled.
+# label = noctalia (standard)
+# wallpaper = ~/Pictures/Wallpapers/noctalia-wallpaper.png
+# source = noctalia
+# icons = Papirus-Dark
+# windows = corners=14 border=2 outer=0 gaps=10 shadow=on blur=on
+# colors = #15162e #20213d #ece9f4 #f7e9a8 #b3b8ed #a0ddc0 #d5b8ec #ed8296
+# Only what our own defaults (00-fedora-noctalia.toml) change is set back here; the rest is Noctalia's already.
+[theme]
+mode    = "dark"
+source  = "builtin"
+builtin = "Noctalia"
+
+[bar.default]
+margin_ends      = 100
+radius_top_left  = 12
+radius_top_right = 12
+
+[wallpaper]
+fill_mode = "crop"

@@ -102,6 +102,11 @@ lock screen, and apps in its colors. Pick one in the installer and switch any ti
 </tr>
 </table>
 
+**Rather Noctalia as it comes?** Pick `noctalia (standard)`: its own colors, bar and wallpaper, nothing restyled. The setup
+under it is the same, and with `noctalia-preset` you can try a look later, or go back.
+
+<a href="docs/screenshots/looks/noctalia.jpg"><img src="docs/screenshots/looks/noctalia.jpg" width="33%" alt="plain Noctalia"></a>
+
 Click a picture to see it large. [What each look brings, and how to make your own](docs/looks.md)
 
 ## First steps
