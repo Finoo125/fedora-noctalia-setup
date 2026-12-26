@@ -152,7 +152,7 @@ Your own looks go in `~/.config/noctalia-presets/NAME.toml` and win over a repo 
 
 ## The looks' own icons
 
-`Hotaru`, `Hanami`, `Mocha`, `Hearth`, `GoldenHour`, `Glass` and `Graphite` are icon sets of our own. Picking the look makes them on your PC, once, in about half a minute;
+`Hotaru`, `Hanami`, `Mocha`, `Hearth`, `GoldenHour`, `Glass` and `Graphite` are icon sets of our own. Picking the look makes them on your PC, once, in about a minute;
 `update` adds icons for apps you installed since.
 
 - **Hotaru:** every app on the same rounded square in the app's own color with a big logo, yellow folders with an anthracite

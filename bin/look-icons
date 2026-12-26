@@ -5,7 +5,7 @@
 # (logos on near-black tiles, blue folders).
 # Usage: look-icons NAME make | update | rebuild | on | off        look-icons Hotaru style colour|cream|anthracite
 #   make     build them if they are missing or older     update   the same, and icons for newly installed apps
-#            than their generator (what looks run)       rebuild  build everything again (about half a minute)
+#            than their generator (what looks run)       rebuild  build everything again (about a minute)
 #   on       use them with the look you have             off      back to the icons you had before
 # Built from the Colloid and Papirus icons on this PC by extras/icons/build.py; everything stays in your home folder.
 set -u

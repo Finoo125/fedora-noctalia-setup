@@ -500,7 +500,7 @@ build_look_icons() {
   local icons
   icons=$(look_header "${1:-}" icons)
   [[ -n "$icons" && -n "${LOOK_OWN_ICONS[$icons]:-}" ]] || return 0
-  if ! icon_theme_installed "$icons"; then echo "Making the $icons icons; this takes about half a minute, once..." >&2; fi
+  if ! icon_theme_installed "$icons"; then echo "Making the $icons icons; this takes about a minute, once..." >&2; fi
   "$LOOK_ICON_BUILDER" "$icons" make >/dev/null
 }
 
