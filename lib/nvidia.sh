@@ -79,9 +79,11 @@ driver_key_enroll() {
   cat <<'EOF'
 
 Secure Boot is on, so a driver built on this PC has to be signed with your own key.
-Choose a one-time password now. After the reboot a blue "MOK management" screen appears:
+Choose a one-time password now. After the reboot a blue "MOK management" screen appears. Press a key within
+10 seconds, or the PC starts without the key and the driver stays off:
   Enroll MOK -> Continue -> Yes -> type the password -> Reboot
 That screen always uses a US keyboard layout. Use only letters a-x and digits (no y, z or symbols).
+Missed it? Run the installer again: it asks for a new password.
 
 EOF
   sudo mokutil --import "$DRIVER_KEY"

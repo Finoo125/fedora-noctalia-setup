@@ -55,6 +55,7 @@ have() { return 0; }
 sudo() { case "$1" in mokutil) if [[ "$2" == --import ]]; then echo IMPORT; else "$@"; fi ;; esac; }
 mok="key.der is not enrolled"
 assert_true  "a new key is queued for enrollment"     grep -qx IMPORT <<<"$(driver_key_setup)"
+assert_true  "it says the blue screen waits only 10 seconds" grep -q "10 seconds" <<<"$(driver_key_enroll)"
 assert_false "not while the TUI installs"             grep -qx IMPORT <<<"$(DEFER_MOK=1; driver_key_setup)"
 mok="key.der is already enrolled"
 assert_eq "" "$(driver_key_enroll)" "an enrolled key isn't asked for again"

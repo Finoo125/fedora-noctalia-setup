@@ -41,9 +41,10 @@ or the ones you chose in the installer if you used it.
 
 **Untested on real hardware so far.**
 
-- **Secure Boot:** you set a one-time password, in the full-screen installer after the last step. After the reboot a blue **MOK management** screen appears:
-  Enroll MOK → Continue → Yes → password → Reboot. That screen uses a **US keyboard layout**, so use only letters a–x
-  and digits in the password.
+- **Secure Boot:** you set a one-time password, in the full-screen installer after the last step. After the reboot a blue
+  **MOK management** screen appears; press a key within **10 seconds**, then Enroll MOK → Continue → Yes → password →
+  Reboot. That screen uses a **US keyboard layout**, so use only letters a–x and digits in the password. If you miss it,
+  the PC starts normally but the driver stays off: run the installer again and it asks for a new password.
 - **Hybrid laptops:** start a game on the NVIDIA GPU with `nvidia-run <app>`, or the Steam launch option
   `nvidia-run %command%`.
 - `update` rebuilds the module for a new kernel.
