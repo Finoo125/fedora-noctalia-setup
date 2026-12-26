@@ -75,6 +75,10 @@ The desktop itself is [Noctalia](https://github.com/noctalia-dev): bar, launcher
 screen in one. Noctalia Starter installs it and sets it up. It is a community project, not made by the Noctalia or Fedora
 teams.
 
+> **Recommended:** [Umbriel](docs/compositors.md) as the compositor, [Luciole](docs/software.md#the-menus) as the file manager
+> and Noctalia's login screen. All three are made by Noctalia's own team, so they fit it best. On a fresh Fedora you get them
+> by default; next to GNOME or KDE your login screen stays unless you tick Noctalia's.
+
 ## Looks
 
 Each of the seven is a whole desktop, not just a wallpaper: its own icons, mouse pointer, sounds, bar, dock, cards and

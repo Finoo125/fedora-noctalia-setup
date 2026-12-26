@@ -21,6 +21,9 @@ Each row of a menu shows its source.
 
 ## The menus
 
+The installer marks what fits Noctalia best as **recommended**: Umbriel, Luciole and, next to another desktop, Noctalia's
+login screen. All three are made by Noctalia's own team.
+
 | Menu | Choices (★ ticked by default) |
 |---|---|
 | Compositors | Umbriel★, Hyprland, niri |

@@ -61,6 +61,7 @@ docs/                   these guides; superpowers/ has the designs and plans of 
 | To add | Where |
 |---|---|
 | An app | one line in `CATALOG` in `lib/catalog.sh` (see [Software](software.md)) |
+| A "recommended" label | the app's id and the reason in `RECOMMENDED` in `lib/catalog.sh`; keep it to what really fits Noctalia better |
 | A menu | `CATEGORIES` in `lib/catalog.sh`; the installer builds its pages from it |
 | A driver | a row in `DRIVERS` and a match in `hw_scan` (`lib/drivers.sh`) |
 | A keybinding | a row in `config/keybinds.tsv`; a new window action needs a case in each `kb_*_action` |

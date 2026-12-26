@@ -318,4 +318,29 @@ TUI_PAGE=4; TUI_SEL=1; KEY=d; tui_list_key
   assert_eq "browser" "$DEFAULTS_CHANGED" "only the default picked here changes"
 ) || FAILS=$((FAILS + 1))
 HOST_DESKTOP="" HOST_LABEL=""
+
+# Umbriel, Luciole and the login screen come from Noctalia's own team: the menus say so, at every size and in every color mode.
+page_of() { local p; for p in "${!TUI_PAGES[@]}"; do if [[ "${TUI_PAGES[p]}" == "$1" ]]; then TUI_PAGE=$p TUI_SEL=0 TUI_TOP=0; fi; done; }
+tui_size() { TUI_H=40 TUI_W=142 TUI_C0=$((TUI_SB + 3)) TUI_CW=$((TUI_W - TUI_SB - 4)) TUI_R0=3 TUI_R1=$((TUI_H - 2)); }
+for mode in 16 256 truecolor; do
+  tui_colors "$mode"; tui_size
+  page_of menu:desktop; TUI_BUF=""; tui_screen_list
+  assert_true "Umbriel is recommended ($mode)" grep -qE 'Umbriel +recommended' <<<"$(plain)"
+  assert_eq "1" "$(plain | grep -o ' recommended ' | wc -l)" "and no other compositor ($mode)"
+  assert_true "the card says why ($mode)" grep -q "Recommended: made by Noctalia's own team" <<<"$(plain)"
+done
+page_of menu:files; TUI_BUF=""; tui_screen_list
+assert_true "Luciole is recommended" grep -qE 'Luciole +recommended' <<<"$(plain)"
+page_of menu:browser; TUI_BUF=""; tui_screen_list
+assert_false "no browser is" grep -q 'recommended' <<<"$(plain)"
+HOST_DESKTOP=gnome HOST_LABEL=GNOME TUI_DM=GDM; tui_pages; page_of extras; tui_page_ids
+for i in "${!TUI_IDS[@]}"; do if [[ "${TUI_IDS[i]}" == login-screen ]]; then TUI_SEL=$i; fi; done
+TUI_BUF=""; tui_screen_list
+assert_true "next to GNOME Noctalia's login screen is recommended" grep -qE 'Noctalia login screen +recommended' <<<"$(plain)"
+assert_eq "" "${TUI_ON[login-screen]:-}" "but GDM stays unless you tick it"
+HOST_DESKTOP="" HOST_LABEL="" TUI_DM=""; tui_pages
+assert_eq "" "$(for id in "${!RECOMMENDED[@]}"; do [[ "$id" == login-screen || -n "${CAT_LABEL[$id]:-}" ]] || echo "$id"; done)" "every recommended app exists"
+tui_size() { TUI_H=24 TUI_W=80 TUI_C0=$((TUI_SB + 3)) TUI_CW=$((TUI_W - TUI_SB - 4)) TUI_R0=3 TUI_R1=$((TUI_H - 2)); }
+tui_size; page_of menu:desktop; TUI_BUF=""; tui_screen_list
+assert_true "it fits at 80x24 too" grep -qE 'Umbriel +recommended' <<<"$(plain)"
 finish

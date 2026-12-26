@@ -624,7 +624,7 @@ tui_screen_welcome() {
 # card on the right (below on a narrow window).
 tui_screen_list() {
   local i id r on star style role src label off wide listw lw top bottom rows dcol dw roles="" title page sub n=0 sel_style
-  local bw=${#G_ON} inst
+  local bw=${#G_ON} inst tag
   tui_page_ids
   page=${TUI_PAGES[TUI_PAGE]} title=${TUI_WIZARD[TUI_PAGE]}
   tui_frame_begin
@@ -694,6 +694,10 @@ tui_screen_list() {
     lw=$((listw - 8 - bw - ${#src}))
     if ((${#label} > lw)); then label="${label:0:lw-1}~"; fi
     tui_put "$r" $((TUI_C0 + 5 + bw)) "$lw" "$style" "$label"
+    if [[ -n "${RECOMMENDED[$id]:-}" ]] && ((${#label} + 12 <= lw)); then
+      if [[ "$TUI_MODE" == 16 && $i == "$TUI_SEL" ]]; then tag=$style; else tag="green,$bg"; fi
+      tui_put "$r" $((TUI_C0 + 6 + bw + ${#label})) 11 "$tag" "recommended"
+    fi
     if [[ -n "$inst" ]]; then tui_put "$r" $((TUI_C0 + listw - ${#src} - 2)) 1 "cyan,$bg" "$inst"; fi
     if [[ "$TUI_MODE" == 16 && $i == "$TUI_SEL" ]]; then
       tui_put "$r" $((TUI_C0 + listw - ${#src})) "${#src}" "$style" "$src"
@@ -1842,6 +1846,7 @@ tui_details() {
   if [[ -n "${CAT_LABEL[$id]:-}" ]]; then
     tui_text fg "${CAT_ABOUT[$id]}"
     ((wide)) || return 0
+    tui_recommended "$id"
     tui_gap
     src=$(tui_source_label "$id")
     tui_kv Source "$src" "$(tui_source_color "$src")"
@@ -1873,9 +1878,15 @@ tui_details() {
     if [[ -n "${TUI_INSTALLED[$id]:-}" ]]; then tui_kv Status "already installed" cyan; fi
   else
     tui_text fg "$(tui_extra "$id" about)"
+    if ((wide)); then tui_recommended "$id"; fi
     if [[ "$id" == fingerprint && -n "${HW_FOUND[fingerprint-reader]:-}" ]]; then tui_text muted "found: ${HW_FOUND[fingerprint-reader]}"; fi
     if [[ -n "${TUI_OFF_WHY[$id]:-}" ]]; then tui_gap; tui_text muted "${TUI_OFF_WHY[$id]}"; fi
   fi
+}
+
+# tui_recommended ID: why it fits Noctalia best, for the few that do.
+tui_recommended() {
+  if [[ -n "${RECOMMENDED[$1]:-}" ]]; then tui_gap; tui_text green "Recommended: ${RECOMMENDED[$1]}"; fi
 }
 
 # tui_kv KEY VALUE COLOR: a "Source  Terra" line in the details.

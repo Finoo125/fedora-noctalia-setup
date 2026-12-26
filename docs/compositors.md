@@ -4,6 +4,9 @@ The compositor draws the windows; Noctalia is the shell on top (bar, launcher, n
 You can install several compositors and pick one on the login screen each time. The one marked ★ in the installer
 starts by default.
 
+**Umbriel is recommended:** it is made by Noctalia's own team, so the two fit each other best. Hyprland and niri get the same
+shortcuts and looks here.
+
 | | Umbriel | Hyprland | niri |
 |---|---|---|---|
 | Style | Noctalia's own: effects, overview, five linked desks | dynamic tiling with animations and blur | scrollable tiling: columns on an endless strip |

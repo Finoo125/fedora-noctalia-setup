@@ -226,6 +226,13 @@ catalog_index() {
 }
 catalog_index
 
+# What fits Noctalia best, and why: the menus mark these as recommended. login-screen is the row on the Extras page.
+declare -gA RECOMMENDED=(
+  [umbriel]="made by Noctalia's own team, so the two fit each other best."
+  [luciole]="made by Noctalia's own team; it follows every look."
+  [login-screen]="made by Noctalia's own team, so it matches the desktop."
+)
+
 # catalog_ids [MENU] -> app ids, in menu order.
 catalog_ids() {
   local id

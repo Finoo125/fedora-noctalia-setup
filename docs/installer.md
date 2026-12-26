@@ -72,7 +72,8 @@ On Fedora Workstation, the KDE edition or a spin, the installer finds the deskto
 Noctalia next to it. That desktop stays as it was:
 
 - **Its login screen** (GDM, SDDM, ...) stays and lists your compositors as sessions: log out, pick one there. Tick
-  **Noctalia login screen** on the Extras page to replace it with Noctalia's.
+  **Noctalia login screen** on the Extras page to replace it with Noctalia's. It is marked as recommended because it matches
+  the desktop, but it's never ticked for you.
 - **Its look** stays: the installer changes no GNOME or KDE setting, and Noctalia's GTK and KDE color templates stay
   off, since they would recolor those apps in the other desktop too. Tick **The look in GNOME too** (or KDE, ...) to
   share it: Noctalia's colors, icons and fonts then reach every session.
