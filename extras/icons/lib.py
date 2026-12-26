@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # (not MIT like the rest of the repository: the folder outline below comes from the Colloid icon theme, GPL-3.0)
-"""What the looks' icon styles (hotaru.py, hanami.py, mocha.py) share: reading icons, taking a logo off its tile, colours, folders."""
+"""What the looks' icon styles (hotaru.py, hanami.py, mocha.py, hearth.py, goldenhour.py, glass.py, graphite.py) share: reading icons, taking a logo off its tile, colours, folders."""
 import re
 import numpy as np
 import gi,os,glob
@@ -116,6 +116,38 @@ def square(i):
     b=i.getchannel('A').point(lambda v:255 if v>60 else 0).getbbox()
     if not b:return False
     w,h=b[2]-b[0],b[3]-b[1];return abs(w-h)<.05*max(w,h) and (arr(i.crop(b))[...,3]>.5).mean()>.9
+PAPFIRST={'krita','org.kde.krita'}      # Colloid draws these as a picture on a tile
+def logo(job,frac):
+    """an app's logo without its tile, FRAC of the icon big; how it was made ("...-art": a square picture, to be cut to the
+    tile's shape); the angle of its main colour (None: it is grey)"""
+    n,c,p,o=job;bg=None;how='logo'
+    if p and (n.startswith('ms-') or n in PAPFIRST):c=None;o=None
+    if c:
+        i=load(c,S);l,bg,e=cutbg(i,.11,(.085,.085,.915,.9,.17));cv=cover(l)
+        b=l.getchannel('A').point(lambda v:255 if v>60 else 0).getbbox() or (0,0,1,1)
+        off=max(abs(b[0]+b[2]-S),abs(b[1]+b[3]-S))/2/S          # logo cut in half: not a flat tile
+        if not(e<.03 and .015<cv<.62 and off<.12 and (arr(l)[...,3]>.6).any()):
+            bg=None
+            if p:l=load(p,S);how='papirus'
+            else:l=i;how='loose'
+    else:l=load(o or p,S);how='own'
+    if how in('own','loose') and square(l):return l,how+'-art',None
+    l=fit(l,frac);k,_=hue(l)
+    if k is None and bg is not None and np.hypot(bg[1],bg[2])>.04:k=bg
+    return l,how,None if k is None else np.arctan2(k[2],k[1])
+def rounded(m,r):
+    """a rounded square's shape, M from the edge"""
+    i=Image.new('L',(S*2,S*2));ImageDraw.Draw(i).rounded_rectangle([m*2,m*2,(S-m)*2-1,(S-m)*2-1],r*2,fill=255);return i.resize((S,S),Image.LANCZOS)
+def own(l,h):
+    """for light tiles: the logo in its real colours; a white or grey one takes the app's colour (h, None: a dark plum)"""
+    q=arr(l);L=lab(q[...,:3]);v=L[...,0];C=np.hypot(L[...,1],L[...,2]);w=q[...,3]>.6
+    if not w.any():w=q[...,3]>.1
+    if not w.any():return l
+    if (C[w]>.05).mean()<.25:
+        a,b=np.percentile(v[w],[4,96]);n=np.clip(1-(b-v)/max(b-a,.3),0,1);c=.15 if h is not None else .03;h=h if h is not None else -.1
+        return img(np.dstack([unlab(np.dstack([.46+.16*n,np.full(v.shape,c*np.cos(h)),np.full(v.shape,c*np.sin(h))])),q[...,3]]))
+    white=(C<.04)&(v>.85)                             # white parts inside a coloured logo show on the white tile
+    return img(np.dstack([unlab(np.dstack([np.where(white,.80,np.clip(v,0,.78+.1*(C>.1))),L[...,1:]])),q[...,3]]))
 # ---- folders
 BACK="m8.3493 8.996h10.187c2.8348 0 2.9596 0.10961 5.8283 2.3812 2.6345 1.9881 3.5832 1.6252 7.0454 1.6252h24.236c2.4085-0.01263 4.3647 1.9419 4.3542 4.3504v26.293c0.004189 2.4065-1.9477 4.3583-4.3542 4.3541h-47.295c-2.405 0.002095-4.3546-1.9492-4.3504-4.3541v-30.296c-0.0041836-2.405 1.9454-4.3562 4.3504-4.3541z"
 def folder(t,front,rim,back,ink,extra=''):

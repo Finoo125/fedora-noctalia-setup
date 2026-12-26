@@ -11,6 +11,7 @@
 #   noctalia-preset screens  makes the look's parts for new screens (it runs at login)
 # A preset's "# source = URL" line says where its wallpaper comes from; it is downloaded the first time the preset
 # is used. "# source = fedora-night" (or -day) makes it from Fedora's own wallpaper of the installed release.
+# "# source = art/LOOK/FILE" copies one that is in the repo (config/noctalia/art).
 # "# tone = #DARK #LIGHT" turns it into a duotone between those two colors (so one picture can serve two looks).
 # "# credit = TEXT" names the owner of the picture; it is shown when the wallpaper is downloaded.
 # "# wallpaper-at = HH:MM PATH URL" lines give a look a wallpaper for each time of day: all are downloaded with it,
@@ -67,6 +68,10 @@ fetch_one() {
         return 1
       fi
       magick "$jxl" -resize 3840x3840 -quality 92 "$wall"
+      ;;
+    art/*)
+      if ! cp "$REPO_DIR/config/noctalia/$src" "$wall.part"; then rm -f "$wall.part"; return 1; fi
+      mv "$wall.part" "$wall"
       ;;
     https://*)
       echo "Downloading the wallpaper for this look..." >&2
@@ -131,6 +136,22 @@ tick() {
   noctalia msg wallpaper-set "$want" >/dev/null
 }
 
+# new_wallpaper FILE: the look had another wallpaper in release 1.0 (presets-before). While that one still shows, the new
+# one takes its place, once; one you picked stays.
+new_wallpaper() {
+  local name old want current done="$STATE_DIR/look-wallpapers-moved"
+  name=$(basename "$1" .toml)
+  old=$(look_header "$REPO_DIR/config/noctalia/presets-before/$name.toml" wallpaper 2>/dev/null) || old=""
+  if [[ "$1" != "$REPO_DIR"/* || -z "$old" ]] || grep -qsxF "$name" "$done"; then return 0; fi
+  current=$(noctalia msg wallpaper-get 2>/dev/null) || return 0
+  [[ -n "$current" ]] || return 0
+  if [[ "$current" == "${old/#\~/$HOME}" ]]; then
+    want=$(look_wallpaper_at "$1" "$(date +%H%M)")
+    fetch_wallpaper "$1" && noctalia msg wallpaper-set "$want" >/dev/null || return 0 # the next login tries again
+  fi
+  mkdir -p "$STATE_DIR" && echo "$name" >>"$done"
+}
+
 # screens: some parts of a look are made for each screen (lib/looks.sh, write_look_front). The installer runs before there
 # is one, and monitors come and go, so this runs at login and makes them when they don't fit. Noctalia has by then saved
 # the look's widgets to its settings, which would win. They are forgotten like at a switch, but only while they are as the
@@ -143,6 +164,7 @@ screens() {
     if [[ -n "$(look_outputs)" ]] && noctalia msg wallpaper-get >/dev/null 2>&1; then break; fi
     sleep 2
   done
+  new_wallpaper "$f"
   if [[ -z "$(look_outputs)" ]] || look_front_fits "$config_dir" "$STATE_DIR" "$f"; then return 0; fi
   name=$(basename "$f" .toml)
   before=("$STATE_DIR/look-preset.toml")
@@ -206,7 +228,7 @@ case "${1:-}" in
     [[ -n "$wallpaper" ]] && noctalia msg wallpaper-set "$wallpaper" >/dev/null
     warn_overrides "$f"
     if look_fonts_wait "${XDG_DATA_HOME:-$HOME/.local/share}" "$f"; then
-      echo "This look has marks of its own that Noctalia shows after your next login; until then you see numbers." >&2
+      echo "This look has a font of its own that Noctalia shows after your next login; until then you see another one, or numbers." >&2
     fi
     echo "preset $1 active" ;;
 esac

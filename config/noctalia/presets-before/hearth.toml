@@ -1,0 +1,47 @@
+# The widgets the look hearth had in release 1.0. Noctalia keeps its own copy of them; while that is still like this,
+# an update may replace it with the new ones (lib/look_widgets.py).
+[desktop_widgets]
+enabled      = true
+widget_order = ["hearth_time", "hearth_date", "hearth_weather"]
+
+[desktop_widgets.widget.hearth_time]
+type       = "clock"
+cx         = 1654.0
+cy         = 121.0
+box_width  = 420.0
+box_height = 130.0
+[desktop_widgets.widget.hearth_time.settings]
+format             = "{:%H:%M}"
+font_family        = "IBM Plex Mono"
+color              = "#fabd2f"
+background_color   = "surface"
+background_opacity = 0.94
+background_radius  = 6.0
+shadow             = false
+
+[desktop_widgets.widget.hearth_date]
+type       = "clock"
+cx         = 1654.0
+cy         = 210.0
+box_width  = 420.0
+box_height = 40.0
+[desktop_widgets.widget.hearth_date.settings]
+format             = "{:%a · %d %b %Y · week %V}"
+font_family        = "IBM Plex Mono"
+color              = "on_surface_variant"
+background_color   = "surface"
+background_opacity = 0.94
+background_radius  = 6.0
+shadow             = false
+
+[desktop_widgets.widget.hearth_weather]
+type       = "weather"
+cx         = 1654.0
+cy         = 300.0
+box_width  = 420.0
+box_height = 110.0
+[desktop_widgets.widget.hearth_weather.settings]
+background_color   = "surface"
+background_opacity = 0.94
+background_radius  = 6.0
+shadow             = false

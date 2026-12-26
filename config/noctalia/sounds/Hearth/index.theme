@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Hearth
+Comment=An old handheld game, softened
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

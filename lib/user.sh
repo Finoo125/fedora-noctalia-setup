@@ -396,7 +396,7 @@ setup_user() {
   if look_shared; then
     look=$(readlink -e "$HOME/.config/noctalia/30-preset.toml" || true)
     update_look_icons "$look" ||
-      warn "Could not update the look's icons. Try again with: $REPO_DIR/bin/look-icons $(look_header "$look" icons) update"
+      warn "Could not update the look's icons. Try again with: noctalia-preset $(basename "$look" .toml)"
   fi
   if [[ -n "${APPLY_DEFAULTS:-}" ]]; then apply_default_apps; fi
 }

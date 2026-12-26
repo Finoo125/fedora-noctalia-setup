@@ -7,13 +7,14 @@
 | hotaru | done ([plan](2026-12-25-hotaru-complete-look.md)) |
 | hanami | done ([plan](2026-12-26-hanami-complete-look.md)) |
 | mocha | done ([plan](2026-12-26-mocha-complete-look.md)) |
-| hearth | **next**: Gruvbox |
-| golden-hour | macOS-like, the wallpaper follows the time of day |
-| glass | the default |
+| hearth | done ([plan](2026-12-26-last-three-looks.md)) |
+| golden-hour | done ([plan](2026-12-26-last-three-looks.md)) |
+| glass | done ([plan](2026-12-26-last-three-looks.md)), the default |
+| graphite | done ([plan](2026-12-26-last-three-looks.md)), the seventh: macOS in dark mode |
 
-After glass:
+**Next:**
 
-- [ ] Remove the other eleven looks. Each moves to the nearest of the six in `LOOK_RENAMED` (`lib/looks.sh`).
+- [ ] Remove the other ten looks. Each moves to the nearest of the seven in `LOOK_RENAMED` (`lib/looks.sh`).
 - [ ] README, `docs/looks.md`, previews and tests for six looks; a new `docs/screenshots/looks.webp` (it still shows the old
   hanami).
 - [ ] Merge into `main`, only when the owner says so.

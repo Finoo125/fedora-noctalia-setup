@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Glass
+Comment=Thin wine glasses
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

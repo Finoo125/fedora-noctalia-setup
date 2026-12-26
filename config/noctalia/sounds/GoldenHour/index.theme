@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=GoldenHour
+Comment=A thumb piano and a wooden table
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

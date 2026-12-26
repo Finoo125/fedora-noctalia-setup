@@ -87,7 +87,7 @@ Pick one in the installer and switch any time, for example `noctalia-preset hana
 <tr>
 <td width="33%" align="center"><a href="docs/screenshots/looks/daylight.jpg"><img src="docs/screenshots/looks/daylight.jpg" alt="daylight look"></a><br><b><code>daylight</code></b><br><sub>bright, a serif clock on Mount Fuji</sub></td>
 <td width="33%" align="center"><a href="docs/screenshots/looks/hanami.jpg"><img src="docs/screenshots/looks/hanami.jpg" alt="hanami look"></a><br><b><code>hanami</code></b><br><sub>cherry blossoms, with its own icons, pointer and sounds</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/hearth.jpg"><img src="docs/screenshots/looks/hearth.jpg" alt="hearth look"></a><br><b><code>hearth</code></b><br><sub>r/unixporn in Gruvbox, colored blocks</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/hearth.jpg"><img src="docs/screenshots/looks/hearth.jpg" alt="hearth look"></a><br><b><code>hearth</code></b><br><sub>Gruvbox as a pixel-art game, with its own icons and pointer</sub></td>
 </tr>
 </table>
 
@@ -109,8 +109,8 @@ Pick one in the installer and switch any time, for example `noctalia-preset hana
 </tr>
 <tr>
 <td width="33%" align="center"><a href="docs/screenshots/looks/orchard-deepsea.jpg"><img src="docs/screenshots/looks/orchard-deepsea.jpg" alt="orchard-deepsea look"></a><br><b><code>orchard-deepsea</code></b><br><sub>orchard after dark, in deep teal glass</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/graphite.jpg"><img src="docs/screenshots/looks/graphite.jpg" alt="graphite look"></a><br><b><code>graphite</code></b><br><sub>macOS dark mode: graphite greys, the system blue</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/golden-hour.jpg"><img src="docs/screenshots/looks/golden-hour.jpg" alt="golden-hour look"></a><br><b><code>golden-hour</code></b><br><sub>macOS at sunset: warm darks, sky blue</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/graphite.jpg"><img src="docs/screenshots/looks/graphite.jpg" alt="graphite look"></a><br><b><code>graphite</code></b><br><sub>macOS in dark mode: dark app icons, a column of widgets</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/golden-hour.jpg"><img src="docs/screenshots/looks/golden-hour.jpg" alt="golden-hour look"></a><br><b><code>golden-hour</code></b><br><sub>macOS at sunset; the wallpaper follows the day</sub></td>
 </tr>
 <tr>
 <td width="33%" align="center"><a href="docs/screenshots/looks/comet.jpg"><img src="docs/screenshots/looks/comet.jpg" alt="comet look"></a><br><b><code>comet</code></b><br><sub>a comet at night: navy, ice cyan, violet</sub></td>
@@ -206,4 +206,4 @@ Thanks to [Noctalia](https://github.com/noctalia-dev), [Terra](https://terrapkg.
 [everyone else this is built on](docs/credits.md).
 
 **License:** MIT, except `extras/icons` (GPL-3.0-or-later, because it contains an outline from the Colloid icon
-theme). Wallpapers belong to their authors.
+theme) and hearth's font (SIL Open Font License). Downloaded wallpapers belong to their authors.

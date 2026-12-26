@@ -1,0 +1,15 @@
+# Preset "plain": for the tests, a look without a pointer, motion, font or parts of its own.
+# wallpaper = ~/Pictures/Wallpapers/plain.png
+# icons = Papirus-Dark
+# windows = corners=16 border=1 outer=0 gaps=12 shadow=on blur=on
+[theme]
+source = "builtin"
+
+[desktop_widgets]
+enabled      = true
+widget_order = ["plain_time"]
+
+[desktop_widgets.widget.plain_time]
+type = "clock"
+cx   = 960.0
+cy   = 111.0

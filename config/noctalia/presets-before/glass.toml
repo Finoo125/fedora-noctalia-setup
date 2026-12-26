@@ -1,0 +1,42 @@
+# The widgets the look glass had in release 1.0. Noctalia keeps its own copy of them; while that is still like this,
+# an update may replace it with the new ones (lib/look_widgets.py).
+[desktop_widgets]
+enabled      = true
+widget_order = ["glass_time", "glass_cal", "glass_media"]
+
+[desktop_widgets.widget.glass_time]
+type       = "clock"
+cx         = 960.0
+cy         = 111.0
+box_width  = 362.0
+box_height = 110.0
+[desktop_widgets.widget.glass_time.settings]
+format             = "{:%H:%M}"
+center_text        = true
+font_family        = "Red Hat Display"
+background_opacity = 0.45
+background_radius  = 24.0
+shadow             = false
+
+[desktop_widgets.widget.glass_cal]
+type = "calendar"
+cx   = 1691.0
+cy   = 260.0
+[desktop_widgets.widget.glass_cal.settings]
+show_events        = false
+background_opacity = 0.45
+background_radius  = 24.0
+
+[desktop_widgets.widget.glass_media]
+type       = "media_player"
+cx         = 1691.0
+cy         = 540.0
+box_width  = 362.0
+box_height = 120.0
+[desktop_widgets.widget.glass_media.settings]
+hide_when_no_media   = true
+album_art_background = true
+audio_visualizer     = true
+background_opacity   = 0.45
+background_radius    = 24.0
+shadow               = false

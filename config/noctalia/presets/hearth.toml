@@ -1,18 +1,23 @@
-# Preset "hearth": the warm, retro side of r/unixporn in Gruvbox. IBM Plex Mono, a bottom bar of colored blocks.
+# Preset "hearth": a pixel-art game in Gruvbox. Jersey 15, a bar of colored blocks at the bottom with the dock on it, framed cards.
 # wallpaper = ~/Pictures/Wallpapers/brown_city_planet_w.jpg
 # source = https://raw.githubusercontent.com/AngelJumbo/gruvbox-wallpapers/293774acaa531ce106332f790c80301998066b25/wallpapers/pixelart/brown_city_planet_w.jpg
-# icons = Papirus-Dark
-# windows = corners=4 border=2 outer=0 gaps=8 shadow=off blur=off
-# colors = #282828 #3c3836 #ebdbb2 #fabd2f #fe8019 #8ec07c #83a598 #d3869b
+# icons = Hearth
+# font = Jersey 15 13
+# cursor = Hearth-pointer
+# motion = popin 94 120
+# fit = screen
+# login = pill 960,786 540x72
+# windows = corners=0 border=3 outer=0 gaps=12 shadow=off blur=off
+# colors = #282828 #3c3836 #fbf1c7 #fabd2f #fbcf5f #8ec07c #83a598 #d3869b
 # The pixel-art city comes from the same Gruvbox collection as the installer's other wallpapers.
 [theme]
 mode            = "dark"
-source          = "builtin"
-builtin         = "Gruvbox"
+source          = "custom"
+custom_palette  = "Hearth"
 
 [shell]
-font_family         = "IBM Plex Mono"
-corner_radius_scale = 0.35
+font_family         = "Jersey 15"
+corner_radius_scale = 0.0
 card_borders        = true
 button_borders      = true
 input_borders       = true
@@ -22,7 +27,7 @@ popup_shadows       = false
 [shell.panel]
 transparency_mode  = "solid"
 borders            = true
-border_width       = 2.0
+border_width       = 3.0
 shadow             = false
 launcher_placement = "floating"
 launcher_position  = "center"
@@ -34,10 +39,10 @@ search_position = "top"
 [shell.window_switcher]
 style = "compact"
 
-# Polybar style: a block per module, each in one Gruvbox accent, dark text on it.
+# A block per module, each in one Gruvbox color with dark text on it.
 [bar.default]
 position             = "bottom"
-thickness            = 36
+thickness            = 60
 margin_edge          = 0
 margin_ends          = 0
 radius               = 0
@@ -48,32 +53,31 @@ radius_bottom_right  = 0
 concave_edge_corners = false
 background_opacity   = 1.0
 compositor_blur      = false
-border               = "surface_container"
-border_width         = 2.0
+border               = "#1D2021"
+border_width         = 3.0
 shadow               = false
 capsule              = false
-capsule_radius       = 4.0
-capsule_thickness    = 0.74
-capsule_padding      = 10
-widget_spacing       = 6
-font_weight          = 600
-start  = ["workspaces", "hearth_title"]
+capsule_radius       = 0.0
+capsule_thickness    = 0.6
+capsule_padding      = 12
+widget_spacing       = 8
+font_weight          = 400
+font_scale           = 1.4
+start  = ["workspaces"]
 center = []
 end    = ["tray", "cpu", "ram", "volume", "network", "battery", "hearth_clock"]
-
-[widget.hearth_title]
-type       = "active_window"
-max_length = 400.0
 
 [widget.cpu]
 capsule            = true
 capsule_fill       = "#8ec07c"
 capsule_foreground = "#282828"
+highlight_color    = "#9d0006"
 
 [widget.ram]
 capsule            = true
 capsule_fill       = "#b8bb26"
 capsule_foreground = "#282828"
+highlight_color    = "#9d0006"
 
 [widget.volume]
 capsule            = true
@@ -100,63 +104,281 @@ capsule_foreground = "#282828"
 [widget.workspaces]
 style          = "regular"
 show_labels    = true
-capsule_radius = 4.0
+capsule_radius = 0.0
+pill_scale     = 1.0
 focused_color  = "#fabd2f"
-occupied_color = "#504945"
-empty_color    = "#3c3836"
+occupied_color = "#a89984"
+empty_color    = "#7c6f64"
+
+# The dock stands on the bar. It slides away when windows need the place, and comes back at the bottom edge.
+[dock]
+enabled              = true
+auto_hide            = false
+smart_auto_hide      = true
+reserve_space        = false
+auto_hide_reveal_delay_ms = 150
+position             = "bottom"
+margin_edge          = 0
+concave_edge_corners = false
+radius               = 0
+radius_top_left      = 0
+radius_top_right     = 0
+radius_bottom_left   = 0
+radius_bottom_right  = 0
+background_opacity   = 1.0
+compositor_blur      = false
+border               = "#1D2021"
+border_width         = 4.0
+shadow               = false
+icon_size            = 62
+item_spacing         = 6
+main_axis_padding    = 10
+cross_axis_padding   = 6
+magnification        = false
+show_running         = true
+show_dots            = true
+launcher_position    = "none"
+inactive_scale       = 1.0
+inactive_opacity     = 1.0
+
+[audio]
+sound_theme = "Hearth"
 
 [notification]
 position = "bottom_right"
 
 [lockscreen]
-transition = ["pixel"]
+transition     = ["pixel"]
+tint_intensity = 0.35
+blur_intensity = 0.0
 
 [wallpaper]
 transition = ["pixel"]
 
-# A clock card with the date and the weather, top right over the city.
+# Top right a framed card with the time, the date and the PC's gauges, bottom left what's playing.
 [desktop_widgets]
 enabled      = true
-widget_order = ["hearth_time", "hearth_date", "hearth_weather"]
+widget_order = ["hearth_card", "hearth_time", "hearth_date", "hearth_cpu", "hearth_ram", "hearth_temp", "hearth_media_card", "hearth_media"]
+
+[desktop_widgets.widget.hearth_card]
+type       = "sticker"
+cx         = 1620.0
+cy         = 292.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 432.0
+box_height = 440.0
+[desktop_widgets.widget.hearth_card.settings]
+image_path = "~/.config/noctalia/art/hearth/status-card.svg"
+background = false
 
 [desktop_widgets.widget.hearth_time]
 type       = "clock"
-cx         = 1654.0
-cy         = 121.0
-box_width  = 420.0
-box_height = 130.0
+cx         = 1620.0
+cy         = 176.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 380.0
+box_height = 170.0
 [desktop_widgets.widget.hearth_time.settings]
-format             = "{:%H:%M}"
-font_family        = "IBM Plex Mono"
-color              = "#fabd2f"
-background_color   = "surface"
-background_opacity = 0.94
-background_radius  = 6.0
-shadow             = false
+format      = "{:%H:%M}"
+center_text = true
+font_family = "Jersey 15"
+color       = "#fabd2f"
+background  = false
+shadow      = false
 
 [desktop_widgets.widget.hearth_date]
 type       = "clock"
-cx         = 1654.0
-cy         = 210.0
-box_width  = 420.0
-box_height = 40.0
+cx         = 1620.0
+cy         = 282.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 380.0
+box_height = 46.0
 [desktop_widgets.widget.hearth_date.settings]
-format             = "{:%a · %d %b %Y · week %V}"
-font_family        = "IBM Plex Mono"
-color              = "on_surface_variant"
-background_color   = "surface"
-background_opacity = 0.94
-background_radius  = 6.0
-shadow             = false
+format      = "{:%a %-d %b}"
+center_text = true
+font_family = "Jersey 15"
+color       = "#fbf1c7"
+background  = false
+shadow      = false
 
-[desktop_widgets.widget.hearth_weather]
-type       = "weather"
-cx         = 1654.0
-cy         = 300.0
-box_width  = 420.0
-box_height = 110.0
-[desktop_widgets.widget.hearth_weather.settings]
-background_color   = "surface"
-background_opacity = 0.94
-background_radius  = 6.0
-shadow             = false
+[desktop_widgets.widget.hearth_cpu]
+type       = "sysmon"
+cx         = 1500.0
+cy         = 406.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 116.0
+box_height = 144.0
+[desktop_widgets.widget.hearth_cpu.settings]
+stat         = "cpu_usage"
+display      = "gauge"
+gauge_layout = "vertical"
+show_label   = true
+font_family  = "Jersey 15"
+color        = "#8ec07c"
+highlight_color = "#fb4934"
+background   = false
+shadow       = false
+
+[desktop_widgets.widget.hearth_ram]
+type       = "sysmon"
+cx         = 1620.0
+cy         = 406.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 116.0
+box_height = 144.0
+[desktop_widgets.widget.hearth_ram.settings]
+stat         = "ram_pct"
+display      = "gauge"
+gauge_layout = "vertical"
+show_label   = true
+font_family  = "Jersey 15"
+color        = "#fe8019"
+highlight_color = "#fb4934"
+background   = false
+shadow       = false
+
+[desktop_widgets.widget.hearth_temp]
+type       = "sysmon"
+cx         = 1740.0
+cy         = 406.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 116.0
+box_height = 144.0
+[desktop_widgets.widget.hearth_temp.settings]
+stat         = "cpu_temp"
+display      = "gauge"
+gauge_layout = "vertical"
+show_label   = true
+font_family  = "Jersey 15"
+color        = "#fb4934"
+highlight_color = "#fb4934"
+background   = false
+shadow       = false
+
+[desktop_widgets.widget.hearth_media_card]
+type       = "sticker"
+cx         = 306.0
+cy         = 800.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 440.0
+box_height = 184.0
+[desktop_widgets.widget.hearth_media_card.settings]
+image_path = "~/.config/noctalia/art/hearth/media-card.svg"
+background = false
+
+[desktop_widgets.widget.hearth_media]
+type       = "media_player"
+cx         = 306.0
+cy         = 800.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 408.0
+box_height = 152.0
+[desktop_widgets.widget.hearth_media.settings]
+font_family = "Jersey 15"
+color       = "#fbf1c7"
+background  = false
+shadow      = false
+
+# The lock screen: big digits with two hard shadows, and a framed card with the password field in it ("# login").
+[lockscreen_widgets]
+enabled      = true
+widget_order = ["hearth_lock_dark", "hearth_lock_glow", "hearth_lock_time", "hearth_lock_date", "hearth_lock_card", "hearth_lock_continue"]
+
+[lockscreen_widgets.widget.hearth_lock_dark]
+type       = "clock"
+cx         = 980.0
+cy         = 350.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 640.0
+box_height = 330.0
+[lockscreen_widgets.widget.hearth_lock_dark.settings]
+format      = "{:%H:%M}"
+center_text = true
+font_family = "Jersey 15"
+color       = "#1d2021"
+background  = false
+shadow      = false
+
+[lockscreen_widgets.widget.hearth_lock_glow]
+type       = "clock"
+cx         = 970.0
+cy         = 340.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 640.0
+box_height = 330.0
+[lockscreen_widgets.widget.hearth_lock_glow.settings]
+format      = "{:%H:%M}"
+center_text = true
+font_family = "Jersey 15"
+color       = "#af3a03"
+background  = false
+shadow      = false
+
+[lockscreen_widgets.widget.hearth_lock_time]
+type       = "clock"
+cx         = 960.0
+cy         = 330.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 640.0
+box_height = 330.0
+[lockscreen_widgets.widget.hearth_lock_time.settings]
+format      = "{:%H:%M}"
+center_text = true
+font_family = "Jersey 15"
+color       = "#fabd2f"
+background  = false
+shadow      = false
+
+[lockscreen_widgets.widget.hearth_lock_date]
+type       = "clock"
+cx         = 960.0
+cy         = 520.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 560.0
+box_height = 60.0
+[lockscreen_widgets.widget.hearth_lock_date.settings]
+format      = "{:%A %-d %B}"
+center_text = true
+font_family = "Jersey 15"
+color       = "on_surface"
+background  = false
+shadow      = false
+
+[lockscreen_widgets.widget.hearth_lock_card]
+type       = "sticker"
+cx         = 960.0
+cy         = 742.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 604.0
+box_height = 220.0
+[lockscreen_widgets.widget.hearth_lock_card.settings]
+image_path = "~/.config/noctalia/art/hearth/lock-card.svg"
+background = false
+
+[lockscreen_widgets.widget.hearth_lock_continue]
+type       = "label"
+cx         = 780.0
+cy         = 694.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 170.0
+box_height = 44.0
+[lockscreen_widgets.widget.hearth_lock_continue.settings]
+title       = "> Continue"
+font_family = "Jersey 15"
+color       = "primary"
+background  = false
+shadow      = false

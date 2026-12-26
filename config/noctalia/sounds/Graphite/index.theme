@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Graphite
+Comment=A steel tongue drum
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

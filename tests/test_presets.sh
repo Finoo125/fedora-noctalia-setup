@@ -16,11 +16,11 @@ for f in "${presets[@]}"; do
   assert_true "$name is valid TOML" python3 -I -c 'import sys, tomllib; tomllib.load(open(sys.argv[1], "rb"))' "$f"
   assert_true "$name says what it is" grep -q "^# Preset \"$name\": " "$f"
   assert_true "$name names its wallpaper" grep -q '^# wallpaper = ~/Pictures/Wallpapers/' "$f"
-  assert_true "$name says where the wallpaper comes from" grep -qE '^# source = (https://|fedora-(day|night)$)' "$f"
+  assert_true "$name says where the wallpaper comes from" grep -qE '^# source = (https://|fedora-(day|night)$|art/[a-z-]+/[a-z-]+\.jpg$)' "$f"
   if grep -q '^# tone = ' "$f"; then
     assert_true "$name's duotone is two colors, dark first" grep -qE '^# tone = #[0-9a-f]{6} #[0-9a-f]{6}$' "$f"
   fi
-  assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita|Colloid|Colloid-Dark|Colloid-Light|Hotaru|Hanami|Mocha)$' "$f"
+  assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita|Colloid|Colloid-Dark|Colloid-Light|Hotaru|Hanami|Mocha|Hearth|GoldenHour|Glass|Graphite)$' "$f"
   assert_true "$name sets every part of the window style" \
     grep -qE '^# windows = corners=[0-9]+ border=[0-9]+ outer=[0-9]+ gaps=[0-9]+ shadow=(on|off) blur=(on|off)$' "$f"
   assert_true "$name sets a font" grep -qE '^font_family *= *"[^"]+"' "$f"
@@ -100,7 +100,7 @@ gsettings set org.gnome.desktop.interface font-name 'Noto Sans 11'
 gsettings set org.gnome.desktop.interface document-font-name 'Noto Sans 11'" "$(look_desktop_settings config/noctalia/presets/daylight.toml)" "a light look gets light icons and GTK theme"
 assert_eq "Inter 11" "$(look_font config/noctalia/presets/golden-hour.toml)" "golden-hour's apps use Inter"
 assert_true "and its gsettings set it" grep -qF "font-name 'Inter 11'" <<<"$(look_desktop_settings config/noctalia/presets/golden-hour.toml)"
-assert_eq "Noto Sans 11" "$(look_font config/noctalia/presets/graphite.toml)" "a look without a font line keeps Noto Sans"
+assert_eq "Noto Sans 11" "$(look_font tests/plain-look.toml)" "a look without a font line keeps Noto Sans"
 assert_eq "Noto Sans 11" "$(look_font "")" "and so does no look"
 printf '# font = Inter; rm -rf x 11\n' >"$tmp/badfont.toml"
 assert_eq "Noto Sans 11" "$(look_font "$tmp/badfont.toml")" "a font line that isn't a family and a size is ignored"
@@ -110,20 +110,24 @@ XDG_DATA_HOME="$tmp/ptrdata"; mkdir -p "$tmp/ptrdata/icons/Hotaru-pointer" "$tmp
 assert_eq Classic-pointer "$(look_cursor config/noctalia/presets/hotaru.toml)" "a pointer that isn't there isn't named"
 : >"$tmp/ptrdata/icons/Hotaru-pointer/index.theme"
 assert_eq Hotaru-pointer "$(look_cursor config/noctalia/presets/hotaru.toml)" "hotaru has its own pointer"
-assert_eq Classic-pointer "$(look_cursor config/noctalia/presets/glass.toml)" "glass has the plain one"
+assert_eq Classic-pointer "$(look_cursor tests/plain-look.toml)" "a look without one has the plain one"
 # shellcheck disable=SC2016 # expanded by the fake gsettings
 printf '#!/usr/bin/env bash\n[[ "$1" == get ]] && echo "'"'"'$(cat "%s/ptr")'"'"'"\n' "$tmp" >"$tmp/ptrfakes/gsettings"; chmod +x "$tmp/ptrfakes/gsettings"
-ptr_change() { PATH="$tmp/ptrfakes:$PATH" look_cursor_change "${1:+config/noctalia/presets/$1.toml}" "$tmp/ptrstate"; }
+ptr_change() {
+  local f=${1:+config/noctalia/presets/$1.toml}
+  [[ "$1" == plain ]] && f=tests/plain-look.toml
+  PATH="$tmp/ptrfakes:$PATH" look_cursor_change "$f" "$tmp/ptrstate"
+}
 echo Bibata >"$tmp/ptr"
-assert_eq "" "$(ptr_change glass)" "a look without a pointer leaves yours alone"
+assert_eq "" "$(ptr_change plain)" "a look without a pointer leaves yours alone"
 assert_eq Hotaru-pointer "$(ptr_change hotaru)" "hotaru sets its own"
 echo Hotaru-pointer >"$tmp/ptr"
 assert_eq Hotaru-pointer "$(ptr_change hotaru)" "picking it again changes nothing"
-assert_eq Bibata "$(ptr_change glass)" "the next look brings yours back"
+assert_eq Bibata "$(ptr_change plain)" "the next look brings yours back"
 echo Hotaru-pointer >"$tmp/ptr"; ptr_change hotaru >/dev/null
 assert_eq Classic-pointer "$(ptr_change "")" "or Classic Pointer, when yours isn't known"
 echo Bibata >"$tmp/ptr"; ptr_change hotaru >/dev/null; echo Mine >"$tmp/ptr"
-assert_eq "" "$(ptr_change glass)" "one you picked while hotaru was on stays"
+assert_eq "" "$(ptr_change plain)" "one you picked while hotaru was on stays"
 XDG_DATA_HOME="$tmp/xdgdata"
 if python3 -c 'import cairo' 2>/dev/null; then
   XDG_DATA_HOME="$tmp/drawn" build_look_cursor config/noctalia/presets/hotaru.toml
@@ -136,7 +140,7 @@ fi
 
 # Motion and pointer in each compositor's terms.
 assert_eq "popin 92 220" "$(look_motion config/noctalia/presets/hotaru.toml)" "hotaru's windows grow in"
-assert_eq "" "$(look_motion config/noctalia/presets/glass.toml)$(look_motion "")" "a look without a motion line keeps the compositor's"
+assert_eq "" "$(look_motion tests/plain-look.toml)$(look_motion "")" "a look without a motion line keeps the compositor's"
 for bad in "spin 92 220" "popin 5 220" "popin 101 220" "popin 92 20" "popin 92 2000" "popin 92" "popin 92 2;0"; do
   echo "# motion = $bad" >"$tmp/motion.toml"
   assert_eq "" "$(look_motion "$tmp/motion.toml")" "motion \"$bad\" is ignored"
@@ -149,7 +153,7 @@ assert_true "Hyprland's" grep -qxF 'hl.animation({ leaf = "windowsIn", enabled =
   <<<"$(look_hypr x 1 0 0 5 1 1 Hotaru-pointer "popin 92 220")"
 assert_true "with its pointer" grep -qxF 'hl.env("XCURSOR_THEME", "Hotaru-pointer")' <<<"$(look_hypr x 1 0 0 5 1 1 Hotaru-pointer "")"
 assert_false "a look without one leaves Hyprland's to you" grep -qi cursor <<<"$(look_hypr x 1 0 0 5 1 1 "" "")"
-mkdir -p "$tmp/hyprcfg/hypr"; write_look_files "$tmp/hyprcfg" config/noctalia/presets/glass.toml
+mkdir -p "$tmp/hyprcfg/hypr"; write_look_files "$tmp/hyprcfg" tests/plain-look.toml
 assert_false "also when its file is written" grep -qi cursor "$tmp/hyprcfg/hypr/look.lua"
 assert_true "niri's" grep -q 'duration-ms 220' <<<"$(look_niri x 1 0 0 5 1 1 Hotaru-pointer "popin 92 220")"
 assert_true "with its pointer" grep -q 'xcursor-theme "Hotaru-pointer"' <<<"$(look_niri x 1 0 0 5 1 1 Hotaru-pointer "")"
@@ -179,13 +183,13 @@ assert_eq "0600 1000 1700 2000" "$(look_schedule "$gh" | cut -d' ' -f1 | paste -
 assert_eq "$HOME/Pictures/Wallpapers/niko_p-3423825.jpg" "$(look_wallpaper_at "$gh" 0600)" "the morning one from 06:00"
 assert_eq "$HOME/Pictures/Wallpapers/niko_p-3149673.jpg" "$(look_wallpaper_at "$gh" 1959)" "the sunset one until 20:00"
 assert_eq "$HOME/Pictures/Wallpapers/niko_p-3149671.jpg" "$(look_wallpaper_at "$gh" 0300)" "before the first, the last of the day before"
-assert_eq "$(look_header config/noctalia/presets/graphite.toml wallpaper | sed "s|^~|$HOME|")" "$(look_wallpaper_at config/noctalia/presets/graphite.toml 0300)" \
+assert_eq "$(look_header tests/plain-look.toml wallpaper | sed "s|^~|$HOME|")" "$(look_wallpaper_at tests/plain-look.toml 0300)" \
   "a look without them has its one wallpaper"
 assert_eq "4" "$(look_wallpapers "$gh" | sort -u | wc -l)" "its wallpapers, the main one counted once"
 printf '# wallpaper-at = 25:00 /a.jpg https://x\n# wallpaper-at = 07:00 /b.jpg\n# wallpaper-at = 08:00 /c.jpg https://x\n' >"$tmp/sched.toml"
 assert_eq "0800 /c.jpg https://x" "$(look_schedule "$tmp/sched.toml")" "lines without a real time or a URL are left out"
 assert_eq "4" "$(look_timer "$gh" | grep -c '^OnCalendar=\*-\*-\* [0-9][0-9]:[0-9][0-9]:00$')" "its timer fires at each time"
-assert_eq "" "$(look_timer config/noctalia/presets/graphite.toml)" "a look without them has no timer"
+assert_eq "" "$(look_timer tests/plain-look.toml)" "a look without them has no timer"
 assert_true "no look: dark Papirus" grep -q 'icon-theme Papirus-Dark' <<<"$(look_desktop_settings "")"
 
 # Folder colors: "# folders = COLOR" makes a Papirus theme with COLOR folders in ~/.local/share/icons.
@@ -197,7 +201,7 @@ for f in "${presets[@]}"; do
 done
 printf '# icons = Papirus-Dark\n# folders = nordic\n' >"$tmp/nordic.toml"
 assert_eq "Papirus-Dark-nordic" "$(look_icon_theme "$tmp/nordic.toml")" "a look with nordic (soft blue) folders"
-assert_eq "Colloid-Dark" "$(look_icon_theme config/noctalia/presets/golden-hour.toml)" "golden-hour has the Colloid icons"
+assert_eq "GoldenHour" "$(look_icon_theme config/noctalia/presets/golden-hour.toml)" "golden-hour has its own icons"
 mkdir -p "$tmp/data/icons/Foo" "$tmp/sysdata/icons/Bar"; : >"$tmp/data/icons/Foo/index.theme"; : >"$tmp/sysdata/icons/Bar/index.theme"
 assert_true "an icon theme in your own folder is installed" env XDG_DATA_HOME="$tmp/data" XDG_DATA_DIRS="$tmp/sysdata" bash -c \
   'source lib/looks.sh; icon_theme_installed Foo'
@@ -221,11 +225,11 @@ hot_apply() {
 }
 : >"$hot/fail"; hot_apply apply_look_desktop hotaru
 assert_true "without the Hotaru icons the look shows Colloid's" grep -q 'icon-theme Colloid-Dark$' "$hot/set"
-assert_true "and says how to make them" grep -q 'bin/look-icons Hotaru make' "$hot/err"
+assert_true "and says how to get them" grep -q 'noctalia-preset hotaru' "$hot/err"
 rm "$hot/fail" "$hot/set" "$hot/built"; hot_apply apply_look_desktop hotaru
 assert_true "picking hotaru makes its icons" grep -qx 'Hotaru make' "$hot/built"
 assert_true "and shows them" grep -q 'icon-theme Hotaru$' "$hot/set"
-rm "$hot/built"; hot_apply apply_look_desktop graphite; hot_apply update_look_icons graphite
+rm "$hot/built"; hot_apply apply_look_desktop terminal; hot_apply update_look_icons terminal
 assert_false "a look with other icons makes none" test -e "$hot/built"
 hot_apply update_look_icons hotaru
 assert_eq "Hotaru update" "$(cat "$hot/built")" "an update makes squares for new apps"
@@ -249,7 +253,7 @@ if [[ -d /usr/share/icons/Papirus-Dark ]]; then
   echo old >"$hot/home/.local/share/icons/Hotaru/.generator"; hot_icons make
   assert_eq "build,build update,build" "$(paste -sd, "$hot/py")" "a new generator makes them again"
 fi
-assert_eq "Papirus-Dark" "$(look_icon_theme config/noctalia/presets/graphite.toml)" "a look without folder color keeps Papirus"
+assert_eq "Papirus-Dark" "$(look_icon_theme tests/plain-look.toml)" "a look without folder color keeps Papirus"
 assert_true "the nordic look's gsettings name its theme" grep -q 'icon-theme Papirus-Dark-nordic' \
   <<<"$(look_desktop_settings "$tmp/nordic.toml")"
 printf '# icons = Adwaita\n# folders = orange\n' >"$tmp/adwaita.toml"
@@ -325,7 +329,7 @@ for o, width, height in (("eDP-1", 1800, 1200), ("DP-8", 1440, 2560)):
 print(*d["widget_order"])' "$tmp/lock.toml")" "each lock screen gets the clock, over it the hat, and the login box"
 assert_eq '"lockscreen-login-box@eDP-1", "hotaru_lock_date", "hotaru_lock_time"' \
   "$(echo 'eDP-1 1800 1200' | look_lock_toml "$hotaru" "" | sed -n 's/^widget_order = \[\(.*\)\]$/\1/p')" "without a cutout its own clock stays"
-assert_eq "" "$(echo 'eDP-1 1800 1200' | look_lock_toml config/noctalia/presets/glass.toml "")" "a look without these lines gets none of it"
+assert_eq "" "$(echo 'eDP-1 1800 1200' | look_lock_toml tests/plain-look.toml "")" "a look without these lines gets none of it"
 printf '[lockscreen_widgets]\nenabled = true\n[lockscreen_widgets.widget.look_lock_front_eDP_1]\ntype = "sticker"\n[lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]\ntype = "login_box"\n[bar]\nx = 1\n' >"$tmp/locksaved.toml"
 assert_eq "" "$(look_overrides "$hotaru" "$tmp/locksaved.toml")" "saved by Noctalia, they aren't taken for your own changes"
 assert_true "and the next look forgets them" forget_look_lock_widgets "$tmp/locksaved.toml" config/noctalia/presets
@@ -340,7 +344,7 @@ if have magick; then
   HOME="$tmp/fronthome" PATH="$tmp/fakes:$PATH" write_look_front "$tmp/frontcfg" "$tmp/frontstate" "$hotaru"
   assert_true "with it the clock goes behind the hat" grep -q 'look_front_eDP_1' "$tmp/frontcfg/noctalia/31-look-front.toml"
   assert_eq "297x255 0 1" "$(magick "$tmp/frontstate/look-front.png" -format '%wx%h %[fx:p{0,0}.a] %[fx:p{100,60}.a]' info:)" "the cutout is clear outside the outline, solid inside"
-  write_look_front "$tmp/frontcfg" "$tmp/frontstate" config/noctalia/presets/glass.toml
+  write_look_front "$tmp/frontcfg" "$tmp/frontstate" tests/plain-look.toml
   assert_false "the next look removes the file" test -e "$tmp/frontcfg/noctalia/31-look-front.toml"
   assert_false "and the cutout" test -e "$tmp/frontstate/look-front.png"
   magick -size 1920x1080 xc:orange "$tmp/fronthome/Pictures/Wallpapers/beast-of-reincarnation.jpg"
@@ -477,12 +481,14 @@ assert_eq "$tmp/home/Pictures/Wallpapers/wallhaven-rq6j57.png" "$(cat "$tmp/home
 assert_eq "$PWD/config/noctalia/palettes/Glass.json" "$(readlink "$tmp/home/.config/noctalia/palettes/Glass.json")" "its palette is linked where Noctalia looks"
 assert_true "its window style is written" grep -qx 'corner_radius = 16' "$tmp/home/.config/umbriel/look.toml"
 assert_true "its icons are set" grep -qx 'icon-theme Papirus-Dark' "$tmp/home/gsettings"
-assert_true "and the apps' font" grep -qx 'font-name Noto Sans 11' "$tmp/home/gsettings"
+assert_true "and the apps' font" grep -qx 'font-name Red Hat Text 11' "$tmp/home/gsettings"
 assert_true "the list marks glass active" grep -q '^\* glass ' <<<"$(run)"
 run daylight >/dev/null 2>&1
 assert_true "a look's wallpaper is downloaded the first time" test -f "$tmp/home/Pictures/Wallpapers/wallhaven-5ymyz7.jpg"
 assert_eq "$tmp/home/Pictures/Wallpapers/wallhaven-5ymyz7.jpg" "$(cat "$tmp/home/wallpaper")" "and then set"
 assert_true "a light look sets the light GTK theme" grep -qx 'gtk-theme adw-gtk3' "$tmp/home/gsettings"
+run fetch graphite 2>/dev/null
+assert_true "a wallpaper of the repo's own is copied, not downloaded" cmp -s config/noctalia/art/graphite/dunes.jpg "$tmp/home/Pictures/Wallpapers/graphite-dunes.jpg"
 run fetch studio 2>/dev/null
 assert_true "fetch only downloads"            test -f "$tmp/home/Pictures/Wallpapers/wallhaven-1qqwq3.jpg"
 assert_eq "$tmp/home/Pictures/Wallpapers/wallhaven-5ymyz7.jpg" "$(cat "$tmp/home/wallpaper")" "fetch doesn't switch the look"
@@ -498,7 +504,7 @@ printf '[desktop_widgets]\nwidget_order = ["mine"]\n' >"$tmp/home/.local/state/n
 assert_true "Settings changes that hide the look are pointed out" grep -q 'desktop_widgets.widget_order' <<<"$(run daylight 2>&1)"
 rm -f "$tmp/home/.local/state/noctalia/settings.toml"
 units="$tmp/home/.config/systemd/user" walls="$tmp/home/Pictures/Wallpapers"
-assert_false "a look without wallpapers by the time starts no timer" test -e "$tmp/home/systemctl"
+assert_false "a look without wallpapers by the time starts no timer" grep -qs look-wallpaper.timer "$tmp/home/systemctl"
 FAKE_TIME=0700 run golden-hour >/dev/null 2>&1
 assert_eq "4" "$(find "$walls" -name 'niko_p-*.jpg' | wc -l)" "a look's wallpapers for the day are all downloaded"
 assert_eq "$walls/niko_p-3423825.jpg" "$(cat "$tmp/home/wallpaper")" "the one for the time is set"
@@ -531,7 +537,7 @@ assert_false "an unknown preset is refused" run nope
 mkdir -p "$tmp/shown/noctalia"
 printf '[desktop_widgets.widget.hotaru_time]\n[desktop_widgets.widget.hotaru_media]\n[lockscreen_widgets.widget.hotaru_lock_time]\n[lockscreen_widgets.widget.hotaru_lock_date]\n[lockscreen_widgets.widget."lockscreen-login-box@DP-1"]\n' >"$tmp/shown.toml"
 assert_true "the look's own widgets are right" look_widgets_shown "$tmp/shown" "$hotaru" "$tmp/shown.toml"
-assert_false "not for another look" look_widgets_shown "$tmp/shown" config/noctalia/presets/glass.toml "$tmp/shown.toml"
+assert_false "not for another look" look_widgets_shown "$tmp/shown" tests/plain-look.toml "$tmp/shown.toml"
 assert_false "nor for none" look_widgets_shown "$tmp/shown" "" "$tmp/shown.toml"
 { echo 'DP-1 1920 1080' | look_front_toml "$hotaru" /x.png; echo 'DP-1 1920 1080' | look_lock_toml "$hotaru" /x.png; } >"$tmp/shown/noctalia/31-look-front.toml"
 assert_false "nor once there are parts made for the screen" look_widgets_shown "$tmp/shown" "$hotaru" "$tmp/shown.toml"
@@ -545,8 +551,20 @@ printf '#!/usr/bin/env bash\ncat "%s/outputs"\n' "$scr" >"$scr/bin/umbriel"
 printf '#!/usr/bin/env bash\nexit 0\n' | tee "$scr/bin/noctalia" >"$scr/bin/systemctl"; chmod +x "$scr/bin/"*
 scr_out() { printf '[{"name":"%s","enabled":true,"logical_size":{"width":%s,"height":%s}}]' "$@" >"$scr/outputs"; }
 scr_run() { env -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_DATA_HOME LOOK_SETTLE=0 HOME="$scr" PATH="$scr/bin:$PATH" bin/noctalia-preset screens; }
+# A look that got another wallpaper in an update: at the next login (or in the update) it comes, once, for the old one only.
+cp "$tmp/bin/noctalia" "$scr/bin/walls"; mv "$scr/bin/noctalia" "$scr/bin/none"; mv "$scr/bin/walls" "$scr/bin/noctalia"
+ln -sfn "$PWD/config/noctalia/presets/graphite.toml" "$scr/.config/noctalia/30-preset.toml"; scr_out eDP-1 1800 1200
+old_wall="$scr/Pictures/Wallpapers/anime-4-dao_dao-2838235.png" moved="$scr/.local/state/fedora-noctalia-setup/look-wallpapers-moved"
+echo /walls/mine.jpg >"$scr/wallpaper"; scr_run
+assert_eq /walls/mine.jpg "$(cat "$scr/wallpaper")" "a wallpaper of yours stays when the look gets a new one"
+rm -f "$moved"; echo "$old_wall" >"$scr/wallpaper"; scr_run
+assert_eq "$scr/Pictures/Wallpapers/graphite-dunes.jpg" "$(cat "$scr/wallpaper")" "the look's old wallpaper gives way to the new one"
+assert_true "which is there" test -s "$scr/Pictures/Wallpapers/graphite-dunes.jpg"
+echo "$old_wall" >"$scr/wallpaper"; scr_run
+assert_eq "$old_wall" "$(cat "$scr/wallpaper")" "the old one picked again stays"
+mv "$scr/bin/none" "$scr/bin/noctalia"; rm -rf "$scr/.config/noctalia/"* "$scr/.local/state/noctalia/"* "$scr/.local/state/fedora-noctalia-setup"
 front="$scr/.config/noctalia/31-look-front.toml" saved="$scr/.local/state/noctalia/settings.toml"
-ln -s "$PWD/config/noctalia/presets/glass.toml" "$scr/.config/noctalia/30-preset.toml"
+ln -s "$PWD/tests/plain-look.toml" "$scr/.config/noctalia/30-preset.toml"
 scr_out eDP-1 1800 1200; scr_run
 assert_false "a look without such parts gets none" test -e "$front"
 ln -sfn "$PWD/config/noctalia/presets/hotaru.toml" "$scr/.config/noctalia/30-preset.toml"
@@ -567,7 +585,7 @@ printf '[desktop_widgets.widget.my_own]\ntype = "clock"\n' >"$saved"; scr_out DP
 assert_true "widgets you placed yourself stay" grep -q my_own "$saved"
 write_look_files "$scr/.config" "$hotaru"
 assert_true "it runs at login" grep -q 'noctalia-preset" screens$' "$scr/.config/systemd/user/look-screens.service"
-write_look_files "$scr/.config" config/noctalia/presets/glass.toml
+write_look_files "$scr/.config" tests/plain-look.toml
 assert_false "but not for other looks" test -e "$scr/.config/systemd/user/look-screens.service"
 write_look_files "$scr/.config" "$hotaru"
 
@@ -608,7 +626,7 @@ upd_do() {
   # shellcheck disable=SC2016 # expanded by that bash
   env -u XDG_CONFIG_HOME HOME="$upd" XDG_DATA_HOME="$upd/data" XDG_STATE_HOME="$upd/state" XDG_DATA_DIRS="$tmp/none" LOOK_ICON_BUILDER="$upd/bin/builder" \
     DBUS_SESSION_BUS_ADDRESS=fake PATH="$upd/bin:$PATH" bash -c 'set -Eeuo pipefail; trap "echo stopped at \$LINENO" ERR
-      source lib/common.sh; source lib/looks.sh; source lib/host.sh; '"$1" _ "$hotaru" config/noctalia/presets/glass.toml
+      source lib/common.sh; source lib/looks.sh; source lib/host.sh; '"$1" _ "$hotaru" tests/plain-look.toml
 }
 echo 'Capitaine Cursors (Gruvbox)' >"$upd/cursor-theme"; echo Colloid-Dark >"$upd/icon-theme"
 # shellcheck disable=SC2016 # expanded by upd_do's bash
@@ -619,6 +637,23 @@ echo MyIcons >"$upd/icon-theme"
 # shellcheck disable=SC2016 # expanded by upd_do's bash
 upd_do 'refresh_look "$HOME/.config" "$1"'
 assert_eq MyIcons "$(cat "$upd/icon-theme")" "icons you picked since stay at the next one"
+# The icons could not be made at the install (no network): the next update that can make them shows them.
+rm -r "$upd/data/icons/Hotaru" "$upd/state/fedora-noctalia-setup/look-applied"
+# shellcheck disable=SC2016 # expanded by upd_do's bash
+upd_do 'refresh_look "$HOME/.config" "$1"' 2>/dev/null
+assert_eq Papirus-Dark "$(cat "$upd/icon-theme")" "without its icons a look shows the plain ones"
+mkdir "$upd/data/icons/Hotaru"; : >"$upd/data/icons/Hotaru/index.theme"; echo MyIcons >"$upd/icon-theme"
+# shellcheck disable=SC2016 # expanded by upd_do's bash
+upd_do 'refresh_look "$HOME/.config" "$1"'
+assert_eq MyIcons "$(cat "$upd/icon-theme")" "icons you picked in the meantime stay"
+echo Papirus-Dark >"$upd/icon-theme"
+# shellcheck disable=SC2016 # expanded by upd_do's bash
+upd_do 'refresh_look "$HOME/.config" "$1"'
+assert_eq Hotaru "$(cat "$upd/icon-theme")" "an update brings the icons that could not be made before"
+echo MyIcons >"$upd/icon-theme"
+# shellcheck disable=SC2016 # expanded by upd_do's bash
+upd_do 'refresh_look "$HOME/.config" "$1"'
+assert_eq MyIcons "$(cat "$upd/icon-theme")" "and only once"
 # shellcheck disable=SC2016 # expanded by upd_do's bash
 assert_eq "" "$(upd_do 'old=$(cat "$HOME/.config/hypr/look.lua"); write_look_files "$HOME/.config" "$2"; apply_look_desktop "$2"; hypr_cursor "$old" "$2" >"$HOME/hyprctl"' 2>&1)" "the next look runs through"
 assert_eq 'Capitaine Cursors (Gruvbox)' "$(cat "$upd/cursor-theme")" "your pointer comes back, whatever its name"
@@ -735,6 +770,37 @@ print("ok")' "$tmp/w/mocha.toml" 2>&1)" "on $size the card holds its parts and t
     assert_true "and Noctalia accepts it" bash -c '! noctalia config validate "$1" 2>&1 | grep -E "WARN|ERR"' _ "$tmp/w/mocha.toml"
   fi
 done
+# Every look made for the screen, on every shape of screen: nothing leaves it, what lies on or close to something keeps its
+# distance to it, and what was apart doesn't run into each other.
+for f in config/noctalia/presets/*.toml; do
+  grep -qx '# fit = screen' "$f" || continue
+  for size in "1920 1080" "2560 1440" "1440 2560" "1080 1920" "1800 1200" "3440 1440" "1280 800"; do
+    # shellcheck disable=SC2086 # width and height
+    { echo "DP-1 $size" | look_fit_toml "$f"; echo; echo "DP-1 $size" | look_lock_toml "$f" ""; } >"$tmp/w/any.toml"
+    assert_eq ok "$(python3 -I -c '
+import re,sys,tomllib
+made,new=(tomllib.load(open(p,"rb")) for p in sys.argv[1:])
+login=re.search(r"(?m)^# login = pill (\d+),(\d+) (\d+)x(\d+)$",open(sys.argv[1]).read())
+edges=lambda a:(a["cx"]-a["box_width"]/2,a["cy"]-a["box_height"]/2,a["cx"]+a["box_width"]/2,a["cy"]+a["box_height"]/2)
+def gap(a,b):
+    a,b=edges(a),edges(b); return max(b[0]-a[2],a[0]-b[2],b[1]-a[3],a[1]-b[3])
+bad=[]
+for table,prefix in (("desktop_widgets","look_fit_"),("lockscreen_widgets","look_lock_fit_")):
+    old=dict(made.get(table,{}).get("widget",{})); now=new.get(table,{}).get("widget",{})
+    pairs={n:(w,now[prefix+n+"_DP_1"]) for n,w in old.items()}
+    if login and table=="lockscreen_widgets":
+        x,y,w,h=map(float,login.groups()); pairs["login"]=(dict(cx=x,cy=y,box_width=w,box_height=h),now["lockscreen-login-box@DP-1"])
+    names=list(pairs)
+    for i,n in enumerate(names):
+        o,p=pairs[n]; e=edges(p); W,H=(next(iter(now.values()))[k] for k in ("placement_width","placement_height"))
+        if e[0]<-.2 or e[1]<-.2 or e[2]>W+.2 or e[3]>H+.2: bad.append(n+" leaves the screen")
+        for m in names[:i]:
+            q,r=pairs[m]; k=p["box_width"]/o["box_width"]; g=gap(o,q)
+            if 0<g<20 and abs(gap(p,r)-g*k)>.5: bad.append(f"{n} drifts from {m}")
+            if g>=0 and gap(p,r)<-.2: bad.append(f"{n} runs into {m}")
+print("ok" if not bad else bad)' "$f" "$tmp/w/any.toml" 2>&1 | tail -1)" "$(basename "$f" .toml) keeps its order on $size"
+  done
+done
 # As Noctalia 5.8 saves mocha's parts: its compact login box is always 70 high.
 sed 's/^box_height = 48.0$/box_height = 70.0/' "$tmp/w/mocha.toml" >"$tmp/w/saved.toml"
 assert_true "the saved login box is another height" grep -qx 'box_height = 70.0' "$tmp/w/saved.toml"
@@ -791,6 +857,18 @@ icons_do Hanami on; assert_eq "Hanami hanami-wow" "$(cat "$ic/theme") $(wow)" "t
 icons_do Hanami off; assert_eq "Mine /games/wow.png" "$(cat "$ic/theme") $(wow)" "off brings back what was there before both"
 icons_do Hotaru on; icons_do Hotaru launchers-off
 assert_eq "/games/wow.png" "$(wow)" "a look with other icons gives the launchers back"
+# Widgets on a card with a color of its own can't take theirs from the palette: it changes in light mode.
+for f in config/noctalia/presets/*.toml; do
+  assert_eq "" "$(python3 -I - "$f" <<'EOF'
+import sys, tomllib
+w = tomllib.load(open(sys.argv[1], "rb")).get("desktop_widgets", {}).get("widget", {})
+cards = [v for v in w.values() if v["type"] == "sticker" and v["settings"]["image_path"].endswith("-card.svg")]
+for name, v in w.items():
+    on = any(abs(v["cx"] - c["cx"]) <= c["box_width"] / 2 and abs(v["cy"] - c["cy"]) <= c["box_height"] / 2 for c in cards)
+    if on and v not in cards and v["settings"].get("color") in ("on_surface", "primary"): print(name)
+EOF
+)" "$(basename "$f" .toml): what lies on a drawn card has a color of its own"
+done
 # The pictures and small fonts looks show.
 art="$tmp/art"; mkdir -p "$art/cfg" "$art/data"; link_art "$art/cfg" "$art/data"
 assert_true "the pictures are linked" test -f "$art/cfg/noctalia/art/hanami/blossom.svg"
@@ -801,7 +879,7 @@ done < <(grep -oh 'art/[a-z]*/[a-z-]*\.svg' config/noctalia/presets/*.toml | sor
 rm "$art/cfg/noctalia/art/hanami"; mkdir "$art/cfg/noctalia/art/hanami"; link_art "$art/cfg" "$art/data"
 assert_false "a folder of yours stays" test -L "$art/cfg/noctalia/art/hanami"
 assert_eq "Hanami-pointer" "$(look_header "$hanami" cursor)" "hanami has a pointer"
-for l in hotaru hanami mocha; do
+for l in hotaru hanami mocha hearth golden-hour glass graphite; do
   assert_true "$l's icons can be made" test -n "${LOOK_OWN_ICONS[$(look_header "config/noctalia/presets/$l.toml" icons)]}"
   assert_true "$l's sounds are there" test -f "config/noctalia/sounds/$(sed -n 's/^sound_theme *= *"\(.*\)"/\1/p' "config/noctalia/presets/$l.toml")/stereo/message-new-instant.oga"
   assert_true "$l's pointer can be drawn" grep -qw "$(look_header "config/noctalia/presets/$l.toml" cursor)" <<<"$LOOK_OWN_CURSORS"

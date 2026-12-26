@@ -22,7 +22,7 @@ DNF_DESKTOP=(xdg-desktop-portal-gtk noctalia greetd noctalia-greeter
   google-noto-sans-fonts google-noto-color-emoji-fonts jetbrains-mono-fonts-all
   google-noto-sans-cjk-fonts liberation-fonts-all wl-clipboard grim slurp gpu-screen-recorder udiskie
   # The fonts the looks use (config/noctalia/presets); Noto Sans CJK and JetBrains Mono are above.
-  rsms-inter-fonts ibm-plex-sans-fonts ibm-plex-mono-fonts adobe-source-serif-pro-fonts google-roboto-fonts
+  rsms-inter-fonts ibm-plex-sans-fonts adobe-source-serif-pro-fonts google-roboto-fonts
   redhat-display-fonts redhat-text-fonts overpass-fonts overpass-mono-fonts aajohan-comfortaa-fonts
   google-noto-serif-cjk-vf-fonts adwaita-sans-fonts ht-alegreya-sans-fonts vernnobile-nunito-fonts
   # What the looks' icons and pointers are made with (extras); gobject-introspection has the cairo part Rsvg needs.

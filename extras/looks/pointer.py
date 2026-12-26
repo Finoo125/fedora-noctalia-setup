@@ -10,14 +10,22 @@ import sys
 
 import cairo
 
-# name: (color, outline, the busy ring's track, the busy sign, comment)
+# name: (color (two: from top to bottom), outline, the busy ring's track, the busy sign (and its color), comment)
 THEMES = {
     "Hotaru-pointer": ("#f7d775", "#1e1d1b", "#57534a", "ring", "Firefly yellow with an anthracite outline"),
     "Hanami-pointer": ("#e0568a", "#ffffff", "#fbd9e4", "blossom", "Cherry pink with a white outline"),
     "Mocha-pointer": ("#cba6f7", "#1e1e2e", "#45475a", "ring", "Catppuccin mauve with a dark outline"),
+    "GoldenHour-pointer": ("#1d1715", "#ffffff", "#6b5a52", "ring #8fbcf0", "Black with a white outline"),
+    "Graphite-pointer": ("#000000", "#ffffff", "#48484a", "ring #0a84ff", "Black with a white outline, the busy ring in blue"),
+    "Glass-pointer": ("#d5faf8 #3dbdbd", "#ffffff", "#5fa9ad", "ring #ffffff", "Teal glass with a white outline"),
+    "Hearth-pointer": ("#fbf1c7", "#1d2021", "#fe8019", "hourglass", "Cream pixels with a dark outline"),
 }
+HALO = {"Glass-pointer": "#08282e"}  # a thin dark edge around a light pointer, or white pages swallow it
+PIXELS = {"Hearth-pointer": 24}  # drawn on so few pixels a side and enlarged without smoothing
 FILL, EDGE, TRACK, BUSY, COMMENT = THEMES["Hotaru-pointer"]
+GRID = 0
 SIZES = (24, 32, 48, 64, 96)
+PIXEL_SIZES = (24, 48, 72, 96)
 FRAMES, FRAME_MS = 24, 40
 FIELD = 64
 ARROW = ((6, 4), (6, 46), (16.5, 36.5), (23.5, 52), (31.5, 48.4), (24.5, 33.2), (39, 32))
@@ -53,8 +61,19 @@ SHAPES = {
 }
 
 
+def rgb(h):
+    return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+
+
 def color(c, h):
-    c.set_source_rgb(*(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    top, _, bottom = h.partition(" ")
+    if not bottom:
+        c.set_source_rgb(*rgb(top))
+        return
+    fade = cairo.LinearGradient(0, 6, 0, 56)
+    fade.add_color_stop_rgb(0, *rgb(top))
+    fade.add_color_stop_rgb(1, *rgb(bottom))
+    c.set_source(fade)
 
 
 def poly(c, points, close=True):
@@ -100,7 +119,7 @@ def ring(c, x, y, r, width, turn):
     c.stroke()
     start = turn * 2 * math.pi - math.pi / 2
     c.arc(x, y, r, start, start + math.pi / 2)
-    color(c, FILL)
+    color(c, BUSY.partition(" ")[2] or FILL)
     c.stroke()
 
 
@@ -137,8 +156,26 @@ def blossom(c, x, y, r, turn):
     c.restore()
 
 
+def hourglass(c, x, y, r, turn):
+    """Sand runs from the upper half into the lower one."""
+    c.save()
+    c.translate(x, y)
+    c.scale(r / 21, r / 21)
+    glass = ((-13, -20), (13, -20), (13, -14), (3, 0), (13, 14), (13, 20), (-13, 20), (-13, 14), (-3, 0), (-13, -14))
+    poly(c, glass)
+    filled(c, 5)
+    color(c, TRACK)
+    for top, full in ((-15, 1 - turn), (15, turn)):  # each half's sand is a triangle that shrinks or grows
+        w = 10 * full
+        poly(c, ((-w, top if top > 0 else -14 * full - 1), (w, top if top > 0 else -14 * full - 1), (0, 15 - 14 * full if top > 0 else -1)))
+        c.fill()
+    c.restore()
+
+
 def busy(c, x, y, r, width, turn):
-    if BUSY == "blossom":
+    if BUSY == "hourglass":
+        hourglass(c, x, y, r + width / 2 + 2, turn)
+    elif BUSY == "blossom":
         blossom(c, x, y, r + width / 2 + 2, turn)
     else:
         ring(c, x, y, r, width, turn)
@@ -315,19 +352,37 @@ def draw(c, shape, turn=0.0):
         filled(c)
 
 
-def picture(shape, size, turn=0.0):
+def picture(shape, size, turn=0.0, halo=None):
     """-> the ARGB pixels (premultiplied, little endian) XCursor files hold, which are cairo's own."""
-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
+    side = GRID or size
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, side, side)
     c = cairo.Context(s)
-    c.scale(size / FIELD, size / FIELD)
+    if GRID:
+        c.set_antialias(cairo.ANTIALIAS_NONE)
+    c.scale(side / FIELD, side / FIELD)
     draw(c, shape, turn)
     s.flush()
-    return bytes(s.get_data())
+    if halo:
+        below = cairo.ImageSurface(cairo.FORMAT_ARGB32, side, side)
+        b = cairo.Context(below)
+        b.set_source_rgba(*rgb(halo), .3)
+        for i in range(8):
+            b.mask_surface(s, *(1.5 * side / FIELD * f(math.radians(45 * i)) for f in (math.cos, math.sin)))
+        b.set_source_surface(s, 0, 0)
+        b.paint()
+        s = below
+        s.flush()
+    data = bytes(s.get_data())
+    if side == size:
+        return data
+    k = size // side
+    rows = (b"".join(data[i:i + 4] * k for i in range(y * side * 4, (y + 1) * side * 4, 4)) for y in range(side))
+    return b"".join(row * k for row in rows)
 
 
-def xcursor(shape, hot):
+def xcursor(shape, hot, halo=None):
     moving = shape in ("wait", "progress")
-    images = [(size, picture(shape, size, f / FRAMES)) for size in SIZES for f in range(FRAMES if moving else 1)]
+    images = [(size, picture(shape, size, f / FRAMES, halo)) for size in (PIXEL_SIZES if GRID else SIZES) for f in range(FRAMES if moving else 1)]
     head = struct.pack("<4s3I", b"Xcur", 16, 0x10000, len(images))
     at, toc, body = 16 + 12 * len(images), b"", b""
     for size, pixels in images:
@@ -338,14 +393,15 @@ def xcursor(shape, hot):
 
 
 def main(name, icons):
-    global FILL, EDGE, TRACK, BUSY, COMMENT
+    global FILL, EDGE, TRACK, BUSY, COMMENT, GRID
     FILL, EDGE, TRACK, BUSY, COMMENT = THEMES[name]
+    GRID = PIXELS.get(name, 0)
     out, tmp = os.path.join(icons, name), os.path.join(icons, f".{name}-new")
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(os.path.join(tmp, "cursors"))
     for shape, (hot, names) in SHAPES.items():
         with open(os.path.join(tmp, "cursors", shape), "wb") as f:
-            f.write(xcursor(shape, hot))
+            f.write(xcursor(shape, hot, HALO.get(name)))
         for other in names.split():
             os.symlink(shape, os.path.join(tmp, "cursors", other))
     with open(os.path.join(tmp, "index.theme"), "w") as f:

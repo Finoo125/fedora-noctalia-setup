@@ -104,7 +104,7 @@ install_cursors() {
   rm -rf "$tmp"
 }
 
-# install_icon_theme: the Colloid icons (golden-hour's: Colloid, Colloid-Light and Colloid-Dark) from a pinned tag, made
+# install_icon_theme: the Colloid icons (what the looks' own sets are made from: Colloid, Colloid-Light and Colloid-Dark) from a pinned tag, made
 # by their own install script into ~/.local/share/icons, no root. A stamp names the tag, so bumping it updates them.
 install_icon_theme() {
   local tmp stamp="$ICON_DIR/Colloid-Dark/.fedora-noctalia-setup-tag"

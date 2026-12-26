@@ -42,9 +42,10 @@ LOOK_RENAMED=(waterfall=glass synthwave=neon fuji=daylight alpine=studio meadow=
   pixel=material twilight=yoru aurora=glass dunes=orchard spirit=yoru)
 
 # The icon sets made on this PC (extras/icons), each with the ready-made one a look shows when that fails.
-declare -A LOOK_OWN_ICONS=([Hotaru]=Colloid-Dark [Hanami]=Colloid-Light [Mocha]=Colloid-Dark)
+declare -A LOOK_OWN_ICONS=([Hotaru]=Colloid-Dark [Hanami]=Colloid-Light [Mocha]=Colloid-Dark [Hearth]=Colloid-Dark
+  [GoldenHour]=Colloid-Dark [Glass]=Colloid-Dark [Graphite]=Colloid-Dark)
 # The pointers drawn on this PC (extras/looks/pointer.py).
-LOOK_OWN_CURSORS="Hotaru-pointer Hanami-pointer Mocha-pointer"
+LOOK_OWN_CURSORS="Hotaru-pointer Hanami-pointer Mocha-pointer Hearth-pointer GoldenHour-pointer Glass-pointer Graphite-pointer"
 # Makes those icons; the tests put their own here.
 LOOK_ICON_BUILDER=${LOOK_ICON_BUILDER:-${REPO_DIR:-.}/bin/look-icons}
 
@@ -415,7 +416,7 @@ look_fonts_wait() {
   started=$(ps -o etimes= -p "$pid" 2>/dev/null) || return 1
   started=$(($(date +%s) - started))
   for f in "$1"/fonts/fedora-noctalia-setup/*.ttf; do
-    name=$(basename "$f" .ttf | sed 's/\([a-z]\)\([A-Z]\)/\1 \2/g')
+    name=$(basename "$f" .ttf | sed 's/\([a-z]\)\([A-Z0-9]\)/\1 \2/g')
     if grep -qF "\"$name\"" "$2" && (($(stat -c %Y "$f") > started)); then return 0; fi
   done
   return 1
@@ -534,10 +535,11 @@ look_cursor_change() {
 # apply_look_desktop PRESET_FILE|"": icons, GTK theme and font for GTK apps, the icons and font for KDE apps too. A
 # look whose icon theme isn't installed (its download failed) shows the plain icons.
 apply_look_desktop() {
-  local cmds icons other base font cursor before="" rc=0
+  local cmds icons other base font cursor want before="" rc=0
   build_look_icons "${1:-}" || true # what is missing then is said below
   cmds=$(look_desktop_settings "${1:-}")
-  icons=$(look_icon_theme "${1:-}") base=$(look_header "${1:-}" icons)
+  want=$(look_icon_theme "${1:-}") base=$(look_header "${1:-}" icons)
+  icons=$want
   base=${base:-$LOOK_PLAIN_ICONS}
   if [[ -n "${1:-}" && "$icons" != "$base" ]]; then
     # The folder colors: their theme is made first; without it the look keeps its plain icons (blue folders).
@@ -549,7 +551,7 @@ apply_look_desktop() {
   icons=$(sed -n 's/.* icon-theme //p' <<<"$cmds")
   other=${LOOK_OWN_ICONS[$icons]:-}
   if [[ -n "$other" ]] && ! icon_theme_installed "$icons" && icon_theme_installed "$other"; then
-    echo "The $icons icons could not be made, so the look shows Colloid's. Try again with: $REPO_DIR/bin/look-icons $icons make" >&2
+    echo "The $icons icons could not be made, so the look shows Colloid's. Try again with: noctalia-preset $(basename "$1" .toml)" >&2
     cmds=${cmds/icon-theme $icons/icon-theme $other} icons=$other
   fi
   if [[ "$icons" != "$LOOK_PLAIN_ICONS" ]] && ! icon_theme_installed "$icons"; then
@@ -573,7 +575,12 @@ apply_look_desktop() {
       "$LOOK_ICON_BUILDER" "$other" launchers-off || true
     fi
   done
-  if ((rc == 0)); then mkdir -p "$STATE_DIR" && look_mark "${1:-}" >"$STATE_DIR/look-applied"; fi
+  if ((rc == 0)); then
+    mkdir -p "$STATE_DIR" && look_mark "${1:-}" >"$STATE_DIR/look-applied"
+    # Not all of it could be made: refresh_look tries again while the icons set here instead are still in use.
+    cursor=$(look_header "${1:-}" cursor)
+    if [[ "$icons" != "$want" || (-n "$cursor" && -z "$(look_own_cursor "$1")") ]]; then echo "again $icons" >>"$STATE_DIR/look-applied"; fi
+  fi
   # Not set: remember your pointer for the next time.
   if ((rc)) && [[ -n "$before" ]]; then echo "$before" >"$STATE_DIR/look-cursor"; fi
   if command -v kwriteconfig6 >/dev/null 2>&1; then
@@ -628,7 +635,8 @@ look_widget_order() {
 
 # look_fit_widgets PRESET_FILE TABLE OUTPUT W H -> with "# fit = screen": the preset's widgets of TABLE for one screen,
 # scaled to it (in height on a portrait one). A widget keeps its distance to the side it is near (left or right third) or
-# to the middle; one that touches a widget before it moves with that one, so a card or a clock in two parts stays together.
+# to the middle; one that touches a widget before it, or is less than 20 away, moves with that one, so a card, a clock in two
+# parts or a row of cards stays together. One that would run into another on a narrow screen goes below it.
 # Their ids start with look_fit_ or look_lock_fit_. "~/" in a picture's path becomes the home folder, which Noctalia doesn't
 # do. With "ids" as a sixth argument only the ids.
 look_fit_widgets() {
@@ -646,8 +654,13 @@ look_fit_widgets() {
       l = g["cx"] - g["box_width"] / 2; r = g["cx"] + g["box_width"] / 2
       o = g["cy"] - g["box_height"] / 2; u = g["cy"] + g["box_height"] / 2
       for (i = 1; i <= n; i++)
-        if (l < R[i] && r > L[i] && o < B[i] && u > T[i]) {
+        if (l < R[i] + 20 && r > L[i] - 20 && o < B[i] + 20 && u > T[i] - 20) {
           x = X[i] + (g["cx"] - (L[i] + R[i]) / 2) * k; y = Y[i] + (g["cy"] - (T[i] + B[i]) / 2) * k; break }
+      if (i > n) # near none: below those it would run into, which happens on a portrait screen only
+        for (i = 1; i <= n; i++)
+          if (x - (r - l) / 2 * k < X[i] + (R[i] - L[i]) / 2 * k && x + (r - l) / 2 * k > X[i] - (R[i] - L[i]) / 2 * k &&
+              y - (u - o) / 2 * k < Y[i] + (B[i] - T[i]) / 2 * k && y + (u - o) / 2 * k > Y[i] - (B[i] - T[i]) / 2 * k)
+            y = Y[i] + ((B[i] - T[i]) / 2 + 20 + (u - o) / 2) * k
       n++; X[n] = x; Y[n] = y; L[n] = l; R[n] = r; T[n] = o; B[n] = u
       printf "\n[%s.widget.%s]\ntype = %s\noutput = \"%s\"\nplacement_width = %d.0\nplacement_height = %d.0\n", t, name, type, out, w, h
       printf "cx = %.1f\ncy = %.1f\n", x, y
@@ -919,14 +932,19 @@ look_front_fits() {
 }
 
 # refresh_look CONFIG_DIR PRESET_FILE: after an update, what the look you already have gained: the icons and pointer of a look
-# that brings its own (once for each change of its header lines, so what you picked since stays), and its parts for each
-# screen. In a running Noctalia those come now, otherwise at the next login.
+# that brings its own (once for each change of its header lines, so what you picked since stays; again when they could not
+# be made), and its parts for each screen. In a running Noctalia those come now, otherwise at the next login.
 refresh_look() {
-  local mark="$STATE_DIR/look-applied" now
+  local now last again
   apply_look_timer "$1"
   if look_shared && [[ -n "$(look_header "$2" cursor)" ]]; then
     now=$(look_mark "$2")
-    if [[ "$(cat "$mark" 2>/dev/null)" != "$now" ]]; then apply_look_desktop "$2" || return 1; fi
+    last=$(cat "$STATE_DIR/look-applied" 2>/dev/null) || last=""
+    again=$(sed -n 's/^again //p' <<<"$last")
+    if [[ -n "$again" && "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")" != "$again" ]]; then
+      last=${last%$'\n'again *} # you picked other icons since
+    fi
+    if [[ "$last" != "$now" ]]; then apply_look_desktop "$2" || return 1; fi
   fi
   pgrep -x noctalia >/dev/null 2>&1 || return 0
   # It has read the updated look at once, before a new palette of it was linked.

@@ -1,0 +1,66 @@
+# The widgets the look golden-hour had in release 1.0. Noctalia keeps its own copy of them; while that is still like this,
+# an update may replace it with the new ones (lib/look_widgets.py).
+[lockscreen_widgets]
+enabled = true
+
+[lockscreen_widgets.widget.golden_lock_date]
+type       = "clock"
+cx         = 900.0
+cy         = 150.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 520.0
+box_height = 48.0
+[lockscreen_widgets.widget.golden_lock_date.settings]
+format      = "{:%A, %d %B}"
+center_text = true
+color       = "on_surface"
+background_opacity = 0.0
+font_family = "Inter Display Light"
+
+[lockscreen_widgets.widget.golden_lock_time]
+type       = "clock"
+cx         = 900.0
+cy         = 290.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 600.0
+box_height = 220.0
+[lockscreen_widgets.widget.golden_lock_time.settings]
+format      = "{:%H:%M}"
+center_text = true
+color       = "on_surface"
+font_family = "Inter Thin"
+background_opacity = 0.0
+
+[desktop_widgets]
+enabled      = true
+widget_order = ["golden_cal", "golden_media"]
+
+[desktop_widgets.widget.golden_cal]
+type       = "calendar"
+cx         = 1590.0
+cy         = 236.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 360.0
+box_height = 312.0
+[desktop_widgets.widget.golden_cal.settings]
+show_events        = false
+background_color   = "surface"
+background_opacity = 0.6
+background_radius  = 22.0
+
+[desktop_widgets.widget.golden_media]
+type       = "media_player"
+cx         = 1590.0
+cy         = 500.0
+placement_width  = 1800.0
+placement_height = 1200.0
+box_width  = 360.0
+box_height = 168.0
+[desktop_widgets.widget.golden_media.settings]
+background_color   = "surface"
+background_opacity = 0.6
+background_radius  = 22.0
+shadow             = false
