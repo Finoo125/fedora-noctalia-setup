@@ -223,12 +223,17 @@ EOF
 # ghostty_service_dropin -> a drop-in for Ghostty's user service. Ghostty 1.3 tells systemd it is ready before it
 # handles SIGUSR2, and systemd 258+ then refuses to start a notify-reload service ("lacks handler for reload signal",
 # ghostty-org/ghostty#14398). As a plain notify service it starts; a reload still sends SIGUSR2.
+# At the very first login it would read its settings just before Noctalia adds "theme = noctalia" to them, and stay grey
+# until the next change of colors. So it waits for that line, up to 5 seconds, and one more for Noctalia's reload signal,
+# which a Ghostty that is just starting wouldn't survive. With a theme line, so from then on, it starts at once.
 GHOSTTY_DROPIN=/etc/systemd/user/app-com.mitchellh.ghostty.service.d/10-fedora-noctalia-setup.conf
 ghostty_service_dropin() {
   # shellcheck disable=SC2016 # $MAINPID is systemd's, not the shell's
   printf '%s\n' "# Written by Noctalia Starter: Ghostty 1.3 says it is ready before it handles SIGUSR2, which" \
     "# systemd 258+ refuses for Type=notify-reload (ghostty-org/ghostty#14398)." \
-    "[Service]" "Type=notify" 'ExecReload=/bin/kill -USR2 $MAINPID'
+    "[Service]" "Type=notify" 'ExecReload=/bin/kill -USR2 $MAINPID' \
+    "# The first login: wait until Noctalia has added its theme to Ghostty's settings." \
+    "ExecStartPre=-/bin/sh -c 'f=\"%E/ghostty/config\"; n=0; while [ \$\$n -lt 25 ] && [ -f \"\$\$f\" ] && ! grep -q \"^theme\" \"\$\$f\"; do sleep .2; n=\$\$((n+1)); done; [ \$\$n -eq 0 ] || sleep 1'"
 }
 
 # enabled_units PATTERN -> enabled unit files matching PATTERN, one per line. systemctl exits 1 when none match,

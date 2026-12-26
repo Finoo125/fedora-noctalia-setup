@@ -58,6 +58,17 @@ assert_true "Ghostty's service becomes Type=notify"     grep -qx 'Type=notify' <
 # shellcheck disable=SC2016 # $MAINPID is systemd's, not the shell's
 assert_true "a reload still sends SIGUSR2"              grep -qxF 'ExecReload=/bin/kill -USR2 $MAINPID' <<<"$dropin"
 assert_true "the drop-in sits next to the user unit"    grep -q '^/etc/systemd/user/app-com.mitchellh.ghostty.service.d/.*\.conf$' <<<"$GHOSTTY_DROPIN"
+# Before its first start it waits for the colors Noctalia adds to its settings; run here as systemd would.
+wait_line=$(sed -n "s/^ExecStartPre=-\/bin\/sh -c '\(.*\)'$/\1/p" <<<"$dropin")
+wait_line=${wait_line//\$\$/$}; wait_line=${wait_line//%E/$tmp/gcfg}
+ghostty_waits() { local s=$EPOCHREALTIME; sh -c "$wait_line" || echo failed; echo $(((${EPOCHREALTIME/[.,]/} - ${s/[.,]/}) / 1000)); }
+assert_true "Ghostty has something to wait with" test -n "$wait_line"
+assert_true "without settings Ghostty starts at once" test "$(ghostty_waits)" -lt 700
+mkdir -p "$tmp/gcfg/ghostty"; printf 'font-size = 11\ntheme = mine\n' >"$tmp/gcfg/ghostty/config"
+assert_true "with a theme too" test "$(ghostty_waits)" -lt 700
+echo 'font-size = 11' >"$tmp/gcfg/ghostty/config"; (sleep 1; echo 'theme = noctalia' >>"$tmp/gcfg/ghostty/config") &
+took=$(ghostty_waits); wait
+assert_true "at the first login it waits for Noctalia's ($took ms)" test "$took" -ge 1900 -a "$took" -lt 4500
 
 # The firewall opens only for the chosen apps; KDE Connect is always installed.
 assert_eq "service kdeconnect" "$(SOFTWARE_ITEMS="firefox" firewall_rules)" "without LocalSend, Syncthing or Steam only KDE Connect gets in"
