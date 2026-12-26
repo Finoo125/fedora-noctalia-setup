@@ -2,9 +2,8 @@
 
 A look styles the whole desktop: the palette (bar, panels, terminals, GTK and KDE apps, Luciole, Firefox), the font,
 the corners and depth of the shell, the bar and its widgets, the panels, the desktop widgets, the lock screen, the
-window style of your compositor (corners, borders, gaps, shadow, blur) and the icon theme. A look can also bring its own
-icons, pointer, sounds, window motion and lock screen; `hotaru`, `hanami`, `mocha`, `hearth`, `golden-hour`,
-`glass` and `graphite` do.
+window style of your compositor (corners, borders, gaps, shadow, blur) and the icon theme. All seven also bring their own
+icons, pointer, sounds, window motion and lock screen.
 
 ```bash
 noctalia-preset            # list the looks; * marks the active one
@@ -14,23 +13,13 @@ noctalia-preset off        # back to plain Ayu and the wallpaper you had before
 
 | Look | Style | Mode | Font | Bar | Wallpaper |
 |---|---|---|---|---|---|
-| `studio` | quiet minimal, close to macOS | dark | Inter | floating glass bar, a dock | alpine lake with a chalet below snowy peaks |
-| `daylight` | bright and calm | light | IBM Plex Sans, Source Serif clock | full-width light bar, control center as a sheet | Mount Fuji at sunrise |
-| `material` | Material You, colors from any wallpaper | dark | Roboto | solid bottom bar of pills | anime meadow under summer clouds |
 | `glass` | frosted glass; the default look | dark | Red Hat Display and Text | floating glass bar and dock; a big clock, glass cards with the month and the music; a glass card on the lock screen | forest gorge with waterfalls |
-| `terminal` | sharp mono, pure black, square | dark | JetBrains Mono | plain text bar | flat-art ridges with a red sun |
-| `neon` | retro synthwave with a pink glow | dark | Overpass | vertical neon capsules on the left | neon mountains and a glowing waterfall |
-| `orchard` | the macOS layout | light | Inter | translucent top bar: workspaces, clock centered; a frosted dock | layered teal and orange waves |
-| `orchard-deepsea` | orchard after dark, deep teal glass | dark | Inter | translucent top bar: workspaces, clock centered; a frosted dock | orchard's waves as a teal duotone |
 | `graphite` | macOS dark mode: graphite greys, the system blue | dark | Inter | translucent menu bar: workspaces and the window's title on the left, date and time on the right; a frosted dock that slides away for windows; a column of cards with a clock with hands, the weather, the month and the music; a big clock on the lock screen | a grey sand dune under a thin moon |
 | `golden-hour` | macOS at sunset: warm darks, sky blue | dark | Inter | frosted top bar: workspaces, clock centered; a dock that hides like macOS's once windows are open; cards with a clock with hands, the weather and the music; a big thin clock on the lock screen | anime landscapes that follow the time of day: morning, day, sunset, night |
-| `comet` | a comet over a summer night: navy, ice cyan, violet | dark | Inter | golden-hour's: frosted top bar, a dock that hides like macOS's, a big thin clock on the lock screen | anime night sky with a comet |
 | `hotaru` | fireflies: warm anthracite, yellow accent | dark | Alegreya Sans, Marcellus clock | solid top bar, date and time in the middle; a dock that curves out of the screen edge; a big clock behind the samurai's hat | key art of the game Beast of Reincarnation |
-| `penguin` | GNOME | dark | Adwaita Sans | dark top bar, workspace pills, clock centered | GNOME's own "Adwaita" (dark) |
 | `mocha` | Catppuccin Mocha: mauve, pink, dark blue | dark | Nunito | floating islands, each module its own color, and a dock; the hours over the minutes in mauve and pink; a card on the lock screen | painted boat under pink clouds |
 | `hearth` | a pixel-art game in Gruvbox | dark | Jersey 15 | bottom bar of colored blocks with a dock on it; framed cards with the time, gauges for processor, memory and temperature, and the music; "> Continue" on the lock screen | orange pixel-art city |
 | `hanami` | soft pastel anime under cherry blossoms | light | Comfortaa | short pill bar with a blossom for each workspace, a round dock; one card with a greeting, the time and the weather; the lock screen is a big blossom | village under cherry trees |
-| `yoru` | anime at night | dark | Noto Serif CJK JP clock | see-through bottom bar; night light on | Tokyo under the Milky Way |
 
 Screenshots of every look, from a real install: [README](../README.md#looks), full size in
 [screenshots/looks](screenshots/looks).
@@ -44,20 +33,18 @@ With windows open:
 </tr>
 <tr>
 <td width="50%"><img src="screenshots/hanami-in-use.jpg" alt="The hanami look with a folder and the launcher open"><br><sub><code>hanami</code>: its folders, app icons and the launcher</sub></td>
-<td width="50%"><img src="screenshots/terminal-in-use.jpg" alt="The terminal look with btop and fastfetch"><br><sub><code>terminal</code> with btop and fastfetch</sub></td>
 </tr>
 </table>
 
 The looks' weather widgets (graphite, golden-hour, hanami and others) need to know where you are: set your town in Noctalia's settings
 under Location. Until then they say "No location", cut short on the small cards.
 
-`material` is the one look that takes its colors from the wallpaper (Material's Tonal Spot stays readable with any
-picture). The others have their own hand-made palette in `config/noctalia/palettes`, mocha's with Catppuccin's official
+Every look has its own hand-made palette in `config/noctalia/palettes`, mocha's with Catppuccin's official
 colors, hearth's with Gruvbox'. A light look also switches GTK apps to the light theme.
 
 Only glass's wallpaper is downloaded during the install; graphite's is in the repo, every other look fetches its wallpaper into
-`~/Pictures/Wallpapers` the first time you pick it. The wallpapers belong to their artists and photographers; penguin's
-is GNOME's, hearth's comes from the Gruvbox wallpaper collection.
+`~/Pictures/Wallpapers` the first time you pick it. The wallpapers belong to their artists; hearth's comes from the
+Gruvbox wallpaper collection.
 
 hotaru's wallpaper is key art from *Beast of Reincarnation*, ©2026 GAME FREAK inc. All rights reserved. Published by
 Fictions, Inc. It isn't in this repository: your PC downloads it from the PlayStation Store's server. The hat in front of
@@ -87,15 +74,15 @@ it was made.
 A look is a Noctalia config file in `config/noctalia/presets/NAME.toml` with a few header lines:
 
 ```toml
-# Preset "studio": quiet and minimal, close to macOS. ...
-# wallpaper = ~/Pictures/Wallpapers/wallhaven-1qqwq3.jpg
-# source = https://w.wallhaven.cc/full/1q/wallhaven-1qqwq3.jpg
-# icons = Papirus-Dark
+# Preset "glass": frosted glass over a waterfall. ...
+# wallpaper = ~/Pictures/Wallpapers/wallhaven-rq6j57.png
+# source = https://w.wallhaven.cc/full/rq/wallhaven-rq6j57.png
+# icons = Glass
 # windows = corners=12 border=1 outer=0 gaps=12 shadow=on blur=on
 [theme]
 mode           = "dark"
 source         = "custom"
-custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
+custom_palette = "Glass"             # config/noctalia/palettes/Glass.json
 ...
 ```
 
@@ -103,8 +90,8 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
   `fedora-night` (or `fedora-day`) makes the wallpaper from the installed
   Fedora release's own one (needs the `fNN-backgrounds-base` package).
 - `# tone = #02080b #4fb0bd` (optional) turns the wallpaper into a duotone from the dark to the light color after
-  it is downloaded, so one picture can serve two looks (`orchard-deepsea` uses orchard's). Needs ImageMagick.
-- `# icons` is the icon theme of GTK and KDE apps: Papirus (from Fedora) or Colloid (comet's: rounded app icons
+  it is downloaded, so one picture can serve two looks. Needs ImageMagick.
+- `# icons` is the icon theme of GTK and KDE apps: Papirus (from Fedora) or Colloid (rounded app icons
   and sky-blue folders). The installer gets Colloid from its GitHub repository at a pinned tag and builds it into
   `~/.local/share/icons` with Colloid's own script (no root). If a look's icon theme isn't installed, it shows
   Papirus-Dark. `Hotaru`, `Hanami`, `Mocha`, `Hearth`, `GoldenHour`, `Glass` and `Graphite` are the sets below, made on your PC when a look first needs them.
@@ -146,8 +133,10 @@ custom_palette = "Studio"            # config/noctalia/palettes/Studio.json
   `~/.config/umbriel/look.toml`, `~/.config/niri/look.kdl` and `~/.config/hypr/look.lua`.
   What you set in your own compositor config still wins.
 
-The active look is linked as `~/.config/noctalia/30-preset.toml`, so it updates with `update`; a look that was renamed
-moves to its successor. The palettes are linked into `~/.config/noctalia/palettes`, next to any you save yourself.
+The active look is linked as `~/.config/noctalia/30-preset.toml`, so it updates with `update`. If an update removes your look, you
+get the one closest to it, with its wallpaper unless you picked your own: release 1.1 had ten more, and `studio`, `penguin` and
+`orchard-deepsea` became graphite, `orchard` and `comet` golden-hour, `material`, `neon` and `yoru` mocha, `daylight` hanami and
+`terminal` hearth. The palettes are linked into `~/.config/noctalia/palettes`, next to any you save yourself.
 Your own looks go in `~/.config/noctalia-presets/NAME.toml` and win over a repo look of the same name.
 
 ## The looks' own icons

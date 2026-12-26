@@ -14,7 +14,7 @@
 
 **Next:**
 
-- [ ] Remove the other ten looks. Each moves to the nearest of the seven in `LOOK_RENAMED` (`lib/looks.sh`).
+- [x] Remove the other ten looks. Each moves to the nearest of the seven in `LOOK_RENAMED` (`lib/looks.sh`).
 - [ ] README, `docs/looks.md`, previews and tests for seven looks then.
 - [x] A new `docs/screenshots/looks.webp`, and the finished looks in the README's first table.
 - [x] Merged into `main` on 2026-12-26.

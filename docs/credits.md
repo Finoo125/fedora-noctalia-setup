@@ -14,9 +14,8 @@
   [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme).
 - graphite's wallpaper is drawn for it by `extras/looks/dunes.py` and stored here, under this repo's MIT license.
 - The other wallpapers belong to their authors and are downloaded when used, not stored here (the screenshots show them): the
-  looks' from [wallhaven.cc](https://wallhaven.cc), [GNOME](https://gitlab.gnome.org/GNOME/gnome-backgrounds),
-  [AngelJumbo/gruvbox-wallpapers](https://github.com/AngelJumbo/gruvbox-wallpapers),
-  [JaKooLit/Wallpaper-Bank](https://github.com/JaKooLit/Wallpaper-Bank) (`comet`),
+  looks' from [wallhaven.cc](https://wallhaven.cc),
+  [AngelJumbo/gruvbox-wallpapers](https://github.com/AngelJumbo/gruvbox-wallpapers) (`hearth`),
   [Danbooru](https://danbooru.donmai.us) (`golden-hour` by niko_p) and PlayStation's image server
   (`hotaru`, key art of Beast of Reincarnation, © GAME FREAK inc.), the others from
   [AngelJumbo/gruvbox-wallpapers](https://github.com/AngelJumbo/gruvbox-wallpapers),

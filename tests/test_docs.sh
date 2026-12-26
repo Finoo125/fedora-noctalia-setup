@@ -38,6 +38,13 @@ for p in config/noctalia/presets/*.toml; do
   assert_true "$name has a screenshot" test -f "docs/screenshots/looks/$name.jpg"
   assert_true "the README shows $name" grep -qF "docs/screenshots/looks/$name.jpg" README.md
 done
+for img in docs/screenshots/looks/*.jpg; do
+  assert_true "$img shows a look there is" test -f "config/noctalia/presets/$(basename "$img" .jpg).toml"
+done
+n=$(find config/noctalia/presets -name '*.toml' | wc -l)
+assert_eq "7" "$n" "seven looks, the number the texts name"
+assert_true "the README says how many" grep -q 'installer and seven looks' README.md
+assert_eq "" "$(grep -niE '\b(1[0-9]|ten|eleven|seventeen) looks' README.md docs/*.md)" "and nothing has the old number"
 while read -r img; do
   assert_true "the README's image $img exists" test -f "$img"
 done < <(grep -oE 'src="docs/[^"]+"' README.md | sed 's/^src="//; s/"$//' | sort -u)

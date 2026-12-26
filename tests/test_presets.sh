@@ -8,7 +8,7 @@ source lib/looks.sh
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 export XDG_DATA_HOME="$tmp/xdgdata" # a look's pointer is drawn there, never into your own icons
 presets=(config/noctalia/presets/*.toml)
-assert_eq "17" "${#presets[@]}" "seventeen looks ship as presets"
+assert_eq "7" "${#presets[@]}" "seven looks ship as presets"
 assert_true "the default look's wallpaper is downloaded by the installer" grep -qx 'https://w.wallhaven.cc/full/rq/wallhaven-rq6j57.png' config/wallpapers.txt
 assert_eq "1" "$(grep -c 'w.wallhaven.cc' config/wallpapers.txt)" "the other looks' wallpapers are fetched on demand, not at install"
 for f in "${presets[@]}"; do
@@ -68,7 +68,7 @@ for f in config/noctalia/presets/*.toml; do
 done
 
 # The window style in each compositor's terms.
-assert_eq "0 1 0 6 0 0" "$(look_windows config/noctalia/presets/terminal.toml)" "terminal: square, thin border, small gaps, no shadow or blur"
+assert_eq "0 3 0 12 0 0" "$(look_windows config/noctalia/presets/hearth.toml)" "hearth: square, thick border, no shadow or blur"
 assert_eq "14 2 0 10 1 1" "$(look_windows "")" "no look: the plain style"
 printf '# windows = corners=4\n' >"$tmp/partial.toml"
 assert_eq "4 2 0 10 1 1" "$(look_windows "$tmp/partial.toml")" "keys a look leaves out stay plain"
@@ -79,9 +79,9 @@ assert_true "Umbriel gets the gap"          grep -qx 'gap = 12' "$tmp/cfg/umbrie
 assert_true "niri gets the corners"         grep -q 'geometry-corner-radius 16' "$tmp/cfg/niri/look.kdl"
 assert_true "Hyprland splits the gap"       grep -q 'gaps_in = 6, gaps_out = 12' "$tmp/cfg/hypr/look.lua"
 assert_true "Hyprland gets the border"      grep -q 'border_size = 2' "$tmp/cfg/hypr/look.lua"
-write_look_files "$tmp/cfg" config/noctalia/presets/terminal.toml
+write_look_files "$tmp/cfg" config/noctalia/presets/hearth.toml
 assert_true "Umbriel's shadow goes off"     grep -qx 'enabled = false' "$tmp/cfg/umbriel/look.toml"
-write_look_files "$tmp/cfg" config/noctalia/presets/orchard.toml
+write_look_files "$tmp/cfg" config/noctalia/presets/graphite.toml
 assert_true "a look without border turns niri's focus ring off" grep -qx '        off' "$tmp/cfg/niri/look.kdl"
 rm -rf "$tmp/cfg/niri"; write_look_files "$tmp/cfg"
 # install.sh's ERR trap reaches into every helper, so a missing look must not count as a failed command.
@@ -93,11 +93,12 @@ assert_false "and set none of it themselves" grep -qE '^(border_width|corner_rad
 assert_true "niri's defaults include the look" grep -qF 'include optional=true "~/.config/niri/look.kdl"' config/niri/defaults.kdl
 assert_true "Hyprland's defaults load the look" grep -qF '/.config/hypr/look.lua"' config/hypr/look.lua
 
+printf '# icons = Papirus-Light\n[theme]\nmode = "light"\n' >"$tmp/light.toml"
 assert_eq "gsettings set org.gnome.desktop.interface icon-theme Papirus-Light
 gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3
 gsettings set org.gnome.desktop.interface color-scheme prefer-light
 gsettings set org.gnome.desktop.interface font-name 'Noto Sans 11'
-gsettings set org.gnome.desktop.interface document-font-name 'Noto Sans 11'" "$(look_desktop_settings config/noctalia/presets/daylight.toml)" "a light look gets light icons and GTK theme"
+gsettings set org.gnome.desktop.interface document-font-name 'Noto Sans 11'" "$(look_desktop_settings "$tmp/light.toml")" "a light look gets light icons and GTK theme"
 assert_eq "Inter 11" "$(look_font config/noctalia/presets/golden-hour.toml)" "golden-hour's apps use Inter"
 assert_true "and its gsettings set it" grep -qF "font-name 'Inter 11'" <<<"$(look_desktop_settings config/noctalia/presets/golden-hour.toml)"
 assert_eq "Noto Sans 11" "$(look_font tests/plain-look.toml)" "a look without a font line keeps Noto Sans"
@@ -229,7 +230,7 @@ assert_true "and says how to get them" grep -q 'noctalia-preset hotaru' "$hot/er
 rm "$hot/fail" "$hot/set" "$hot/built"; hot_apply apply_look_desktop hotaru
 assert_true "picking hotaru makes its icons" grep -qx 'Hotaru make' "$hot/built"
 assert_true "and shows them" grep -q 'icon-theme Hotaru$' "$hot/set"
-rm "$hot/built"; hot_apply apply_look_desktop terminal; hot_apply update_look_icons terminal
+rm "$hot/built"; hot_apply apply_look_desktop ../../../tests/plain-look; hot_apply update_look_icons ../../../tests/plain-look
 assert_false "a look with other icons makes none" test -e "$hot/built"
 hot_apply update_look_icons hotaru
 assert_eq "Hotaru update" "$(cat "$hot/built")" "an update makes squares for new apps"
@@ -276,6 +277,20 @@ assert_false "a folder without an orange icon stays blue (inherited)" test -e "$
 assert_false "a color Papirus doesn't have is refused" make_folder_theme Papirus-Dark plaid "$tmp/icons" "$tmp/sys"
 assert_eq "glass" "$(look_renamed waterfall)" "waterfall became glass"
 assert_false "a current look isn't renamed" look_renamed glass
+for old in studio daylight material terminal neon orchard orchard-deepsea penguin yoru comet; do
+  assert_false "$old is gone" test -e "config/noctalia/presets/$old.toml"
+  assert_true "and has a successor" look_renamed "$old"
+done
+# What Noctalia saved of the looks that are gone is still known as a look's, not as yours.
+for id in daylight_time daylight_date material_time material_weather terminal_time terminal_date terminal_cpu terminal_ram neon_time neon_date \
+  neon_media orchard_cal orchard_weather orchard_media deepsea_cal deepsea_media yoru_time yoru_date yoru_media comet_cal comet_media; do
+  printf '[desktop_widgets]\nwidget_order = ["%s"]\n[desktop_widgets.widget.%s]\ntype = "clock"\n' "$id" "$id" >"$tmp/gone.toml"
+  assert_true "$id is forgotten" forget_look_widgets "$tmp/gone.toml" config/noctalia/presets
+  assert_eq "" "$(saved_widget_ids "$tmp/gone.toml")" "and gone from settings.toml"
+done
+printf '[lockscreen_widgets]\nenabled = true\n[lockscreen_widgets.widget.comet_lock_time]\ntype = "clock"\n[lockscreen_widgets.widget.comet_lock_date]\ntype = "clock"\n' >"$tmp/gone.toml"
+assert_true "comet's lock screen too" forget_look_lock_widgets "$tmp/gone.toml" config/noctalia/presets
+assert_eq "" "$(saved_lock_widget_ids "$tmp/gone.toml")" "all of it"
 for pair in "${LOOK_RENAMED[@]}"; do
   assert_true "${pair%%=*} moves to an existing look" test -f "config/noctalia/presets/${pair#*=}.toml"
 done
@@ -474,6 +489,9 @@ run() { HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" XDG_STATE_HOME="$tm
   LOOK_SETTLE=0 DBUS_SESSION_BUS_ADDRESS=fake PATH="$tmp/bin:$PATH" bin/noctalia-preset "$@"; }
 active="$tmp/home/.config/noctalia/30-preset.toml"
 
+# Two looks of your own: a light one, and one that is only fetched.
+printf '# Preset "bright": mine.\n# wallpaper = ~/Pictures/Wallpapers/bright.jpg\n# source = https://example.org/bright.jpg\n# icons = Papirus-Light\n[theme]\nmode = "light"\n[desktop_widgets]\nwidget_order = []\n' >"$tmp/home/.config/noctalia-presets/bright.toml"
+sed 's/bright/quiet/g; s/"light"/"dark"/' "$tmp/home/.config/noctalia-presets/bright.toml" >"$tmp/home/.config/noctalia-presets/quiet.toml"
 assert_true "the list shows glass" grep -q ' glass ' <<<"$(run)"
 run glass >/dev/null
 assert_eq "$PWD/config/noctalia/presets/glass.toml" "$(readlink "$active")" "glass links the repo's preset"
@@ -483,25 +501,25 @@ assert_true "its window style is written" grep -qx 'corner_radius = 16' "$tmp/ho
 assert_true "its icons are set" grep -qx 'icon-theme Papirus-Dark' "$tmp/home/gsettings"
 assert_true "and the apps' font" grep -qx 'font-name Red Hat Text 11' "$tmp/home/gsettings"
 assert_true "the list marks glass active" grep -q '^\* glass ' <<<"$(run)"
-run daylight >/dev/null 2>&1
-assert_true "a look's wallpaper is downloaded the first time" test -f "$tmp/home/Pictures/Wallpapers/wallhaven-5ymyz7.jpg"
-assert_eq "$tmp/home/Pictures/Wallpapers/wallhaven-5ymyz7.jpg" "$(cat "$tmp/home/wallpaper")" "and then set"
+run bright >/dev/null 2>&1
+assert_true "a look's wallpaper is downloaded the first time" test -f "$tmp/home/Pictures/Wallpapers/bright.jpg"
+assert_eq "$tmp/home/Pictures/Wallpapers/bright.jpg" "$(cat "$tmp/home/wallpaper")" "and then set"
 assert_true "a light look sets the light GTK theme" grep -qx 'gtk-theme adw-gtk3' "$tmp/home/gsettings"
 run fetch graphite 2>/dev/null
 assert_true "a wallpaper of the repo's own is copied, not downloaded" cmp -s config/noctalia/art/graphite/dunes.jpg "$tmp/home/Pictures/Wallpapers/graphite-dunes.jpg"
-run fetch studio 2>/dev/null
-assert_true "fetch only downloads"            test -f "$tmp/home/Pictures/Wallpapers/wallhaven-1qqwq3.jpg"
-assert_eq "$tmp/home/Pictures/Wallpapers/wallhaven-5ymyz7.jpg" "$(cat "$tmp/home/wallpaper")" "fetch doesn't switch the look"
-# daylight's icon theme, so a PC without Papirus (GitHub's) doesn't get the note that it is missing.
+run fetch quiet 2>/dev/null
+assert_true "fetch only downloads"            test -f "$tmp/home/Pictures/Wallpapers/quiet.jpg"
+assert_eq "$tmp/home/Pictures/Wallpapers/bright.jpg" "$(cat "$tmp/home/wallpaper")" "fetch doesn't switch the look"
+# Its icon theme, so a PC without Papirus (GitHub's) doesn't get the note that it is missing.
 mkdir -p "$XDG_DATA_HOME/icons/Papirus-Light"; : >"$XDG_DATA_HOME/icons/Papirus-Light/index.theme"
 mkdir -p "$tmp/home/.local/state/noctalia"
 printf '[wallpaper.default]\npath = "x"\n' >"$tmp/home/.local/state/noctalia/settings.toml"
-assert_eq "preset daylight active" "$(run daylight 2>&1)" "Settings that don't touch the look: nothing to say"
+assert_eq "preset bright active" "$(run bright 2>&1)" "Settings that don't touch the look: nothing to say"
 printf '[desktop_widgets]\nwidget_order = ["terminal_time"]\n[desktop_widgets.widget.terminal_time]\ntype = "clock"\n' >"$tmp/home/.local/state/noctalia/settings.toml"
-assert_true "a look's widgets Noctalia saved are removed when switching" grep -q 'Removed the desktop widgets' <<<"$(run daylight 2>&1)"
+assert_true "a look's widgets Noctalia saved are removed when switching" grep -q 'Removed the desktop widgets' <<<"$(run bright 2>&1)"
 assert_eq "" "$(saved_widget_ids "$tmp/home/.local/state/noctalia/settings.toml")" "and are gone from settings.toml"
 printf '[desktop_widgets]\nwidget_order = ["mine"]\n' >"$tmp/home/.local/state/noctalia/settings.toml"
-assert_true "Settings changes that hide the look are pointed out" grep -q 'desktop_widgets.widget_order' <<<"$(run daylight 2>&1)"
+assert_true "Settings changes that hide the look are pointed out" grep -q 'desktop_widgets.widget_order' <<<"$(run bright 2>&1)"
 rm -f "$tmp/home/.local/state/noctalia/settings.toml"
 units="$tmp/home/.config/systemd/user" walls="$tmp/home/Pictures/Wallpapers"
 assert_false "a look without wallpapers by the time starts no timer" grep -qs look-wallpaper.timer "$tmp/home/systemctl"
@@ -518,13 +536,13 @@ FAKE_TIME=2100 run tick
 assert_eq "/walls/mine.jpg" "$(cat "$tmp/home/wallpaper")" "a wallpaper you picked yourself stays"
 mkdir -p "$units/graphical-session.target.wants"
 ln -sfn "$units/look-wallpaper.timer" "$units/graphical-session.target.wants/look-wallpaper.timer"
-run daylight >/dev/null 2>&1
+run bright >/dev/null 2>&1
 assert_false "the next look removes the timer" test -e "$units/look-wallpaper.timer"
 assert_false "and its service" test -e "$units/look-wallpaper.service"
 assert_false "and the link that started it" test -L "$units/graphical-session.target.wants/look-wallpaper.timer"
 assert_true "and stops it" grep -qx -- '--user stop look-wallpaper.timer' "$tmp/home/systemctl"
 FAKE_TIME=2100 run tick
-assert_eq "$walls/wallhaven-5ymyz7.jpg" "$(cat "$tmp/home/wallpaper")" "a tick does nothing for a look without them"
+assert_eq "$walls/bright.jpg" "$(cat "$tmp/home/wallpaper")" "a tick does nothing for a look without them"
 run off >/dev/null
 assert_false "off removes the preset" test -e "$active"
 assert_eq "/walls/old.jpg" "$(cat "$tmp/home/wallpaper")" "off brings back the wallpaper from before the first preset"
@@ -562,6 +580,14 @@ assert_eq "$scr/Pictures/Wallpapers/graphite-dunes.jpg" "$(cat "$scr/wallpaper")
 assert_true "which is there" test -s "$scr/Pictures/Wallpapers/graphite-dunes.jpg"
 echo "$old_wall" >"$scr/wallpaper"; scr_run
 assert_eq "$old_wall" "$(cat "$scr/wallpaper")" "the old one picked again stays"
+# A look that is gone: its successor's wallpaper comes with it, unless you picked one yourself.
+ms="$scr/.local/state/fedora-noctalia-setup/look-moved"
+echo studio >"$ms"; echo /walls/mine.jpg >"$scr/wallpaper"; scr_run
+assert_eq /walls/mine.jpg "$(cat "$scr/wallpaper")" "moved from a look that is gone, your wallpaper stays"
+assert_false "asked once" test -e "$ms"
+echo studio >"$ms"; echo "$scr/Pictures/Wallpapers/wallhaven-1qqwq3.jpg" >"$scr/wallpaper"; scr_run
+assert_eq "$scr/Pictures/Wallpapers/graphite-dunes.jpg" "$(cat "$scr/wallpaper")" "the gone look's gives way to its successor's"
+assert_false "once" test -e "$ms"
 mv "$scr/bin/none" "$scr/bin/noctalia"; rm -rf "$scr/.config/noctalia/"* "$scr/.local/state/noctalia/"* "$scr/.local/state/fedora-noctalia-setup"
 front="$scr/.config/noctalia/31-look-front.toml" saved="$scr/.local/state/noctalia/settings.toml"
 ln -s "$PWD/tests/plain-look.toml" "$scr/.config/noctalia/30-preset.toml"

@@ -28,7 +28,7 @@
 #   ~/.config/umbriel/look.toml  ~/.config/niri/look.kdl  ~/.config/hypr/look.lua
 # Your own compositor config is read after these files, so what you set there wins. Without a look ("off") the plain
 # style is written, the one the compositors had before looks set it. The palettes the presets name
-# (custom_palette = "Studio") are linked into ~/.config/noctalia/palettes from config/noctalia/palettes.
+# (custom_palette = "Graphite") are linked into ~/.config/noctalia/palettes from config/noctalia/palettes.
 
 LOOK_PLAIN_WINDOWS="corners=14 border=2 outer=0 gaps=10 shadow=on blur=on"
 LOOK_PLAIN_ICONS="Papirus-Dark"
@@ -38,8 +38,14 @@ LOOK_PLAIN_CURSOR="Classic-pointer"
 LOOK_FOLDER_COLORS="adwaita black blue bluegrey breeze brown carmine cyan darkcyan deeporange green grey indigo magenta
   nordic orange palebrown paleorange pink red teal violet white yaru yellow"
 # Looks that were renamed or replaced, old=new: an active old look moves to its successor on the next update.
-LOOK_RENAMED=(waterfall=glass synthwave=neon fuji=daylight alpine=studio meadow=material ridge=terminal sakura=hanami
-  pixel=material twilight=yoru aurora=glass dunes=orchard spirit=yoru)
+LOOK_RENAMED=(studio=graphite penguin=graphite orchard-deepsea=graphite orchard=golden-hour comet=golden-hour
+  daylight=hanami terminal=hearth material=mocha neon=mocha yoru=mocha
+  waterfall=glass synthwave=mocha fuji=hanami alpine=graphite meadow=mocha ridge=hearth sakura=hanami
+  pixel=mocha twilight=mocha aurora=glass dunes=golden-hour spirit=mocha)
+# The wallpapers of release 1.1's looks that are gone: while one still shows, the successor's takes its place.
+declare -A LOOK_OLD_WALLPAPERS=([studio]=wallhaven-1qqwq3.jpg [penguin]=gnome-adwaita-d.jxl [orchard]=wallhaven-qrpygl.jpg
+  [orchard-deepsea]=wallhaven-qrpygl-deepsea.jpg [comet]=Comets-of-that-night.jpg [daylight]=wallhaven-5ymyz7.jpg
+  [terminal]=wallhaven-lyz3d2.png [material]=wallhaven-gw5ypd.jpg [neon]=wallhaven-k82jl6.png [yoru]=wallhaven-wy6vqx.jpg)
 
 # The icon sets made on this PC (extras/icons), each with the ready-made one a look shows when that fails.
 declare -A LOOK_OWN_ICONS=([Hotaru]=Colloid-Dark [Hanami]=Colloid-Light [Mocha]=Colloid-Dark [Hearth]=Colloid-Dark
@@ -965,8 +971,12 @@ look_renamed() {
   return 1
 }
 
-# Desktop widget ids of the looks before these (fedora-hyprland's and the first ones of this repo).
-LOOK_OLD_WIDGETS="wf_time wf_cal wf_media nt_clock nt_cal nt_sys dk_clock dk_media dk_sys"
+# Desktop widget ids of the looks before these (fedora-hyprland's, the first ones of this repo and release 1.1's).
+LOOK_OLD_WIDGETS="wf_time wf_cal wf_media nt_clock nt_cal nt_sys dk_clock dk_media dk_sys
+  daylight_time daylight_date material_time material_weather terminal_time terminal_date terminal_cpu terminal_ram
+  neon_time neon_date neon_media orchard_cal orchard_weather orchard_media deepsea_cal deepsea_media
+  yoru_time yoru_date yoru_media comet_cal comet_media"
+LOOK_OLD_LOCK_WIDGETS="comet_lock_date comet_lock_time"
 
 # look_widget_ids PRESET_DIR... -> the desktop widget ids the presets in these dirs define, and the old looks'.
 look_widget_ids() {
@@ -989,9 +999,11 @@ saved_widget_ids() {
   sed -n 's/^[[:space:]]*\[desktop_widgets\.widget\."\{0,1\}\([^]."]*\)"\{0,1\}\]$/\1/p' "$1" 2>/dev/null
 }
 
-# lock_widget_ids PRESET_DIR... -> the lock screen widget ids the presets in these dirs define.
+# lock_widget_ids PRESET_DIR... -> the lock screen widget ids the presets in these dirs define, and the old looks'.
 lock_widget_ids() {
   local d f
+  # shellcheck disable=SC2086 # one id per word
+  printf '%s\n' $LOOK_OLD_LOCK_WIDGETS
   for d in "$@"; do
     for f in "$d"/*.toml; do
       [[ -f "$f" ]] && sed -n 's/^\[lockscreen_widgets\.widget\.\([A-Za-z0-9_-]*\)\]$/\1/p' "$f"

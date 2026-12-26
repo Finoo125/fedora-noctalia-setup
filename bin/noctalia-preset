@@ -152,6 +152,20 @@ new_wallpaper() {
   mkdir -p "$STATE_DIR" && echo "$name" >>"$done"
 }
 
+# moved_wallpaper FILE: the look you had is gone and FILE took its place (move_renamed_look). While the old look's
+# wallpaper still shows, FILE's takes its place too, once; one you picked stays.
+moved_wallpaper() {
+  local old current want moved="$STATE_DIR/look-moved"
+  [[ -f "$moved" ]] || return 0
+  old=${LOOK_OLD_WALLPAPERS[$(<"$moved")]:-}
+  current=$(noctalia msg wallpaper-get 2>/dev/null) && [[ -n "$current" ]] || return 0
+  if [[ -n "$old" && "$current" == "$HOME/Pictures/Wallpapers/$old" ]]; then
+    want=$(look_wallpaper_at "$1" "$(date +%H%M)")
+    fetch_wallpaper "$1" && noctalia msg wallpaper-set "$want" >/dev/null || return 0 # the next login tries again
+  fi
+  rm -f "$moved"
+}
+
 # screens: some parts of a look are made for each screen (lib/looks.sh, write_look_front). The installer runs before there
 # is one, and monitors come and go, so this runs at login and makes them when they don't fit. Noctalia has by then saved
 # the look's widgets to its settings, which would win. They are forgotten like at a switch, but only while they are as the
@@ -165,6 +179,7 @@ screens() {
     sleep 2
   done
   new_wallpaper "$f"
+  moved_wallpaper "$f"
   if [[ -z "$(look_outputs)" ]] || look_front_fits "$config_dir" "$STATE_DIR" "$f"; then return 0; fi
   name=$(basename "$f" .toml)
   before=("$STATE_DIR/look-preset.toml")

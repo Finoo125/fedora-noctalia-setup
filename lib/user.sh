@@ -215,7 +215,9 @@ move_renamed_look() {
   # Noctalia saved the old look's desktop widgets; without them the new look's show.
   forget_look_widgets "$HOME/.local/state/noctalia/settings.toml" "$REPO_DIR/config/noctalia/presets" \
     "$HOME/.config/noctalia-presets" || true
-  warn "The look $old was replaced by $new."
+  # Its wallpaper follows once Noctalia runs (noctalia-preset screens).
+  mkdir -p "$STATE_DIR" && echo "$old" >"$STATE_DIR/look-moved"
+  warn "The look $old is gone; you have $new now. Pick another with noctalia-preset NAME."
 }
 
 # app_desktop ID -> the desktop file name of a catalog app: a Flatpak's id, else the shortest .desktop file its first

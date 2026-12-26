@@ -10,7 +10,7 @@
 # windows = corners=12 border=0 outer=0 gaps=12 shadow=on blur=on
 # colors = #1e1e1e #2c2c2e #ececec #0a84ff #5eaeff #30d158 #bf5af2 #98989d
 # A sand dune under a thin moon, drawn for this look (extras/looks/dunes.py); neutral greys and the system blue, like
-# the dark mode of macOS, where orchard-deepsea goes teal.
+# the dark mode of macOS.
 [theme]
 mode            = "dark"
 source          = "custom"
