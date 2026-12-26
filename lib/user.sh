@@ -297,6 +297,24 @@ user_config_files() {
 wallpaper_urls() { grep -vE '^[[:space:]]*(#|$)' "$1"; }
 default_wallpaper() { echo "$2/$(basename "$(wallpaper_urls "$1" | head -1)")"; }
 
+# start_wallpaper LIST DIR CONFIG_DIR -> the wallpaper Noctalia shows until you pick one: that of the look just chosen, else
+# (an update) of the look you have, downloaded if it isn't there. Without a look, or when it can't be had, the list's first.
+start_wallpaper() {
+  local look="" name wall
+  if [[ -n "${PRESET_CHOICE:-}" ]]; then
+    look="$REPO_DIR/config/noctalia/presets/$PRESET_CHOICE.toml" # "off" has no file
+  elif [[ -L "$3/noctalia/30-preset.toml" ]]; then
+    look=$(readlink "$3/noctalia/30-preset.toml")
+    if [[ ! -e "$look" ]] && name=$(look_renamed "$(basename "$look" .toml)"); then look="$REPO_DIR/config/noctalia/presets/$name.toml"; fi
+  fi
+  if [[ -f "$look" ]] && wall=$(preset_wallpaper "$look"); then
+    name=$(basename "$look" .toml)
+    [[ -s "$wall" ]] || "$REPO_DIR/bin/noctalia-preset" fetch "$name" >&2 || true
+    if [[ -e "$wall" ]]; then echo "$wall"; return 0; fi
+  fi
+  default_wallpaper "$1" "$2"
+}
+
 # download_wallpapers LIST DIR: fetch missing wallpapers; a failed download warns and continues.
 download_wallpapers() {
   local url file
@@ -351,10 +369,7 @@ setup_user() {
   # Noctalia's btop template only switches the theme in an existing btop.conf; btop fills in the rest itself.
   write_once "$HOME/.config/btop/btop.conf" 'color_theme = "noctalia"'
   download_wallpapers "$list" "$WALL_DIR"
-  wall=$(default_wallpaper "$list" "$WALL_DIR")
-  if [[ -n "${PRESET_CHOICE:-}" && "$PRESET_CHOICE" != off ]]; then
-    wall=$(preset_wallpaper "$REPO_DIR/config/noctalia/presets/$PRESET_CHOICE.toml" || echo "$wall")
-  fi
+  wall=$(start_wallpaper "$list" "$WALL_DIR" "$HOME/.config")
   {
     noctalia_local_toml "$wall" "$WALL_DIR"
     noctalia_templates_toml "$REPO_DIR/config/noctalia/00-fedora-noctalia.toml"

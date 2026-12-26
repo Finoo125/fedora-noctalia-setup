@@ -129,6 +129,23 @@ assert_eq "# my own config" "$(cat "$old/umbriel/config.toml")" "a config you wr
 HOME="$tmp/home"; REPO_DIR="$PWD"; mkdir -p "$HOME"
 assert_eq "$HOME/Pictures/Wallpapers/wallhaven-rq6j57.png" "$(preset_wallpaper config/noctalia/presets/glass.toml)" "a preset's wallpaper, ~ expanded"
 assert_eq "" "$(preset_wallpaper "$tmp/missing.toml")" "no wallpaper for a missing preset"
+# The wallpaper Noctalia starts with until you pick one: the look's, also in an update, where no look is chosen.
+start_wall() { # HOME CHOICE
+  # shellcheck disable=SC2016 # expanded by that bash
+  env HOME="$1" PRESET_CHOICE="$2" PATH="$tmp/wbin:$PATH" bash -c 'source lib/common.sh; source lib/looks.sh; source lib/user.sh
+    start_wallpaper "$1" "$HOME/walls" "$HOME/.config"' _ "$tmp/list.txt" 2>/dev/null
+}
+wh="$tmp/wh"; mkdir -p "$wh/.config/noctalia" "$tmp/wbin"; printf '#!/usr/bin/env bash\nexit 22\n' >"$tmp/wbin/curl"; chmod +x "$tmp/wbin/curl"
+assert_eq "$wh/walls/one.jpg" "$(start_wall "$wh" "")" "without a look the first of the list"
+assert_eq "$wh/Pictures/Wallpapers/graphite-dunes.jpg" "$(start_wall "$wh" graphite)" "with the look just chosen its own"
+rm -r "$wh/Pictures"; ln -s "$PWD/config/noctalia/presets/graphite.toml" "$wh/.config/noctalia/30-preset.toml"
+assert_eq "$wh/Pictures/Wallpapers/graphite-dunes.jpg" "$(start_wall "$wh" "")" "an update keeps the wallpaper of the look you have"
+assert_true "and gets it first" test -s "$wh/Pictures/Wallpapers/graphite-dunes.jpg"
+assert_eq "$wh/walls/one.jpg" "$(start_wall "$wh" off)" "\"off\" goes back to the first of the list"
+ln -sfn /gone/config/noctalia/presets/dunes.toml "$wh/.config/noctalia/30-preset.toml"; mkdir -p "$wh/Pictures/Wallpapers"; : >"$wh/Pictures/Wallpapers/wallhaven-qrpygl.jpg"
+assert_eq "$wh/Pictures/Wallpapers/wallhaven-qrpygl.jpg" "$(start_wall "$wh" "")" "a look that was renamed: its successor's"
+rm "$wh/Pictures/Wallpapers/wallhaven-qrpygl.jpg"
+assert_eq "$wh/walls/one.jpg" "$(start_wall "$wh" "")" "one that can't be downloaded: the first of the list, not an empty screen"
 mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.config/umbriel"; : >"$HOME/Pictures/Wallpapers/wallhaven-1qqwq3.jpg"
 ( pgrep() { return 1; }; apply_look_desktop() { echo "${1:-plain}" >"$tmp/desktop"; }; apply_preset studio )
 assert_eq "$PWD/config/noctalia/presets/studio.toml" "$(readlink "$HOME/.config/noctalia/30-preset.toml")" "the chosen look is linked"
