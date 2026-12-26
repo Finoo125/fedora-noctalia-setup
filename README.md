@@ -13,7 +13,7 @@ A friendly installer and 17 looks, for a fresh Fedora or next to your GNOME or K
 
 **[Install](#install)** · **[Looks](#looks)** · **[First steps](#first-steps)** · **[Questions](#questions)** · **[Docs](docs/README.md)**
 
-<img src="docs/screenshots/looks.webp" alt="The same desktop in eight of its looks, one after the other: mocha, daylight, neon, hanami, hearth, glass, comet and terminal" width="100%">
+<img src="docs/screenshots/looks.webp" alt="The same desktop in eight of its looks, one after the other: mocha, graphite, hanami, hearth, golden-hour, glass, comet and terminal" width="100%">
 
 </div>
 
@@ -82,17 +82,17 @@ Pick one in the installer and switch any time, for example `noctalia-preset hana
 <tr>
 <td width="33%" align="center"><a href="docs/screenshots/looks/glass.jpg"><img src="docs/screenshots/looks/glass.jpg" alt="glass look"></a><br><b><code>glass</code></b> (default)<br><sub>frosted glass over a waterfall</sub></td>
 <td width="33%" align="center"><a href="docs/screenshots/looks/mocha.jpg"><img src="docs/screenshots/looks/mocha.jpg" alt="mocha look"></a><br><b><code>mocha</code></b><br><sub>Catppuccin, with its own icons, pointer and sounds</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/neon.jpg"><img src="docs/screenshots/looks/neon.jpg" alt="neon look"></a><br><b><code>neon</code></b><br><sub>retro synthwave, vertical neon bar</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/graphite.jpg"><img src="docs/screenshots/looks/graphite.jpg" alt="graphite look"></a><br><b><code>graphite</code></b><br><sub>macOS in dark mode: dark app icons, a column of widgets</sub></td>
 </tr>
 <tr>
-<td width="33%" align="center"><a href="docs/screenshots/looks/daylight.jpg"><img src="docs/screenshots/looks/daylight.jpg" alt="daylight look"></a><br><b><code>daylight</code></b><br><sub>bright, a serif clock on Mount Fuji</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/golden-hour.jpg"><img src="docs/screenshots/looks/golden-hour.jpg" alt="golden-hour look"></a><br><b><code>golden-hour</code></b><br><sub>macOS at sunset; the wallpaper follows the day</sub></td>
 <td width="33%" align="center"><a href="docs/screenshots/looks/hanami.jpg"><img src="docs/screenshots/looks/hanami.jpg" alt="hanami look"></a><br><b><code>hanami</code></b><br><sub>cherry blossoms, with its own icons, pointer and sounds</sub></td>
 <td width="33%" align="center"><a href="docs/screenshots/looks/hearth.jpg"><img src="docs/screenshots/looks/hearth.jpg" alt="hearth look"></a><br><b><code>hearth</code></b><br><sub>Gruvbox as a pixel-art game, with its own icons and pointer</sub></td>
 </tr>
 </table>
 
 <details>
-<summary><b>Show the other eleven looks</b>: macOS in four moods, GNOME, Material You, anime nights and more</summary>
+<summary><b>Show the other eleven looks</b>: macOS by day, retro neon, GNOME, Material You, anime nights and more</summary>
 
 <br>
 
@@ -109,8 +109,8 @@ Pick one in the installer and switch any time, for example `noctalia-preset hana
 </tr>
 <tr>
 <td width="33%" align="center"><a href="docs/screenshots/looks/orchard-deepsea.jpg"><img src="docs/screenshots/looks/orchard-deepsea.jpg" alt="orchard-deepsea look"></a><br><b><code>orchard-deepsea</code></b><br><sub>orchard after dark, in deep teal glass</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/graphite.jpg"><img src="docs/screenshots/looks/graphite.jpg" alt="graphite look"></a><br><b><code>graphite</code></b><br><sub>macOS in dark mode: dark app icons, a column of widgets</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/golden-hour.jpg"><img src="docs/screenshots/looks/golden-hour.jpg" alt="golden-hour look"></a><br><b><code>golden-hour</code></b><br><sub>macOS at sunset; the wallpaper follows the day</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/neon.jpg"><img src="docs/screenshots/looks/neon.jpg" alt="neon look"></a><br><b><code>neon</code></b><br><sub>retro synthwave, vertical neon bar</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/daylight.jpg"><img src="docs/screenshots/looks/daylight.jpg" alt="daylight look"></a><br><b><code>daylight</code></b><br><sub>bright, a serif clock on Mount Fuji</sub></td>
 </tr>
 <tr>
 <td width="33%" align="center"><a href="docs/screenshots/looks/comet.jpg"><img src="docs/screenshots/looks/comet.jpg" alt="comet look"></a><br><b><code>comet</code></b><br><sub>a comet at night: navy, ice cyan, violet</sub></td>
