@@ -6,8 +6,8 @@
 |---|---|
 | hotaru | done ([plan](2026-12-25-hotaru-complete-look.md)) |
 | hanami | done ([plan](2026-12-26-hanami-complete-look.md)) |
-| mocha | **next**: Catppuccin |
-| hearth | Gruvbox |
+| mocha | done ([plan](2026-12-26-mocha-complete-look.md)) |
+| hearth | **next**: Gruvbox |
 | golden-hour | macOS-like, the wallpaper follows the time of day |
 | glass | the default |
 
@@ -40,6 +40,9 @@ After glass:
 
 - Noctalia saves widgets by itself, with the size of the screen, and what it saved wins over the look. For a look without lock screen
   widgets it saves `enabled = false`. A made-up `settings.toml` in a test misses such things.
+- The color of focus frames is the palette's `secondary`; a built-in palette can't be changed, so mocha has its own.
+- `# login = pill CX,CY WxH` puts the password field on a card (mocha); glass needs that too.
+- Widgets that touch stay together on every screen; let the boxes of a clock in two parts overlap.
 - `background_radius` must be a whole number up to 32. `~` in a sticker's path doesn't work. Fonts are read at Noctalia's start.
 - A test must not need what only one PC has: GitHub has no Papirus, Colloid or python3-cairo.
 - In headless sessions the bar's workspaces sometimes go blank until the bar is drawn again. Older looks do it too, so it looks like a

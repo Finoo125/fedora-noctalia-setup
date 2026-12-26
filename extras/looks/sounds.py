@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Synthesises the looks' sounds: a small wind bell and struck wood for Hotaru, plucked strings and water drops for Hanami.
+"""Synthesises the looks' sounds: a small wind bell and struck wood for Hotaru, plucked strings and water drops for
+Hanami, a soft electric piano and a coffee cup for Mocha.
 sounds.py NAME OUT_DIR writes the five events Noctalia plays. The results are in config/noctalia/sounds/NAME; run this only
 to change them (needs numpy and ffmpeg)."""
 import os
@@ -52,6 +53,16 @@ def drop(f, seconds=.07):  # a drop of water: a short tone that rises as it clos
     return np.sin(2 * np.pi * np.cumsum(f * (1 + 1.1 * (1 - np.exp(-t / seconds)))) / RATE) * np.exp(-t / (seconds * .45)) * np.minimum(1, t / .002)
 
 
+def keys(f):  # an electric piano, played softly: a round tone whose bright edge is gone at once
+    t = np.arange(int(2.4 * RATE)) / RATE
+    edge = 1.1 * np.exp(-t / .09) * np.sin(2 * np.pi * f * t) + .10 * np.exp(-t / .03) * np.sin(2 * np.pi * f * 14 * t)
+    return np.sin(2 * np.pi * f * t + edge) * np.exp(-t / .34) * np.minimum(1, t / .004)
+
+
+def cup(f):  # a spoon touching a coffee cup: short, high, its partials far apart
+    return strike(f, ((1, 1, .030), (2.32, .55, .018), (4.25, .25, .009), (6.63, .10, .005)), .0008)
+
+
 # theme: event: (peak in dBFS, sound)
 SOUNDS = {"Hotaru": {
     "message-new-instant": (-17, mix(1.4, (0, 1, bell(1174.7)), (.17, .6, bell(1568.0)))),
@@ -65,6 +76,12 @@ SOUNDS = {"Hotaru": {
     "power-plug": (-15, mix(1.1, (0, .8, pluck(440.0)), (.14, 1, pluck(659.3)))),
     "power-unplug": (-15, mix(1.1, (0, .8, pluck(659.3)), (.14, 1, pluck(440.0)))),
     "screen-capture": (-12, mix(.4, (0, .7, drop(820, .045)), (.09, 1, drop(1180, .05)))),
+}, "Mocha": {
+    "message-new-instant": (-16, mix(1.5, (0, .8, keys(523.3)), (.11, .8, keys(659.3)), (.22, 1, keys(987.8)))),
+    "audio-volume-change": (-18, mix(.14, (0, 1, cup(1320)))),
+    "power-plug": (-16, mix(1.2, (0, .8, keys(392.0)), (.13, 1, keys(587.3)))),
+    "power-unplug": (-16, mix(1.2, (0, .8, keys(587.3)), (.13, 1, keys(392.0)))),
+    "screen-capture": (-12, mix(.35, (0, .6, cup(1480)), (.08, 1, cup(1865)))),
 }}
 
 

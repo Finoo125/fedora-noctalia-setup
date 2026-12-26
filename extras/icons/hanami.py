@@ -2,14 +2,11 @@
 """Hanami's icons: the apps' own logos on a round white-pink tile, pink folders with a cherry blossom, light file types."""
 from lib import *
 import lib
-from PIL import ImageFilter
 BASE,PAPIRUS,INHERITS='Colloid-Light','Papirus-Light','Colloid-Light,breeze,hicolor'
 COMMENT='Round app icons and pink folders. Made from Colloid and Papirus (GPL-3.0)'
 RENDER={}                    # file types and devices stay Colloid's drawings, only blue turns pink
 OWNDRAW=FROMPAP=set()
 PAPFIRST={'krita','org.kde.krita'}      # Colloid draws these as a picture on a tile
-def blur(a,r):return np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(r)))/255.
-def flat(c,a):return img(np.dstack([np.broadcast_to(rgb(c),a.shape+(3,)),a]))
 Y,X=(np.mgrid[0:S,0:S]+.5)/S;D=np.hypot(X-.5,Y-.5);DISC=np.clip((.437-D)*S/2,0,1);RING=flat('#f3b6ca',np.clip(1-np.abs(D-.432)*S/2.5,0,1))
 MASK=Image.fromarray((DISC*255).round().astype('uint8'));SHADOW=flat('#b0607f',np.roll(blur(DISC,8),6,0)*.28)
 TILE=SHADOW.copy();TILE.alpha_composite(img(np.dstack([rgb('#ffffff')*(1-Y[...,None])+rgb('#fde4ec')*Y[...,None],DISC])));TILE.alpha_composite(RING)

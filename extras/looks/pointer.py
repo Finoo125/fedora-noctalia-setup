@@ -14,6 +14,7 @@ import cairo
 THEMES = {
     "Hotaru-pointer": ("#f7d775", "#1e1d1b", "#57534a", "ring", "Firefly yellow with an anthracite outline"),
     "Hanami-pointer": ("#e0568a", "#ffffff", "#fbd9e4", "blossom", "Cherry pink with a white outline"),
+    "Mocha-pointer": ("#cba6f7", "#1e1e2e", "#45475a", "ring", "Catppuccin mauve with a dark outline"),
 }
 FILL, EDGE, TRACK, BUSY, COMMENT = THEMES["Hotaru-pointer"]
 SIZES = (24, 32, 48, 64, 96)

@@ -20,7 +20,7 @@ for f in "${presets[@]}"; do
   if grep -q '^# tone = ' "$f"; then
     assert_true "$name's duotone is two colors, dark first" grep -qE '^# tone = #[0-9a-f]{6} #[0-9a-f]{6}$' "$f"
   fi
-  assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita|Colloid|Colloid-Dark|Colloid-Light|Hotaru|Hanami)$' "$f"
+  assert_true "$name names its icons" grep -qE '^# icons = (Papirus|Papirus-Dark|Papirus-Light|Adwaita|Colloid|Colloid-Dark|Colloid-Light|Hotaru|Hanami|Mocha)$' "$f"
   assert_true "$name sets every part of the window style" \
     grep -qE '^# windows = corners=[0-9]+ border=[0-9]+ outer=[0-9]+ gaps=[0-9]+ shadow=(on|off) blur=(on|off)$' "$f"
   assert_true "$name sets a font" grep -qE '^font_family *= *"[^"]+"' "$f"
@@ -74,12 +74,13 @@ printf '# windows = corners=4\n' >"$tmp/partial.toml"
 assert_eq "4 2 0 10 1 1" "$(look_windows "$tmp/partial.toml")" "keys a look leaves out stay plain"
 mkdir -p "$tmp/cfg/umbriel" "$tmp/cfg/niri" "$tmp/cfg/hypr"
 write_look_files "$tmp/cfg" config/noctalia/presets/mocha.toml
-assert_true "Umbriel gets the corners"      grep -qx 'corner_radius = 12' "$tmp/cfg/umbriel/look.toml"
+assert_true "Umbriel gets the corners"      grep -qx 'corner_radius = 16' "$tmp/cfg/umbriel/look.toml"
 assert_true "Umbriel gets the gap"          grep -qx 'gap = 12' "$tmp/cfg/umbriel/look.toml"
-assert_true "Umbriel's shadow goes off"     grep -qx 'enabled = false' "$tmp/cfg/umbriel/look.toml"
-assert_true "niri gets the corners"         grep -q 'geometry-corner-radius 12' "$tmp/cfg/niri/look.kdl"
+assert_true "niri gets the corners"         grep -q 'geometry-corner-radius 16' "$tmp/cfg/niri/look.kdl"
 assert_true "Hyprland splits the gap"       grep -q 'gaps_in = 6, gaps_out = 12' "$tmp/cfg/hypr/look.lua"
 assert_true "Hyprland gets the border"      grep -q 'border_size = 2' "$tmp/cfg/hypr/look.lua"
+write_look_files "$tmp/cfg" config/noctalia/presets/terminal.toml
+assert_true "Umbriel's shadow goes off"     grep -qx 'enabled = false' "$tmp/cfg/umbriel/look.toml"
 write_look_files "$tmp/cfg" config/noctalia/presets/orchard.toml
 assert_true "a look without border turns niri's focus ring off" grep -qx '        off' "$tmp/cfg/niri/look.kdl"
 rm -rf "$tmp/cfg/niri"; write_look_files "$tmp/cfg"
@@ -670,7 +671,7 @@ assert_true "hanami's first login makes its parts" grep -q look_fit_hanami_card_
 assert_false "and forgets the plain ones" grep -q hanami_card "$saved"
 before=config/noctalia/presets-before/hanami.toml
 # As Noctalia 5.8 saves it: for a look without lock screen widgets it writes "off" and its own login box.
-nolock='[lockscreen_widgets]\nenabled = false\nwidget_order = ["lockscreen-login-box@eDP-1"]\n[lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]\ntype = "login_box"\ncx = 900.0\ncy = 1018.0\n'
+nolock='[lockscreen_widgets]\nenabled = false\nwidget_order = ["lockscreen-login-box@eDP-1"]\n[lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]\ntype = "login_box"\ncx = 900.0\ncy = 1018.0\nplacement_width = 1800.0\nplacement_height = 1200.0\n[lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]\nlayout = "regular"\nshow_media = true\n'
 # shellcheck disable=SC2059 # the lines are the format
 { on_screen "$before" 1800 1200; printf "$nolock"; } >"$saved"; rm -f "$front"; scr_run
 assert_true "an update from release 1.0's hanami too" grep -q look_fit_hanami_card_eDP_1 "$front"
@@ -682,6 +683,12 @@ assert_false "and no new parts" test -e "$front"
 # shellcheck disable=SC2059
 { sed -n '/^\[desktop_widgets\]/,/^# The lock screen/p' "$hanami"; printf "$nolock"; } >"$saved"
 assert_false "lock screen widgets you switched off stay off" python3 -I lib/look_widgets.py "$hanami" "$front" "$saved" "$tmp/none.toml"
+# An update of a running Noctalia: it read the look before its palette was linked, so it reads all of it again.
+rl="$tmp/rl"; mkdir -p "$rl/bin"; for t in pgrep systemctl; do printf '#!/usr/bin/env bash\nexit 0\n' >"$rl/bin/$t"; done
+printf '#!/usr/bin/env bash\necho "$*" >>"%s/said"\n' "$rl" >"$rl/bin/noctalia"; chmod +x "$rl/bin/"*
+# shellcheck disable=SC2016 # expanded by that bash
+env HOME="$rl" PATH="$rl/bin:$PATH" bash -c 'source lib/common.sh; source lib/looks.sh; look_shared() { return 1; }; refresh_look "$HOME/.config" config/noctalia/presets/studio.toml'
+assert_eq "msg config-reload" "$(cat "$rl/said")" "an update has a running Noctalia read the look again"
 # The look changes in a later update: the saved parts are those of the version before.
 mkdir -p "$scr/.config/noctalia-presets"; own="$scr/.config/noctalia-presets/hanami.toml"
 cp "$hanami" "$own"; ln -sfn "$own" "$scr/.config/noctalia/30-preset.toml"
@@ -692,6 +699,63 @@ assert_false "and the old widgets go" grep -q こんにちは "$saved"
 echo '# mine' >>"$front"; scr_run
 assert_true "once" grep -qx '# mine' "$front"
 rm "$own"
+# Switched off in the look as it is now: a new screen doesn't bring them back, although release 1.0's look had none.
+ln -sfn "$PWD/$hanami" "$scr/.config/noctalia/30-preset.toml"; : >"$saved"; rm -f "$front"; scr_out eDP-1 1800 1200; scr_run
+# shellcheck disable=SC2059 # the lines are the format
+printf "$nolock" >"$saved"; scr_out DP-3 2560 1440
+assert_true "lock screen widgets you switched off stay off with a new screen" grep -q 'noctalia-preset hanami' <<<"$(scr_run 2>&1)"
+assert_true "and nothing of it is forgotten" grep -q 'enabled = false' "$saved"
+# An update of mocha, which had no widgets at all: Noctalia's own "off" doesn't count as yours.
+ln -sfn "$PWD/config/noctalia/presets/mocha.toml" "$scr/.config/noctalia/30-preset.toml"; rm -f "$front" "$scr"/.local/state/fedora-noctalia-setup/look-*
+# shellcheck disable=SC2059
+printf "$nolock" >"$saved"; scr_run
+assert_true "an update from release 1.0's mocha brings its widgets" grep -q look_fit_mocha_hours_DP_3 "$front"
+assert_false "and forgets the off" grep -q 'enabled = false' "$saved"
+# mocha: the login field lies on the look's card ("# login = pill CX,CY WxH") and moves and grows with it.
+mocha=config/noctalia/presets/mocha.toml
+for size in "1920 1080" "2560 1440" "1440 2560" "3440 1440" "1280 800"; do
+  # shellcheck disable=SC2086 # width and height
+  { echo "DP-1 $size" | look_fit_toml "$mocha"; echo; echo "DP-1 $size" | look_lock_toml "$mocha" ""; } >"$tmp/w/mocha.toml"
+  assert_eq ok "$(python3 -I -c '
+import sys,tomllib
+d=tomllib.load(open(sys.argv[1],"rb")); l=d["lockscreen_widgets"]; w=l["widget"]; e=d["desktop_widgets"]["widget"]
+c=w["look_lock_fit_mocha_lock_card_DP_1"]; b=w["lockscreen-login-box@DP-1"]; k=c["box_width"]/600
+near=lambda a,b:abs(a-b)<.2
+box=lambda a:(a["cx"]-a["box_width"]/2,a["cy"]-a["box_height"]/2,a["cx"]+a["box_width"]/2,a["cy"]+a["box_height"]/2)
+inside=lambda a,o:a[0]>=o[0] and a[1]>=o[1] and a[2]<=o[2] and a[3]<=o[3]
+assert b["type"]=="login_box" and b["output"]=="DP-1" and near(b["cy"]-c["cy"],127*k) and near(b["box_width"],484*k), b
+assert all(inside(box(x),box(c)) for x in w.values()), "card"
+assert all(inside(box(x),(0,0,c["placement_width"],c["placement_height"])) for x in [*w.values(),*e.values()]), "screen"
+assert l["widget_order"][-1]=="lockscreen-login-box@DP-1" and set(l["widget_order"])==set(w), l["widget_order"]
+h,m,s=(e[f"look_fit_mocha_{n}_DP_1"] for n in ("hours","minutes","date"))
+assert near(m["cy"]-h["cy"],204*k) and near(s["cy"]-m["cy"],160*k) and near(h["cx"],s["cx"]), "clock"
+print("ok")' "$tmp/w/mocha.toml" 2>&1)" "on $size the card holds its parts and the hours stay on the minutes"
+  if command -v noctalia >/dev/null; then
+    # shellcheck disable=SC2016 # expanded by that bash
+    assert_true "and Noctalia accepts it" bash -c '! noctalia config validate "$1" 2>&1 | grep -E "WARN|ERR"' _ "$tmp/w/mocha.toml"
+  fi
+done
+# As Noctalia 5.8 saves mocha's parts: its compact login box is always 70 high.
+sed 's/^box_height = 48.0$/box_height = 70.0/' "$tmp/w/mocha.toml" >"$tmp/w/saved.toml"
+assert_true "the saved login box is another height" grep -qx 'box_height = 70.0' "$tmp/w/saved.toml"
+assert_true "which isn't a change of yours" python3 -I lib/look_widgets.py "$mocha" "$tmp/w/mocha.toml" "$tmp/w/saved.toml"
+sed 's/^box_width = 322.7$/box_width = 500.0/' "$tmp/w/saved.toml" >"$tmp/w/wide.toml"
+assert_false "a wider one is" python3 -I lib/look_widgets.py "$mocha" "$tmp/w/mocha.toml" "$tmp/w/wide.toml"
+# Noctalia's own login box under release 1.0's mocha: as Noctalia made it, moved, and restyled.
+stock() { # shellcheck disable=SC2059 # the lines are the format
+  printf "$nolock" | sed "$1" >"$tmp/w/stock.toml"; python3 -I lib/look_widgets.py "$mocha" "$tmp/none.toml" "$tmp/w/stock.toml" config/noctalia/presets-before/mocha.toml; }
+assert_true "Noctalia's own login box may go in an update" stock ''
+assert_false "one you moved stays" stock 's/^cy = .*/cy = 300.0/'
+assert_false "one you made compact stays" stock 's/regular/compact/'
+assert_false "one without media stays" stock 's/show_media = true/show_media = false/'
+printf '# login = pill 960,599 484x72\n[lockscreen_widgets.widget.login]\ntype = "label"\ncx = 960.0\ncy = 200.0\n' >"$tmp/ownlogin.toml"
+assert_eq 1 "$(echo 'DP-1 1920 1080' | look_lock_toml "$tmp/ownlogin.toml" "" | grep -c '^\[lockscreen_widgets.widget."lockscreen-login-box@DP-1"\]$')" "a look's own widget named login is not the login box"
+printf '# login = pill 960 599\n' >"$tmp/badpill.toml"
+assert_true "a place that can't be read gives the one at the bottom" grep -qx 'cy = 982.0' <<<"$(echo 'DP-1 1920 1080' | look_lock_toml "$tmp/badpill.toml" "")"
+if command -v noctalia >/dev/null; then
+  # shellcheck disable=SC2016 # expanded by that bash
+  assert_true "Noctalia accepts the preset" bash -c '! noctalia config validate "$1" 2>&1 | grep -E "WARN|ERR"' _ "$mocha"
+fi
 # "# fit" for a look of your own: a widget without a size, turned or switched off.
 printf '[desktop_widgets.widget.a]\ntype = "clock"\ncx = 100.0\ncy = 100.0\nbox_width = 900.0\nbox_height = 400.0\n[desktop_widgets.widget.b]\ntype = "label"\ncx = 1000.0\ncy = 600.0\nrotation = 0.5\nenabled = false\n' >"$tmp/own-fit.toml"
 ownfit=$(echo 'DP-1 1920 1080' | look_fit_toml "$tmp/own-fit.toml" | sed -n '/look_fit_b_DP_1\]/,$p')
@@ -737,7 +801,7 @@ done < <(grep -oh 'art/[a-z]*/[a-z-]*\.svg' config/noctalia/presets/*.toml | sor
 rm "$art/cfg/noctalia/art/hanami"; mkdir "$art/cfg/noctalia/art/hanami"; link_art "$art/cfg" "$art/data"
 assert_false "a folder of yours stays" test -L "$art/cfg/noctalia/art/hanami"
 assert_eq "Hanami-pointer" "$(look_header "$hanami" cursor)" "hanami has a pointer"
-for l in hotaru hanami; do
+for l in hotaru hanami mocha; do
   assert_true "$l's icons can be made" test -n "${LOOK_OWN_ICONS[$(look_header "config/noctalia/presets/$l.toml" icons)]}"
   assert_true "$l's sounds are there" test -f "config/noctalia/sounds/$(sed -n 's/^sound_theme *= *"\(.*\)"/\1/p' "config/noctalia/presets/$l.toml")/stereo/message-new-instant.oga"
   assert_true "$l's pointer can be drawn" grep -qw "$(look_header "config/noctalia/presets/$l.toml" cursor)" <<<"$LOOK_OWN_CURSORS"

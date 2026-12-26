@@ -6,7 +6,7 @@
 - Installer layout inspired by [Abijspy/noctalia-installer](https://github.com/Abijspy/noctalia-installer), the
   [Noctalia Fedora Remix](https://sourceforge.net/projects/noctalia-fedora-remix/) and Dux Shell's installer.
 - Palettes: [Catppuccin](https://catppuccin.com) and [Gruvbox](https://github.com/morhetz/gruvbox) (Noctalia's
-  built-in versions), the others made for these looks.
+  built-in version), the others made for these looks.
 - Icons: [Colloid](https://github.com/vinceliuice/Colloid-icon-theme) and
   [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme).
 - Wallpapers belong to their authors and are downloaded when used, not stored here (the screenshots show them): the

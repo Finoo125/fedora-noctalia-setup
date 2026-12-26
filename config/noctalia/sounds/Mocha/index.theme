@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Mocha
+Comment=A soft electric piano and a coffee cup
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

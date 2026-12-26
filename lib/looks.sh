@@ -20,6 +20,9 @@
 #                                                                     smaller with it and keep their places
 #   # login = pill                                                    (optional) a slim login box at the bottom of the
 #                                                                     lock screen
+#   # login = pill 960,599 484x72                                     the same with its middle at this place of a 1920x1080
+#                                                                     screen, this big and see-through, for a card the
+#                                                                     look draws
 #   # windows = corners=12 border=1 outer=0 gaps=12 shadow=on blur=on  the compositors' window style
 # The window style goes to every compositor that has a config dir, in a file its defaults include:
 #   ~/.config/umbriel/look.toml  ~/.config/niri/look.kdl  ~/.config/hypr/look.lua
@@ -39,9 +42,9 @@ LOOK_RENAMED=(waterfall=glass synthwave=neon fuji=daylight alpine=studio meadow=
   pixel=material twilight=yoru aurora=glass dunes=orchard spirit=yoru)
 
 # The icon sets made on this PC (extras/icons), each with the ready-made one a look shows when that fails.
-declare -A LOOK_OWN_ICONS=([Hotaru]=Colloid-Dark [Hanami]=Colloid-Light)
+declare -A LOOK_OWN_ICONS=([Hotaru]=Colloid-Dark [Hanami]=Colloid-Light [Mocha]=Colloid-Dark)
 # The pointers drawn on this PC (extras/looks/pointer.py).
-LOOK_OWN_CURSORS="Hotaru-pointer Hanami-pointer"
+LOOK_OWN_CURSORS="Hotaru-pointer Hanami-pointer Mocha-pointer"
 # Makes those icons; the tests put their own here.
 LOOK_ICON_BUILDER=${LOOK_ICON_BUILDER:-${REPO_DIR:-.}/bin/look-icons}
 
@@ -490,7 +493,7 @@ icon_theme_installed() {
   return 1
 }
 
-# build_look_icons PRESET_FILE|"": makes the icons no package has (Hotaru's, Hanami's) for a look that uses them, when they
+# build_look_icons PRESET_FILE|"": makes the icons no package has (Hotaru's, Hanami's, Mocha's) for a look that uses them, when they
 # are missing or their generator changed in an update.
 build_look_icons() {
   local icons
@@ -625,8 +628,8 @@ look_widget_order() {
 
 # look_fit_widgets PRESET_FILE TABLE OUTPUT W H -> with "# fit = screen": the preset's widgets of TABLE for one screen,
 # scaled to it (in height on a portrait one). A widget keeps its distance to the side it is near (left or right third) or
-# to the middle; one that lies on a picture (a sticker before it) moves with the picture, so a card stays together. Their
-# ids start with look_fit_ or look_lock_fit_. "~/" in a picture's path becomes the home folder, which Noctalia doesn't
+# to the middle; one that touches a widget before it moves with that one, so a card or a clock in two parts stays together.
+# Their ids start with look_fit_ or look_lock_fit_. "~/" in a picture's path becomes the home folder, which Noctalia doesn't
 # do. With "ids" as a sixth argument only the ids.
 look_fit_widgets() {
   local prefix=look_fit
@@ -636,20 +639,20 @@ look_fit_widgets() {
       if (v < full / 3) return v * k
       if (v > full * 2 / 3) return size - (full - v) * k
       return size / 2 + (v - full / 2) * k }
-    function flush_widget(  i, x, y) {
+    function flush_widget(  i, x, y, l, r, o, u) {
       if (name == "") return
       if (only) { print name; name = ""; return }
       x = place(g["cx"], 1920, w); y = place(g["cy"], 1080, h)
+      l = g["cx"] - g["box_width"] / 2; r = g["cx"] + g["box_width"] / 2
+      o = g["cy"] - g["box_height"] / 2; u = g["cy"] + g["box_height"] / 2
       for (i = 1; i <= n; i++)
-        if (g["cx"] > L[i] && g["cx"] < R[i] && g["cy"] > T[i] && g["cy"] < B[i]) {
+        if (l < R[i] && r > L[i] && o < B[i] && u > T[i]) {
           x = X[i] + (g["cx"] - (L[i] + R[i]) / 2) * k; y = Y[i] + (g["cy"] - (T[i] + B[i]) / 2) * k; break }
-      if (type == "\"sticker\"") { n++; X[n] = x; Y[n] = y
-        L[n] = g["cx"] - g["box_width"] / 2; R[n] = g["cx"] + g["box_width"] / 2
-        T[n] = g["cy"] - g["box_height"] / 2; B[n] = g["cy"] + g["box_height"] / 2 }
+      n++; X[n] = x; Y[n] = y; L[n] = l; R[n] = r; T[n] = o; B[n] = u
       printf "\n[%s.widget.%s]\ntype = %s\noutput = \"%s\"\nplacement_width = %d.0\nplacement_height = %d.0\n", t, name, type, out, w, h
       printf "cx = %.1f\ncy = %.1f\n", x, y
-      if ("box_width" in g) printf "box_width = %.1f\n", g["box_width"] * k
-      if ("box_height" in g) printf "box_height = %.1f\n", g["box_height"] * k
+      if (g["box_width"]) printf "box_width = %.1f\n", g["box_width"] * k
+      if (g["box_height"]) printf "box_height = %.1f\n", g["box_height"] * k
       printf "%s%s", more, set
       name = "" }
     BEGIN { a = w < h ? w : h; b = w < h ? h : w; k = a / 1080; if (b / 1920 < k) k = b / 1920
@@ -725,7 +728,7 @@ look_front_toml() {
 }
 
 # look_lock_toml PRESET_FILE CUTOUT_PNG|"" < look_outputs: the same for the lock screen's clock ("# front-lock") and, with
-# "# login = pill", a slim login box at the bottom of each screen. Without a cutout the preset's own clock stays.
+# "# login = pill", a slim login box at the bottom of each screen or where the look has it. Without a cutout the preset's own clock stays.
 look_lock_toml() {
   local widget login fit name w h id order="" body=""
   widget=$(look_header "$1" front-lock) login=$(look_header "$1" login) fit=$(look_header "$1" fit)
@@ -741,9 +744,13 @@ look_lock_toml() {
       while read -r id; do order+="\"$id\", "; done < <(look_fit_widgets "$1" lockscreen_widgets "$name" "$w" "$h" ids)
       body+=$(look_fit_widgets "$1" lockscreen_widgets "$name" "$w" "$h")$'\n'
     fi
-    if [[ "$login" == pill ]]; then
+    if [[ "$login" == pill* ]]; then
       order+="\"lockscreen-login-box@$name\", "
-      body+=$(look_login_pill "$name" "$w" "$h")$'\n'
+      if [[ "$login" =~ ^pill\ [0-9]+,[0-9]+\ [0-9]+x[0-9]+$ ]]; then
+        body+=$(look_login_field "$1" "$name" "$w" "$h")$'\n'
+      else
+        body+=$(look_login_pill "$name" "$w" "$h")$'\n'
+      fi
     fi
   done
   [[ -n "$order" ]] || return 0
@@ -775,6 +782,40 @@ background_opacity = 0.9
 input_radius = 20
 input_opacity = 0.0
 EOF
+}
+
+# look_login_field PRESET_FILE OUTPUT W H -> the see-through login box of "# login = pill CX,CY WxH": as one more widget of the
+# look for look_fit_widgets, so it stays on the card it lies on.
+look_login_field() {
+  local cx cy bw bh id=look_lock_fit_look_login_${2//[^A-Za-z0-9]/_}
+  read -r _ cx cy bw bh <<<"$(look_header "$1" login | tr ',x' '  ')"
+  {
+    cat "$1"
+    cat <<EOF
+
+[lockscreen_widgets.widget.look_login]
+type = "login_box"
+cx = $cx.0
+cy = $cy.0
+box_width = $bw.0
+box_height = $bh.0
+[lockscreen_widgets.widget.look_login.settings]
+layout = "compact"
+show_session_buttons = false
+show_media = false
+show_weather = false
+show_unlock_hint = false
+show_password_reveal = false
+center_password_text = true
+background_opacity = 0.0
+input_radius = 14
+input_opacity = 0.6
+EOF
+  } | look_fit_widgets /dev/stdin lockscreen_widgets "$2" "$3" "$4" |
+    awk -v id="$id" -v box="\"lockscreen-login-box@$2\"" '
+      index($0, "[lockscreen_widgets.widget." id) == 1 { on = 1; sub(id, box); print; next }
+      /^\[/ { on = 0 }
+      on && NF'
 }
 
 # look_is_output NAME W H -> 0 for a screen's name and size in whole pixels.
@@ -887,7 +928,10 @@ refresh_look() {
     now=$(look_mark "$2")
     if [[ "$(cat "$mark" 2>/dev/null)" != "$now" ]]; then apply_look_desktop "$2" || return 1; fi
   fi
-  if look_has_screens "$2" && pgrep -x noctalia >/dev/null 2>&1; then "$REPO_DIR/bin/noctalia-preset" screens || return 1; fi
+  pgrep -x noctalia >/dev/null 2>&1 || return 0
+  # It has read the updated look at once, before a new palette of it was linked.
+  noctalia msg config-reload >/dev/null 2>&1 || true
+  if look_has_screens "$2"; then "$REPO_DIR/bin/noctalia-preset" screens || return 1; fi
 }
 
 # look_mark PRESET_FILE|"" -> a look's name and the header lines apply_look_desktop sets.

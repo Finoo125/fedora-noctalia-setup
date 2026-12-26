@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # (not MIT like the rest of the repository: the folder outline below comes from the Colloid icon theme, GPL-3.0)
-"""What the looks' icon styles (hotaru.py, hanami.py) share: reading icons, taking a logo off its tile, colours, folders."""
+"""What the looks' icon styles (hotaru.py, hanami.py, mocha.py) share: reading icons, taking a logo off its tile, colours, folders."""
 import re
 import numpy as np
 import gi,os,glob
 gi.require_version('Rsvg','2.0')
 from gi.repository import Rsvg
 import cairo
-from PIL import Image,ImageDraw,ImageFont
+from PIL import Image,ImageDraw,ImageFont,ImageFilter
 H=os.path.expanduser('~')
 def svg(data,s):
     if isinstance(data,str): data=data.encode()
@@ -41,6 +41,8 @@ def unlab(l):
     c=np.clip(((l@I2.T)**3)@I1.T,0,1);return np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055)
 def arr(i):return np.asarray(i.convert('RGBA')).astype(np.float32)/255
 def img(a):return Image.fromarray((np.clip(a,0,1)*255).round().astype('uint8'),'RGBA')
+def blur(a,r):return np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype('uint8')).filter(ImageFilter.GaussianBlur(r)))/255.
+def flat(c,a):return img(np.dstack([np.broadcast_to(rgb(c),a.shape+(3,)),a]))
 def hexof(c):return '#%02x%02x%02x'%tuple((np.clip(c,0,1)*255).round().astype(int))
 def fit(i,frac):
     b=i.getchannel('A').point(lambda v:255 if v>12 else 0).getbbox()
@@ -85,7 +87,6 @@ def deep(i,lift=0):
     return img(np.dstack([unlab(np.dstack([L,l[...,1:]*1.02])),a[...,3]]))
 def shade(i):
     """soft shadow, so white parts of a logo show on cream"""
-    from PIL import ImageFilter
     a=i.getchannel('A').filter(ImageFilter.GaussianBlur(7)).point(lambda v:int(v*.42));o=Image.new('RGBA',i.size,(58,54,46,0));o.putalpha(a)
     r=Image.new('RGBA',i.size);r.alpha_composite(o,(0,3));r.alpha_composite(i);return r
 def solid(i):

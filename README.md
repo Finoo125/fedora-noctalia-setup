@@ -81,7 +81,7 @@ Pick one in the installer and switch any time, for example `noctalia-preset hana
 <table>
 <tr>
 <td width="33%" align="center"><a href="docs/screenshots/looks/glass.jpg"><img src="docs/screenshots/looks/glass.jpg" alt="glass look"></a><br><b><code>glass</code></b> (default)<br><sub>frosted glass over a waterfall</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/mocha.jpg"><img src="docs/screenshots/looks/mocha.jpg" alt="mocha look"></a><br><b><code>mocha</code></b><br><sub>r/unixporn in Catppuccin, island bar</sub></td>
+<td width="33%" align="center"><a href="docs/screenshots/looks/mocha.jpg"><img src="docs/screenshots/looks/mocha.jpg" alt="mocha look"></a><br><b><code>mocha</code></b><br><sub>Catppuccin, with its own icons, pointer and sounds</sub></td>
 <td width="33%" align="center"><a href="docs/screenshots/looks/neon.jpg"><img src="docs/screenshots/looks/neon.jpg" alt="neon look"></a><br><b><code>neon</code></b><br><sub>retro synthwave, vertical neon bar</sub></td>
 </tr>
 <tr>

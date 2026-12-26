@@ -6,8 +6,8 @@ source tests/lib.sh
 if ! python3 -c 'import cairo' 2>/dev/null; then echo "skipped: no python3-cairo"; exit 0; fi
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 # shellcheck disable=SC2016 # expanded by that bash
-assert_eq "Hotaru-pointer Hanami-pointer" "$(bash -c 'source lib/looks.sh; echo "$LOOK_OWN_CURSORS"')" "the pointers looks can name"
-for pointer in Hotaru-pointer Hanami-pointer; do
+assert_eq "Hotaru-pointer Hanami-pointer Mocha-pointer" "$(bash -c 'source lib/looks.sh; echo "$LOOK_OWN_CURSORS"')" "the pointers looks can name"
+for pointer in Hotaru-pointer Hanami-pointer Mocha-pointer; do
   assert_true "$pointer is drawn" python3 -B extras/looks/pointer.py "$pointer" "$tmp"
   cursors="$tmp/$pointer/cursors"
   for name in default left_ptr pointer hand2 text xterm wait watch progress left_ptr_watch crosshair move fleur grab grabbing \

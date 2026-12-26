@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# A look's own icon set: Hotaru (squares in each app's color, yellow folders) or Hanami (round and white-pink, pink folders).
+# A look's own icon set: Hotaru (squares in each app's color, yellow folders), Hanami (round and white-pink, pink folders)
+# or Mocha (Catppuccin logos on dark tiles, mauve folders).
 # Usage: look-icons NAME make | update | rebuild | on | off        look-icons Hotaru style colour|cream|anthracite
 #   make     build them if they are missing or older     update   the same, and icons for newly installed apps
 #            than their generator (what looks run)       rebuild  build everything again (about half a minute)
@@ -7,7 +8,7 @@
 # Built from the Colloid and Papirus icons on this PC by extras/icons/build.py; everything stays in your home folder.
 set -u
 src="$(dirname "$(readlink -f "$0")")/../extras/icons"
-usage="usage: look-icons Hotaru|Hanami make|update|rebuild|on|off, or look-icons Hotaru style colour|cream|anthracite"
+usage="usage: look-icons Hotaru|Hanami|Mocha make|update|rebuild|on|off, or look-icons Hotaru style colour|cream|anthracite"
 name="${1:-}"
 [[ "$name" =~ ^[A-Z][A-Za-z]*$ && -f "$src/${name,,}.py" ]] || { echo "$usage" >&2; exit 1; }
 shift

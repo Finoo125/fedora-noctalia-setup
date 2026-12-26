@@ -1,24 +1,30 @@
-# Preset "mocha": the r/unixporn classic in Catppuccin Mocha. Fira Code, a bar of floating islands, tiled terminals.
+# Preset "mocha": Catppuccin Mocha. Nunito, a bar of floating islands, a dock, a big clock in mauve and pink.
 # wallpaper = ~/Pictures/Wallpapers/wallhaven-je8p85.jpg
 # source = https://w.wallhaven.cc/full/je/wallhaven-je8p85.jpg
-# icons = Papirus-Dark
-# windows = corners=12 border=2 outer=0 gaps=12 shadow=off blur=on
-# colors = #1e1e2e #313244 #cdd6f4 #cba6f7 #89b4fa #fab387 #a6e3a1 #f38ba8
+# icons = Mocha
+# font = Nunito 11
+# cursor = Mocha-pointer
+# motion = popin 90 240
+# fit = screen
+# login = pill 960,599 484x72
+# windows = corners=16 border=2 outer=0 gaps=12 shadow=on blur=on
+# colors = #1e1e2e #313244 #cdd6f4 #cba6f7 #b4befe #fab387 #a6e3a1 #f38ba8
 [theme]
 mode            = "dark"
-source          = "builtin"
-builtin         = "Catppuccin"
+source          = "custom"
+custom_palette  = "Mocha"
 
 [shell]
-font_family         = "Fira Code"
-corner_radius_scale = 1.0
-card_borders        = true
-popup_shadows       = false
+font_family         = "Nunito"
+corner_radius_scale = 1.25
+card_borders        = false
+input_borders       = false
+popup_borders       = true
+popup_shadows       = true
 
 [shell.panel]
-transparency_mode  = "glass"
+transparency_mode  = "solid"
 borders            = true
-shadow             = false
 launcher_placement = "floating"
 launcher_position  = "center"
 
@@ -29,82 +35,226 @@ search_position = "top"
 [shell.window_switcher]
 style = "carousel"
 
-# No bar background: every module is its own island, each in its own Catppuccin color.
+# No bar background: every module is its own island, its text in its own Catppuccin color.
 [bar.default]
 position             = "top"
-thickness            = 44
-margin_edge          = 10
-margin_ends          = 14
-radius               = 12
-radius_top_left      = 12
-radius_top_right     = 12
-radius_bottom_left   = 12
-radius_bottom_right  = 12
+thickness            = 46
+margin_edge          = 12
+margin_ends          = 0
+radius               = 16
+radius_top_left      = 16
+radius_top_right     = 16
+radius_bottom_left   = 16
+radius_bottom_right  = 16
 concave_edge_corners = false
 background_opacity   = 0.0
 compositor_blur      = false
 shadow               = false
 capsule              = true
 capsule_fill         = "surface"
-capsule_opacity      = 0.92
-capsule_border       = "surface_container"
-capsule_border_width = 2.0
-capsule_radius       = 12.0
-capsule_thickness    = 0.92
-capsule_padding      = 12
-widget_spacing       = 8
-font_weight          = 500
-start  = ["launcher", "workspaces", "mocha_title"]
+capsule_opacity      = 0.95
+capsule_radius       = 16.0
+capsule_thickness    = 1.0
+capsule_padding      = 16
+widget_spacing       = 10
+font_weight          = 700
+start  = ["launcher", "workspaces"]
 center = ["mocha_clock"]
-end    = ["tray", "cpu", "ram", "volume", "network", "battery", "session"]
+end    = ["tray", "network", "volume", "battery", "session"]
 
 [widget.launcher]
 icon_color = "#cba6f7"
 
-[widget.mocha_title]
-type       = "active_window"
-icon_color = "#b4befe"
-max_length = 220.0
-
 [widget.mocha_clock]
-type       = "clock"
-format     = "{:%a %d %b  %H:%M}"
-icon_color = "#89b4fa"
-
-[widget.cpu]
-icon_color = "#a6e3a1"
-
-[widget.ram]
-icon_color = "#fab387"
-
-[widget.volume]
-icon_color = "#89b4fa"
+type   = "clock"
+format = "{:%a %-d %b   %H:%M}"
 
 [widget.network]
-icon_color = "#94e2d5"
+color      = "#89b4fa"
+icon_color = "#89b4fa"
+
+[widget.volume]
+color      = "#fab387"
+icon_color = "#fab387"
 
 [widget.battery]
+color      = "#a6e3a1"
 icon_color = "#a6e3a1"
 
 [widget.session]
 icon_color = "#f38ba8"
 
+# A dot for each desk, a long one for the one you are on.
 [widget.workspaces]
-style          = "regular"
-show_labels    = true
-focused_color  = "#cba6f7"
-occupied_color = "#45475a"
-empty_color    = "#313244"
+style              = "regular"
+show_labels        = false
+pill_scale         = 0.7
+active_pill_size   = 2.5
+inactive_pill_size = 1.0
+focused_color      = "#cba6f7"
+occupied_color     = "#89b4fa"
+empty_color        = "#45475a"
+
+[dock]
+enabled              = true
+auto_hide            = false
+smart_auto_hide      = true
+reserve_space        = false
+auto_hide_reveal_delay_ms = 150
+position             = "bottom"
+margin_edge          = 16
+concave_edge_corners = false
+radius               = 28
+radius_top_left      = 28
+radius_top_right     = 28
+radius_bottom_left   = 28
+radius_bottom_right  = 28
+background_opacity   = 0.94
+compositor_blur      = true
+border               = "#45475A"
+border_width         = 1.0
+shadow               = true
+icon_size            = 62
+item_spacing         = 4
+main_axis_padding    = 14
+cross_axis_padding   = 8
+magnification        = true
+magnification_scale  = 1.25
+show_running         = true
+show_dots            = true
+launcher_position    = "none"
+inactive_scale       = 1.0
+inactive_opacity     = 1.0
+
+[audio]
+sound_theme = "Mocha"
 
 [notification]
-position = "top_right"
+position = "bottom_right"
 
 [lockscreen]
-transition = ["honeycomb"]
+transition     = ["honeycomb"]
+tint_intensity = 0.0
+blur_intensity = 0.0
 
 [wallpaper]
 transition = ["fade"]
 
-# The windows are the desktop.
+# The hours over the minutes at the left, the date under them; the music card is bottom right.
 [desktop_widgets]
-enabled = false
+enabled      = true
+widget_order = ["mocha_hours", "mocha_minutes", "mocha_date", "mocha_media"]
+
+[desktop_widgets.widget.mocha_hours]
+type       = "clock"
+cx         = 248.0
+cy         = 222.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 300.0
+box_height = 324.0
+[desktop_widgets.widget.mocha_hours.settings]
+format      = "{:%H}"
+center_text = true
+font_family = "Nunito ExtraBold"
+color       = "#cba6f7"
+background  = false
+shadow      = false
+
+[desktop_widgets.widget.mocha_minutes]
+type       = "clock"
+cx         = 248.0
+cy         = 426.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 300.0
+box_height = 324.0
+[desktop_widgets.widget.mocha_minutes.settings]
+format      = "{:%M}"
+center_text = true
+font_family = "Nunito ExtraBold"
+color       = "#f5c2e7"
+background  = false
+shadow      = false
+
+[desktop_widgets.widget.mocha_date]
+type       = "clock"
+cx         = 248.0
+cy         = 586.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 300.0
+box_height = 54.0
+[desktop_widgets.widget.mocha_date.settings]
+format             = "{:%A, %-d %B}"
+center_text        = true
+font_family        = "Nunito"
+color              = "on_surface"
+background         = true
+shadow             = false
+background_color   = "surface"
+background_opacity = 0.95
+background_radius  = 17.0
+
+[desktop_widgets.widget.mocha_media]
+type       = "media_player"
+cx         = 1668.0
+cy         = 848.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 380.0
+box_height = 156.0
+[desktop_widgets.widget.mocha_media.settings]
+background_color   = "surface"
+background_opacity = 0.95
+background_radius  = 26.0
+shadow             = true
+
+# The lock screen: a card with the time, the date and the password field in it ("# login").
+[lockscreen_widgets]
+enabled      = true
+widget_order = ["mocha_lock_card", "mocha_lock_time", "mocha_lock_date"]
+
+[lockscreen_widgets.widget.mocha_lock_card]
+type       = "sticker"
+cx         = 960.0
+cy         = 472.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 600.0
+box_height = 440.0
+[lockscreen_widgets.widget.mocha_lock_card.settings]
+image_path = "~/.config/noctalia/art/mocha/lock-card.svg"
+background = false
+
+[lockscreen_widgets.widget.mocha_lock_time]
+type       = "clock"
+cx         = 960.0
+cy         = 386.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 540.0
+box_height = 246.0
+[lockscreen_widgets.widget.mocha_lock_time.settings]
+format      = "{:%H:%M}"
+center_text = true
+font_family = "Nunito ExtraBold"
+color       = "primary"
+background  = false
+shadow      = false
+
+[lockscreen_widgets.widget.mocha_lock_date]
+type       = "clock"
+cx         = 960.0
+cy         = 508.0
+placement_width  = 1920.0
+placement_height = 1080.0
+box_width  = 480.0
+box_height = 40.0
+[lockscreen_widgets.widget.mocha_lock_date.settings]
+format      = "{:%A, %-d %B}"
+center_text = true
+font_family = "Nunito"
+color       = "on_surface"
+background  = false
+shadow      = false

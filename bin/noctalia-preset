@@ -136,7 +136,7 @@ tick() {
 # the look's widgets to its settings, which would win. They are forgotten like at a switch, but only while they are as the
 # look made them, now or before an update: once you moved or changed one, everything stays (noctalia-preset NAME starts over).
 screens() {
-  local f i name
+  local f i name before
   f=$(readlink -f "$active" 2>/dev/null) || return 0
   [[ -f "$f" ]] && look_has_screens "$f" || return 0
   for ((i = 0; i < 30; i++)); do
@@ -145,8 +145,12 @@ screens() {
   done
   if [[ -z "$(look_outputs)" ]] || look_front_fits "$config_dir" "$STATE_DIR" "$f"; then return 0; fi
   name=$(basename "$f" .toml)
-  python3 -I "$REPO_DIR/lib/look_widgets.py" "$f" "$config_dir/noctalia/31-look-front.toml" "$settings" \
-    "$STATE_DIR/look-preset.toml" "$REPO_DIR/config/noctalia/presets-before/$name.toml" || {
+  before=("$STATE_DIR/look-preset.toml")
+  # What release 1.0 had counts only until the look's parts have been made once: from then on an "off" is yours.
+  if ! grep -qsF "for the look \"$name\"" "$config_dir/noctalia/31-look-front.toml"; then
+    before+=("$REPO_DIR/config/noctalia/presets-before/$name.toml")
+  fi
+  python3 -I "$REPO_DIR/lib/look_widgets.py" "$f" "$config_dir/noctalia/31-look-front.toml" "$settings" "${before[@]}" || {
     echo "You changed the look's widgets, so they stay as they are. To get the look's own ones: noctalia-preset $name" >&2
     return 0
   }

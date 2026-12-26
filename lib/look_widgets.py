@@ -32,9 +32,18 @@ def untouched(saved, made):
         return False
     if any(not same(x, y, 0.002) for x, y in zip(place(saved), place(made))):
         return False
-    if any(k in made and k in saved and not same(saved[k], made[k], 1) for k in ("box_width", "box_height")):
+    sizes = ("box_width",) if made.get("type") == "login_box" else ("box_width", "box_height")  # its height is Noctalia's
+    if any(k in made and k in saved and not same(saved[k], made[k], 1) for k in sizes):
         return False
     return all(same(saved.get("settings", {}).get(k, v), v, 0.001) for k, v in made.get("settings", {}).items())
+
+
+def stock_login_box(w):
+    """The login box as Noctalia itself places it on every screen: in the middle near the bottom, with everything on."""
+    x, y = place(w)
+    settings = w.get("settings", {})
+    placed = "placement_width" not in w or (same(x, 0.5, 0.002) and y > 0.6)
+    return placed and settings.get("layout", "regular") == "regular" and not any(k.startswith("show_") and v is False for k, v in settings.items())
 
 
 def as_made(table, preset, front, settings):
@@ -51,7 +60,7 @@ def as_made(table, preset, front, settings):
         box = name.startswith("lockscreen-login-box@")
         if name not in made and not box:
             return False
-        if name in made and not untouched(w, made[name]):
+        if not (untouched(w, made[name]) if name in made else stock_login_box(w)):
             return False
     shown = parts.get("widget_order") or preset.get(table, {}).get("widget_order") or list(own)
     return all(name in widgets or name.startswith("lockscreen-login-box@") for name in shown)

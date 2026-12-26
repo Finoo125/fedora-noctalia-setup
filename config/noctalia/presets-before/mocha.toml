@@ -1,0 +1,2 @@
+# The look mocha had no widgets in release 1.0, so there are none here. Noctalia saves "off" by itself for a lock screen
+# without widgets; with this file that doesn't count as your choice when an update brings some (lib/look_widgets.py).
