@@ -76,24 +76,28 @@ screen in one. This project installs it and sets it up.
 
 ## Looks
 
-Seven finished looks. Each has its own icons, mouse pointer, sounds, dock, cards and lock screen. Pick one in the
-installer and switch any time, for example `noctalia-preset hanami`.
+Each of the seven is a whole desktop, not just a wallpaper: its own icons, mouse pointer, sounds, bar, dock, cards and
+lock screen, and apps in its colors. Pick one in the installer and switch any time, for example `noctalia-preset hanami`.
 
 <table>
 <tr>
-<td width="33%" align="center"><a href="docs/screenshots/looks/glass.jpg"><img src="docs/screenshots/looks/glass.jpg" alt="glass look"></a><br><b><code>glass</code></b> (default)<br><sub>frosted glass over a waterfall</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/mocha.jpg"><img src="docs/screenshots/looks/mocha.jpg" alt="mocha look"></a><br><b><code>mocha</code></b><br><sub>Catppuccin, calm and round</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/graphite.jpg"><img src="docs/screenshots/looks/graphite.jpg" alt="graphite look"></a><br><b><code>graphite</code></b><br><sub>macOS in dark mode: dark app icons, a column of widgets</sub></td>
+<td width="33%" align="center" valign="top"><a href="docs/screenshots/looks/glass.jpg"><img src="docs/screenshots/looks/glass.jpg" alt="glass look"></a><br><b><code>glass</code></b> (default)<br><sub>frosted glass over a waterfall</sub></td>
+<td width="33%" align="center" valign="top"><a href="docs/screenshots/looks/mocha.jpg"><img src="docs/screenshots/looks/mocha.jpg" alt="mocha look"></a><br><b><code>mocha</code></b><br><sub>Catppuccin, calm and round</sub></td>
+<td width="33%" align="center" valign="top"><a href="docs/screenshots/looks/graphite.jpg"><img src="docs/screenshots/looks/graphite.jpg" alt="graphite look"></a><br><b><code>graphite</code></b><br><sub>macOS in dark mode: dark app icons, a column of widgets</sub></td>
 </tr>
 <tr>
-<td width="33%" align="center"><a href="docs/screenshots/looks/golden-hour.jpg"><img src="docs/screenshots/looks/golden-hour.jpg" alt="golden-hour look"></a><br><b><code>golden-hour</code></b><br><sub>macOS at sunset; the wallpaper follows the day</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/hanami.jpg"><img src="docs/screenshots/looks/hanami.jpg" alt="hanami look"></a><br><b><code>hanami</code></b><br><sub>cherry blossoms, light and pastel</sub></td>
-<td width="33%" align="center"><a href="docs/screenshots/looks/hearth.jpg"><img src="docs/screenshots/looks/hearth.jpg" alt="hearth look"></a><br><b><code>hearth</code></b><br><sub>Gruvbox as a pixel-art game</sub></td>
+<td width="33%" align="center" valign="top"><a href="docs/screenshots/looks/golden-hour.jpg"><img src="docs/screenshots/looks/golden-hour.jpg" alt="golden-hour look"></a><br><b><code>golden-hour</code></b><br><sub>macOS at sunset; the wallpaper follows the day</sub></td>
+<td width="33%" align="center" valign="top"><a href="docs/screenshots/looks/hanami.jpg"><img src="docs/screenshots/looks/hanami.jpg" alt="hanami look"></a><br><b><code>hanami</code></b><br><sub>cherry blossoms, light and pastel</sub></td>
+<td width="33%" align="center" valign="top"><a href="docs/screenshots/looks/hearth.jpg"><img src="docs/screenshots/looks/hearth.jpg" alt="hearth look"></a><br><b><code>hearth</code></b><br><sub>Gruvbox as a pixel-art game</sub></td>
 </tr>
 <tr>
-<td width="33%" align="center"><a href="docs/screenshots/looks/hotaru.jpg"><img src="docs/screenshots/looks/hotaru.jpg" alt="hotaru look"></a><br><b><code>hotaru</code></b><br><sub>warm anthracite, firefly yellow, a clock behind a samurai's hat (the picture is a stand-in)</sub></td>
+<td width="33%" align="center" valign="top"><a href="docs/screenshots/looks/hotaru.jpg"><img src="docs/screenshots/looks/hotaru.jpg" alt="hotaru look"></a><br><b><code>hotaru</code></b><br><sub>warm anthracite, firefly yellow, a clock behind a samurai's hat (this wallpaper is a stand-in)</sub></td>
+<td width="33%" align="center" valign="top"><a href="docs/screenshots/mocha-in-use.jpg"><img src="docs/screenshots/mocha-in-use.jpg" alt="mocha with a folder and the launcher open"></a><br><b>In use:</b> <code>mocha</code><br><sub>folders, app icons and the launcher match</sub></td>
+<td width="33%" align="center" valign="top"><a href="docs/screenshots/hanami-in-use.jpg"><img src="docs/screenshots/hanami-in-use.jpg" alt="hanami with a folder and the launcher open"></a><br><b>In use:</b> <code>hanami</code><br><sub>the light one, down to the folders</sub></td>
 </tr>
 </table>
+
+Click a picture to see it large. [What each look brings, and how to make your own](docs/looks.md)
 
 ## First steps
 
@@ -141,7 +145,7 @@ Log out and pick it on the login screen. An uninstaller doesn't exist yet: the p
 <summary><b>How long does it take?</b></summary>
 <br>
 
-In our virtual machine, about 3 minutes next to GNOME or KDE and 10 minutes for the full desktop on a fresh Fedora. Most of
+In our virtual machine, about 3 minutes next to GNOME or KDE and 12 minutes for the full desktop on a fresh Fedora. Most of
 it is downloading, so on a slower connection plan 20 minutes or more.
 
 </details>
@@ -149,9 +153,18 @@ it is downloading, so on a slower connection plan 20 minutes or more.
 <summary><b>Does it work with NVIDIA?</b></summary>
 <br>
 
-The installer offers RPM Fusion's driver for GTX 16, RTX 20 and newer cards, with help for Secure Boot. It hasn't been
-tested on real NVIDIA hardware yet, so [tell us how it went](https://github.com/Finoo125/fedora-noctalia-setup/issues).
+The installer offers RPM Fusion's driver for GTX 16, RTX 20 and newer cards. It hasn't been tested on real NVIDIA
+hardware yet, so [tell us how it went](https://github.com/Finoo125/fedora-noctalia-setup/issues).
 [Drivers](docs/drivers.md#nvidia)
+
+</details>
+<details>
+<summary><b>Does it work with Secure Boot?</b></summary>
+<br>
+
+Yes, and most PCs need nothing extra. Only drivers built on your PC (NVIDIA, some Wi-Fi chips, Xbox controllers, Razer
+devices) need a key: the installer asks for a one-time password, and after the reboot a blue screen waits **10 seconds** for
+you to press a key and confirm it. [Step by step](docs/drivers.md#nvidia)
 
 </details>
 <details>
@@ -160,6 +173,15 @@ tested on real NVIDIA hardware yet, so [tell us how it went](https://github.com/
 
 Fedora 45 or newer: Workstation, the KDE edition, a spin or the minimal install. Fedora 44 and the Atomic editions
 (Silverblue, Kinoite) don't work.
+
+</details>
+<details>
+<summary><b>An update changed my look. Why?</b></summary>
+<br>
+
+The older, simpler looks (studio, daylight, material, terminal, neon, orchard, orchard-deepsea, penguin, yoru, comet) made
+way for the seven finished ones, and you got the closest of them. A wallpaper you chose yourself stays.
+`noctalia-preset` lists the others.
 
 </details>
 <details>
