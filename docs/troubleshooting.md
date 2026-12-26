@@ -2,6 +2,7 @@
 
 | Problem | What to do |
 |---|---|
+| `update` stops with "Not possible to fast-forward" (German: "Vorspulen nicht möglich") | You installed before 27 December 2026, and the project's history was replaced once since. Run the [install command](../README.md#install) again: it switches your download over and keeps your settings. After that `update` works as before. |
 | A step of the installer failed | The installer shows where it stopped and the last log lines; the full log is `~/.cache/fedora-noctalia-setup/install.log`. Fix the cause and run `install.sh` again: finished steps are skipped. |
 | Bad update | Open Btrfs Assistant → Snapper and restore the snapshot taken before the update. |
 | Bad update and it won't boot | In GRUB, open **Fedora snapshots** and pick the snapshot from before the update. `/boot` isn't part of the snapshots, so choose a kernel that was already installed back then. The snapshot starts read-only and some services may complain; that's expected. Restore it in Btrfs Assistant and reboot. **Untested on real hardware so far.** |

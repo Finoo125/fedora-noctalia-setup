@@ -189,8 +189,8 @@ way for the seven finished ones, and you got the closest of them. A wallpaper yo
 <summary><b>Wasn't this called fedora-noctalia-setup?</b></summary>
 <br>
 
-Yes, until 1.2. If you have it already, there is nothing to do: `update` keeps working, and your settings stay in their
-folders, which keep the old name.
+Yes, until 1.2. If you have it from then, run the [install command](#install) once more: `update` alone can't switch to the
+new history. Your settings stay in their folders, which keep the old name.
 
 </details>
 <details>

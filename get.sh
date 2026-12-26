@@ -26,6 +26,15 @@ check_system() {
   [[ ! -e /run/ostree-booted ]] || die "Fedora Atomic (Silverblue, Kinoite, ...) is not supported: the installer needs dnf. Nothing was changed."
 }
 
+# new_history: the project's history was replaced once (December 2026), so a download from before can't be pulled. It
+# switches over when nothing of yours is in it: no changed files, and exactly the files of a published version.
+new_history() {
+  git -C "$TARGET" fetch -q origin 2>/dev/null || return 1
+  [[ -z "$(git -C "$TARGET" status --porcelain --untracked-files=no)" ]] || return 1
+  grep -qx "$(git -C "$TARGET" rev-parse 'HEAD^{tree}')" <<<"$(git -C "$TARGET" log --format=%T '@{upstream}')" || return 1
+  git -C "$TARGET" reset -q --hard '@{upstream}'
+}
+
 download() {
   if ! command -v git >/dev/null; then
     say "Installing git, to download the project (asks for your password)"
@@ -33,7 +42,7 @@ download() {
   fi
   if [[ -d "$TARGET/.git" ]]; then
     say "Updating $TARGET"
-    git -C "$TARGET" pull -q --ff-only || say "Couldn't update it (offline, or you changed files there). Using it as it is."
+    git -C "$TARGET" pull -q --ff-only 2>/dev/null || new_history || say "Couldn't update it (offline, or you changed files there). Using it as it is."
   elif [[ -e "$TARGET" ]]; then
     die "$TARGET exists but wasn't downloaded with git. Move it away and run this again."
   else

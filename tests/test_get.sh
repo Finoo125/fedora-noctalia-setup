@@ -52,6 +52,22 @@ publish four
 assert_eq "four " "$(get | tail -1)" "a download under the old name is updated"
 assert_false "and stays the only one" test -e "$target"
 rm -rf "$old"
+# The project's history was replaced once (December 2026), so a download from before can't simply be pulled.
+rewrite() { git -C "$T/origin" commit -q --amend --reset-author --date="2020-01-0$1T00:00:00" -m "rewritten $1"; }
+get >/dev/null # the version that is replaced
+rewrite 1
+publish five
+assert_eq "five " "$(get | tail -1)" "a download with the old history gets the new one"
+assert_eq "" "$(git -C "$target" status --porcelain)" "and is clean after that"
+rewrite 2
+echo "changed" >>"$target/install.sh"
+publish six
+assert_true "files you changed there stay" grep -q "Couldn't update it" <<<"$(get)"
+assert_true "and are kept" grep -qx changed "$target/install.sh"
+git -C "$target" commit -qam "my own change"
+assert_true "a commit of your own stays too" grep -q "Couldn't update it" <<<"$(get)"
+assert_eq "my own change" "$(git -C "$target" log -1 --format=%s)" "and is still the newest"
+rm -rf "$target"
 # Cut off anywhere, the script does nothing: only its last line starts it.
 rm -rf "$target"
 head -n -1 get.sh >"$T/cut.sh"
