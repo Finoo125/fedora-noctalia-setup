@@ -71,7 +71,7 @@ docs/                   these guides; superpowers/ has the designs and plans of 
 
 ```bash
 bash tests/run.sh                                     # every unit test
-shellcheck get.sh install.sh bin/* lib/*.sh tests/*.sh       # lint
+shellcheck get.sh install.sh bin/* lib/*.sh tests/*.sh tests/vm/*.sh config/umbriel/scripts/*   # lint, as CI does
 ./install.sh --dry-run                                # what an install would do
 ```
 
@@ -90,3 +90,49 @@ GitHub's lint-and-test machine is Ubuntu 26.04, without Papirus, Colloid or pyth
 note fails the job.
 
 To run a container check locally: `podman run --rm -v "$PWD":/repo:ro,Z fedora:45 bash -c 'cp -r /repo /work && cd /work && bash tests/compositors.sh'`.
+
+## Testing in a virtual machine
+
+`tests/vm/vm.sh` makes a Fedora 45 Minimal Install to try the installer for real; `tests/vm/vm.sh deps` prints what it needs,
+the top of the file lists its commands. `reset` goes back to the clean system in a moment. Before a release:
+
+| Test | What to look at |
+|---|---|
+| `update` from the last release | the look, its wallpaper, your keybindings, the monitor layout and the chosen apps stay |
+| New on the Minimal Install | login screen, desktop, lock and unlock, `systemctl --failed` is empty |
+| New next to GNOME, and next to KDE Plasma | their settings are the same before and after; both desktops can be picked at login |
+| Every look, once each | icons, pointer, font, wallpaper, sounds |
+| A driver built on the PC, with Secure Boot (on in this VM) | `modprobe` works after the key is confirmed on the blue screen |
+
+For GNOME and KDE, copy the clean disk as an overlay and add the desktop with `dnf group install`. Two things that are the
+VM's and not ours:
+
+- Its 3D graphics sometimes scramble the wallpaper right after a look change.
+- Started as a systemd service, the installer reports "Stopped at line" without a reason. Run it in a terminal or tmux.
+
+NVIDIA can only be tested on a PC with such a card.
+
+## Names that stay
+
+The project was called fedora-noctalia-setup before 1.2. These keep that name, or existing installs lose something:
+
+- the folders in `~/.config`, `~/.local/state`, `~/.cache` and `~/.local/share/fonts`, and the files the installer writes in
+  `/etc`; `tests/test_docs.sh` checks that the old name is nowhere else;
+- the lines that recognize files written before the rename (`grep` for "Written by" in `lib/looks.sh`);
+- `OLD_TARGET` in `get.sh` and `new_address` in `lib/common.sh`, which look after older downloads.
+
+A look that goes gets a line in `LOOK_RENAMED` (`lib/looks.sh`), its wallpaper in `LOOK_OLD_WALLPAPERS` and its widgets in
+`LOOK_OLD_WIDGETS`, so whoever uses it moves to another look.
+
+Don't rewrite the history of `main`: `update` only fast-forwards, so every install would need the install command again. It
+happened once, on 26 December 2026; `new_history` in `get.sh` is there for downloads from before.
+
+## Making a release
+
+`main` is what everyone gets, with the install command and with `update`; a release marks a tested state of it.
+
+1. Test as above, push to `main` and wait for CI.
+2. Is something shown in a picture different now? `docs/screenshots/`, and `.github/social-preview.jpg`, which is uploaded by
+   hand under Settings > General.
+3. Write the notes for users: the install command, what changed, what they have to do, what isn't tested.
+4. `gh release create v1.3 --target main --title "..." --notes-file notes.md`
