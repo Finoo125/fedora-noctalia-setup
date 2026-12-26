@@ -46,7 +46,7 @@ GPU_ENV_FILE="$HOME/.config/environment.d/60-fedora-noctalia-setup-gpu.conf"
 # gpu_env KIND -> environment.d file for this machine. systemd's user manager reads it, so it reaches Umbriel
 # (umbriel.service, a user unit) and every app it starts.
 gpu_env() {
-  echo "# Written by fedora-noctalia-setup/install.sh for this machine's NVIDIA GPU ($1). Regenerated on every run."
+  echo "# Written by Noctalia Starter (install.sh) for this machine's NVIDIA GPU ($1). Regenerated on every run."
   if [[ "$1" == hybrid ]]; then
     echo '# Render on the integrated GPU to save battery; start an app on the NVIDIA GPU with: nvidia-run <app>'
     echo 'AQ_DRM_DEVICES=/dev/dri/igpu:/dev/dri/dgpu'

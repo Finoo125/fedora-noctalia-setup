@@ -46,6 +46,16 @@ save_choices() {
 
 OLD_STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/fedora-hyprland"
 
+# new_address DIR: the project was called fedora-noctalia-setup before 1.2. GitHub forwards the old address, but a download
+# from then gets the new one. Forks and other addresses stay.
+new_address() {
+  local url
+  url=$(git -C "$1" remote get-url origin 2>/dev/null) || return 0
+  if [[ "$url" == *[:/]Finoo125/fedora-noctalia-setup?(.git) ]]; then
+    git -C "$1" remote set-url origin "${url/fedora-noctalia-setup/noctalia-starter-fedora}"
+  fi
+}
+
 # migrate_state: a fedora-hyprland machine keeps its answers ("no" to a question) and its applied-once settings.
 migrate_state() {
   [[ -d "$OLD_STATE_DIR" && ! -e "$STATE_DIR" ]] || return 0

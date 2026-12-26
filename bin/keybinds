@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Your keybindings, the same in every compositor of fedora-noctalia-setup.
+# Your keybindings, the same in every compositor of Noctalia Starter.
 #   keybinds                    list every action and its keys (* = changed by you)
 #   keybinds set ACTION KEYS    e.g. keybinds set browser Super+B   (modifiers: Super Ctrl Alt Shift)
 #   keybinds reset [ACTION]     back to the default, for one action or all

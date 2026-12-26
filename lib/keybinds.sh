@@ -116,7 +116,7 @@ kb_umbriel_spawn() {
 
 kb_umbriel() {
   local id action key opts
-  echo "# Written by fedora-noctalia-setup from config/keybinds.tsv and your keybinds.conf. Change keys with \`keybinds\`."
+  echo "# Written by Noctalia Starter from config/keybinds.tsv and your keybinds.conf. Change keys with \`keybinds\`."
   echo "[keybinds]"
   for id in "${KB_IDS[@]}"; do
     case "${KB_KIND[$id]}" in
@@ -154,7 +154,7 @@ kb_niri_action() {
 
 kb_niri() {
   local id action key opts
-  echo "// Written by fedora-noctalia-setup from config/keybinds.tsv and your keybinds.conf. Change keys with \`keybinds\`."
+  echo "// Written by Noctalia Starter from config/keybinds.tsv and your keybinds.conf. Change keys with \`keybinds\`."
   echo "binds {"
   for id in "${KB_IDS[@]}"; do
     case "${KB_KIND[$id]}" in
@@ -206,7 +206,7 @@ kb_hypr_key() {
 
 kb_hypr() {
   local id action opts
-  echo "-- Written by fedora-noctalia-setup from config/keybinds.tsv and your keybinds.conf. Change keys with \`keybinds\`."
+  echo "-- Written by Noctalia Starter from config/keybinds.tsv and your keybinds.conf. Change keys with \`keybinds\`."
   echo "local desks = require(\"$1/config/hypr/desks.lua\")"
   echo 'local function run(cmd) return hl.dsp.exec_cmd("uwsm app -- " .. cmd) end'
   for id in "${KB_IDS[@]}"; do

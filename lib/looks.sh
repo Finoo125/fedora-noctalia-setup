@@ -140,7 +140,7 @@ build_look_cursor() {
 look_umbriel() {
   local tf=(false true)
   cat <<EOF
-# Written by fedora-noctalia-setup for the look "$1" (noctalia-preset). Your config.toml wins over it.
+# Written by Noctalia Starter for the look "$1" (noctalia-preset). Your config.toml wins over it.
 [appearance]
 border_width = $3
 outer_border_width = $4
@@ -174,7 +174,7 @@ look_niri() {
   (($3 == 0)) && ring=off
   (($6 == 1)) && shadow=on
   cat <<EOF
-// Written by fedora-noctalia-setup for the look "$1" (noctalia-preset). Your config.kdl wins over it.
+// Written by Noctalia Starter for the look "$1" (noctalia-preset). Your config.kdl wins over it.
 layout {
     gaps $5
     focus-ring {
@@ -216,7 +216,7 @@ EOF
 look_hypr() {
   local tf=(false true)
   cat <<EOF
--- Written by fedora-noctalia-setup for the look "$1" (noctalia-preset). Your hyprland.lua wins over it.
+-- Written by Noctalia Starter for the look "$1" (noctalia-preset). Your hyprland.lua wins over it.
 hl.config({
   general = { gaps_in = $(($5 / 2)), gaps_out = $5, border_size = $3 },
   decoration = {
@@ -288,7 +288,7 @@ look_timer() {
   times=$(look_schedule "$1" | cut -c1-4 | sed 's/^\(..\)\(..\)$/OnCalendar=*-*-* \1:\2:00/')
   [[ -n "$times" ]] || return 0
   cat <<EOF
-# Written by fedora-noctalia-setup for the look "$(basename "$1" .toml)" (noctalia-preset): its wallpaper by the time.
+# Written by Noctalia Starter for the look "$(basename "$1" .toml)" (noctalia-preset): its wallpaper by the time.
 [Unit]
 Description=The look's wallpaper for the time of day
 
@@ -323,19 +323,19 @@ write_look_files() {
   if [[ -n "$timer" ]]; then
     mkdir -p "$units"
     echo "$timer" >"$units/look-wallpaper.timer"
-    printf '%s\n' "# Written by fedora-noctalia-setup (noctalia-preset)." "[Unit]" \
+    printf '%s\n' "# Written by Noctalia Starter (noctalia-preset)." "[Unit]" \
       "Description=The look's wallpaper for the time of day" "" "[Service]" "Type=oneshot" \
       "ExecStart=\"$REPO_DIR/bin/noctalia-preset\" tick" >"$units/look-wallpaper.service"
-  elif grep -qs '^# Written by fedora-noctalia-setup' "$units/look-wallpaper.timer"; then
+  elif grep -qs '^# Written by \(Noctalia Starter\|fedora-noctalia-setup\)' "$units/look-wallpaper.timer"; then
     rm -f "$units/look-wallpaper.timer" "$units/look-wallpaper.service"
   fi
   if look_has_screens "${2:-}"; then
     mkdir -p "$units"
-    printf '%s\n' "# Written by fedora-noctalia-setup (noctalia-preset)." "[Unit]" \
+    printf '%s\n' "# Written by Noctalia Starter (noctalia-preset)." "[Unit]" \
       "Description=The look's parts for the screens that are on" "After=graphical-session.target" "" "[Service]" \
       "Type=oneshot" "ExecStart=\"$REPO_DIR/bin/noctalia-preset\" screens" "" "[Install]" \
       "WantedBy=graphical-session.target" >"$units/look-screens.service"
-  elif grep -qs '^# Written by fedora-noctalia-setup' "$units/look-screens.service"; then
+  elif grep -qs '^# Written by \(Noctalia Starter\|fedora-noctalia-setup\)' "$units/look-screens.service"; then
     rm -f "$units/look-screens.service"
   fi
   return 0
@@ -901,7 +901,7 @@ write_look_front() {
     mkdir -p "$(dirname "$conf")" "$2"
     echo "$screens" >"$2/look-screens"
     {
-      echo "# Written by fedora-noctalia-setup for the look \"$(basename "$3" .toml)\" (noctalia-preset): the parts that are made for each"
+      echo "# Written by Noctalia Starter for the look \"$(basename "$3" .toml)\" (noctalia-preset): the parts that are made for each"
       echo "# screen. A new screen gets them at the next login, or with: noctalia-preset screens"
       echo "# version $(look_front_version "$3")"
       echo "$toml"

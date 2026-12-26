@@ -206,7 +206,7 @@ mon_key() { if [[ -n "${MON_INTERNAL[$1]}" ]]; then echo "$1"; else echo "${MON_
 # --- Umbriel (TOML)
 mon_umbriel() {
   local c t
-  echo "# Written by fedora-noctalia-setup from your monitor layout (monitors.conf). Change it with \`monitors\`."
+  echo "# Written by Noctalia Starter from your monitor layout (monitors.conf). Change it with \`monitors\`."
   for c in "${MON_ORDER[@]}"; do
     printf '\n[output."%s"]\n' "$(mon_key "$c")"
     if [[ -z "${MON_ON[$c]}" ]]; then echo "enabled = false"; continue; fi
@@ -220,7 +220,7 @@ mon_umbriel() {
 # --- niri (KDL)
 mon_niri() {
   local c t
-  echo "// Written by fedora-noctalia-setup from your monitor layout (monitors.conf). Change it with \`monitors\`."
+  echo "// Written by Noctalia Starter from your monitor layout (monitors.conf). Change it with \`monitors\`."
   for c in "${MON_ORDER[@]}"; do
     if [[ -z "${MON_ON[$c]}" ]]; then printf 'output "%s" {\n    off\n}\n' "$(mon_key "$c")"; continue; fi
     t=${MON_ROT[$c]}
@@ -244,7 +244,7 @@ hypr_scale() {
 # --- Hyprland (Lua)
 mon_hypr() {
   local c out
-  echo "-- Written by fedora-noctalia-setup from your monitor layout (monitors.conf). Change it with \`monitors\`."
+  echo "-- Written by Noctalia Starter from your monitor layout (monitors.conf). Change it with \`monitors\`."
   for c in "${MON_ORDER[@]}"; do
     if [[ -n "${MON_INTERNAL[$c]}" ]]; then out=$c; else out="desc:${MON_NAME[$c]}"; fi
     if [[ -z "${MON_ON[$c]}" ]]; then printf 'hl.monitor({ output = "%s", disabled = true })\n' "$out"; continue; fi

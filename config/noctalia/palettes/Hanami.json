@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "base": "fedora-noctalia-setup",
+  "base": "Noctalia Starter",
   "dark": {
     "primary": "#f28ab0",
     "on_primary": "#3a0a1d",

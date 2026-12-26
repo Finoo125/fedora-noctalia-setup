@@ -1,4 +1,4 @@
-# Documentation
+# Noctalia Starter for Fedora: documentation
 
 New here? Start with [Install](../README.md#install) and [First steps](../README.md#first-steps).
 

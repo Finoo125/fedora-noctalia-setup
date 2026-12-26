@@ -12,7 +12,7 @@ unset XDG_DATA_HOME
 mkdir -p "$HOME" "$T/origin"
 git config --global user.name test
 git config --global user.email test@example.invalid
-target="$HOME/.local/share/fedora-noctalia-setup"
+target="$HOME/.local/share/noctalia-starter-fedora"
 release() { printf 'ID=%s\nVERSION_ID=%s\n' "$1" "$2" >"$OS_RELEASE"; }
 publish() { # TEXT: a new version of the project, whose installer prints TEXT and its options
   printf '#!/usr/bin/env bash\necho "%s $*"\n' "$1" >"$T/origin/install.sh"
@@ -44,6 +44,14 @@ assert_true "and uses what is there" grep -q "^two" <<<"$out"
 rm -rf "$target"
 mkdir -p "$target"
 assert_true "a folder that isn't a download is left alone" grep -q "wasn't downloaded with git" <<<"$(get)"
+# The project was called fedora-noctalia-setup before 1.2: a download from then is used, never a second one.
+rm -rf "$target"
+old="$HOME/.local/share/fedora-noctalia-setup"
+git clone -q "$T/origin" "$old"
+publish four
+assert_eq "four " "$(get | tail -1)" "a download under the old name is updated"
+assert_false "and stays the only one" test -e "$target"
+rm -rf "$old"
 # Cut off anywhere, the script does nothing: only its last line starts it.
 rm -rf "$target"
 head -n -1 get.sh >"$T/cut.sh"

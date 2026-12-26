@@ -61,7 +61,7 @@ def font(path, family, glyphs, width, features=""):
     fb.setupHorizontalMetrics({n: (300 if n in (".notdef", "space") else width, getattr(table[n], "xMin", 0)) for n in fb.font.getGlyphOrder()})
     fb.setupHorizontalHeader(ascent=ASCENT, descent=DESCENT)
     fb.setupNameTable({"familyName": family, "styleName": "Regular", "psName": family.replace(" ", "") + "-Regular",
-                       "copyright": "Made for fedora-noctalia-setup, MIT", "licenseDescription": "MIT"})
+                       "copyright": "Made for Noctalia Starter, MIT", "licenseDescription": "MIT"})
     fb.setupOS2(sTypoAscender=ASCENT, sTypoDescender=DESCENT, usWinAscent=ASCENT, usWinDescent=-DESCENT, sCapHeight=700, sxHeight=500)
     fb.setupPost()
     if features:

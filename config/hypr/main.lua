@@ -1,4 +1,4 @@
--- fedora-noctalia-setup defaults for Hyprland. Your ~/.config/hypr/hyprland.lua calls this with the repo path.
+-- Noctalia Starter defaults for Hyprland. Your ~/.config/hypr/hyprland.lua calls this with the repo path.
 -- Each module is a separate require, so an error in one doesn't stop the others.
 return function(repo)
   local dir = repo .. "/config/hypr/"

@@ -1,4 +1,4 @@
-// fedora-noctalia-setup defaults for niri. Included by ~/.config/niri/config.kdl, which comes after this file, so what
+// Noctalia Starter defaults for niri. Included by ~/.config/niri/config.kdl, which comes after this file, so what
 // you set there wins (binds override by key, most sections merge). Check with `niri validate`.
 // Reference: https://github.com/YaLTeR/niri/wiki/Configuration:-Introduction
 

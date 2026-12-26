@@ -536,6 +536,8 @@ FAKE_TIME=2100 run tick
 assert_eq "/walls/mine.jpg" "$(cat "$tmp/home/wallpaper")" "a wallpaper you picked yourself stays"
 mkdir -p "$units/graphical-session.target.wants"
 ln -sfn "$units/look-wallpaper.timer" "$units/graphical-session.target.wants/look-wallpaper.timer"
+sed -i 's/Written by Noctalia Starter/Written by fedora-noctalia-setup/' "$units"/look-wallpaper.* # as before 1.2
+assert_true "a timer from before the new name" grep -q fedora-noctalia-setup "$units/look-wallpaper.timer"
 run bright >/dev/null 2>&1
 assert_false "the next look removes the timer" test -e "$units/look-wallpaper.timer"
 assert_false "and its service" test -e "$units/look-wallpaper.service"

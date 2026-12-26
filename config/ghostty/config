@@ -1,4 +1,4 @@
-# fedora-noctalia-setup default (created once; yours to edit). Noctalia's ghostty template adds the colors (theme = noctalia),
+# Noctalia Starter default (created once; yours to edit). Noctalia's ghostty template adds the colors (theme = noctalia),
 # so they follow the desktop's scheme and wallpaper. Font, padding and borders match kitty's.
 font-family = JetBrainsMono Nerd Font
 font-size = 11

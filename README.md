@@ -1,12 +1,12 @@
 <div align="center">
 
-# fedora-noctalia-setup
+# Noctalia Starter for Fedora
 
-### A beautiful tiling desktop for Fedora, with one command.
+### Your first start with Noctalia: a complete, beautiful tiling desktop in one command.
 
 A friendly installer and seven looks, for a fresh Fedora or next to your GNOME or KDE.
 
-[![CI](https://github.com/Finoo125/fedora-noctalia-setup/actions/workflows/ci.yml/badge.svg)](https://github.com/Finoo125/fedora-noctalia-setup/actions/workflows/ci.yml)
+[![CI](https://github.com/Finoo125/noctalia-starter-fedora/actions/workflows/ci.yml/badge.svg)](https://github.com/Finoo125/noctalia-starter-fedora/actions/workflows/ci.yml)
 ![Fedora 45](https://img.shields.io/badge/Fedora-45-51a2da?logo=fedora&logoColor=white)
 ![Wayland](https://img.shields.io/badge/Wayland-Umbriel%20·%20Hyprland%20·%20niri-8a6dd6)
 ![License: MIT](https://img.shields.io/badge/license-MIT-e6b450)
@@ -22,7 +22,7 @@ A friendly installer and seven looks, for a fresh Fedora or next to your GNOME o
 You need **Fedora 45** and an internet connection. Open a terminal and run this as your normal user:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Finoo125/fedora-noctalia-setup/main/get.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Finoo125/noctalia-starter-fedora/main/get.sh)
 ```
 
 It downloads the project (and git, if you don't have it) and opens the installer. **Nothing else changes until you press
@@ -42,9 +42,9 @@ Read [`get.sh`](get.sh), or download the project yourself:
 
 ```bash
 sudo dnf install -y git
-git clone https://github.com/Finoo125/fedora-noctalia-setup ~/.local/share/fedora-noctalia-setup
-~/.local/share/fedora-noctalia-setup/install.sh --dry-run   # shows what it would do
-~/.local/share/fedora-noctalia-setup/install.sh             # opens the installer
+git clone https://github.com/Finoo125/noctalia-starter-fedora ~/.local/share/noctalia-starter-fedora
+~/.local/share/noctalia-starter-fedora/install.sh --dry-run   # shows what it would do
+~/.local/share/noctalia-starter-fedora/install.sh             # opens the installer
 ```
 
 </details>
@@ -72,7 +72,8 @@ git clone https://github.com/Finoo125/fedora-noctalia-setup ~/.local/share/fedor
   command, `update`, for everything.
 
 The desktop itself is [Noctalia](https://github.com/noctalia-dev): bar, launcher, control center, notifications and lock
-screen in one. This project installs it and sets it up.
+screen in one. Noctalia Starter installs it and sets it up. It is a community project, not made by the Noctalia or Fedora
+teams.
 
 ## Looks
 
@@ -154,7 +155,7 @@ it is downloading, so on a slower connection plan 20 minutes or more.
 <br>
 
 The installer offers RPM Fusion's driver for GTX 16, RTX 20 and newer cards. It hasn't been tested on real NVIDIA
-hardware yet, so [tell us how it went](https://github.com/Finoo125/fedora-noctalia-setup/issues).
+hardware yet, so [tell us how it went](https://github.com/Finoo125/noctalia-starter-fedora/issues).
 [Drivers](docs/drivers.md#nvidia)
 
 </details>
@@ -185,6 +186,14 @@ way for the seven finished ones, and you got the closest of them. A wallpaper yo
 
 </details>
 <details>
+<summary><b>Wasn't this called fedora-noctalia-setup?</b></summary>
+<br>
+
+Yes, until 1.2. If you have it already, there is nothing to do: `update` keeps working, and your settings stay in their
+folders, which keep the old name.
+
+</details>
+<details>
 <summary><b>What if something fails?</b></summary>
 <br>
 
@@ -195,7 +204,7 @@ One app that can't be downloaded doesn't stop the install. The last page lists i
 
 ## Take part
 
-A bug, an idea for a look, an app that is missing? [Open an issue](https://github.com/Finoo125/fedora-noctalia-setup/issues/new/choose),
+A bug, an idea for a look, an app that is missing? [Open an issue](https://github.com/Finoo125/noctalia-starter-fedora/issues/new/choose),
 or read [how to contribute](.github/CONTRIBUTING.md). If you like the project, a star helps others find it.
 
 Thanks to [Noctalia](https://github.com/noctalia-dev), [Terra](https://terrapkg.com),

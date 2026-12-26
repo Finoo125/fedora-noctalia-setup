@@ -127,7 +127,7 @@ tui_flush() { printf '%s' "$TUI_BUF${E}[0m"; }
 # tui_topbar RIGHT: the name, the system and RIGHT (step, clock); under it a thin line that fills as the steps go
 # by (TUI_PROGRESS = "done total").
 tui_topbar() {
-  local name="${G_MOON}fedora-noctalia-setup" ndone total filled
+  local name="${G_MOON}Noctalia Starter" ndone total filled
   tui_fill 1 surface
   tui_put 1 2 ${#name} "accent,surface,b" "$name"
   tui_put 1 $((3 + ${#name})) $((TUI_W - 6 - ${#name} - ${#1})) "muted,surface" "$G_DOT ${TUI_SYSTEM:-Fedora} $G_DOT $(session_label) + Noctalia"

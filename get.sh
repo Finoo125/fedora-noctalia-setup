@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# The one-line install of fedora-noctalia-setup:
-#   bash <(curl -fsSL https://raw.githubusercontent.com/Finoo125/fedora-noctalia-setup/main/get.sh)
+# The one-line install of Noctalia Starter:
+#   bash <(curl -fsSL https://raw.githubusercontent.com/Finoo125/noctalia-starter-fedora/main/get.sh)
 # It checks that this is a Fedora the installer supports, installs git if it is missing, downloads the project to
-# ~/.local/share/fedora-noctalia-setup (or updates it there) and opens the installer. The installer changes nothing
+# ~/.local/share/noctalia-starter-fedora (or updates it there) and opens the installer. The installer changes nothing
 # before you press "Install now". Options are passed on, e.g. --dry-run.
 set -euo pipefail
 
-REPO_URL=${REPO_URL:-https://github.com/Finoo125/fedora-noctalia-setup}
-TARGET=${XDG_DATA_HOME:-$HOME/.local/share}/fedora-noctalia-setup
+REPO_URL=${REPO_URL:-https://github.com/Finoo125/noctalia-starter-fedora}
+TARGET=${XDG_DATA_HOME:-$HOME/.local/share}/noctalia-starter-fedora
+# The project was called fedora-noctalia-setup before 1.2. A download from then stays where it is: the desktop links to it.
+OLD_TARGET=${TARGET%/*}/fedora-noctalia-setup
+if [[ ! -e "$TARGET" && -d "$OLD_TARGET/.git" ]]; then TARGET=$OLD_TARGET; fi
 OS_RELEASE=${OS_RELEASE:-/etc/os-release}
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }

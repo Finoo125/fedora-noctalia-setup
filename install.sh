@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fedora-noctalia-setup: turns a fresh minimal Fedora install into a Noctalia desktop: Umbriel, Noctalia v5,
+# Noctalia Starter: turns a fresh minimal Fedora install into a Noctalia desktop: Umbriel, Noctalia v5,
 # the Noctalia login screen and Luciole, with KDE Plasma as a fallback session.
 # Usage (as your normal user; re-running is safe and is how updates are applied):
 #   ./install.sh            the full-screen installer, in a terminal

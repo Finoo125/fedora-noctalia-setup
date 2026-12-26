@@ -1,4 +1,4 @@
-# fedora-noctalia-setup defaults for Umbriel. Included by ~/.config/umbriel/config.toml, which is applied after this
+# Noctalia Starter defaults for Umbriel. Included by ~/.config/umbriel/config.toml, which is applied after this
 # file, so what you set there wins: tables merge key by key, but a list (like general.autostart) replaces this one.
 # Reloads on save; check with `umbriel config validate`. Reference: https://docs.noctalia.dev/umbriel/
 #

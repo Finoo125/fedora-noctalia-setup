@@ -1,4 +1,4 @@
-# fedora-noctalia-setup defaults for Noctalia v5. Your own ~/.config/noctalia/*.toml files and the Settings GUI override these.
+# Noctalia Starter defaults for Noctalia v5. Your own ~/.config/noctalia/*.toml files and the Settings GUI override these.
 
 [theme]
 mode    = "dark"

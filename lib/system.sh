@@ -30,7 +30,7 @@ greeter_cmd() { command -v noctalia-greeter-session; }
 # greetd_config GREETER_CMD -> /etc/greetd/config.toml. Fedora's greetd runs greeters as user "greetd".
 greetd_config() {
   cat <<EOF
-# Written by fedora-noctalia-setup/install.sh.
+# Written by Noctalia Starter (install.sh).
 [terminal]
 vt = 1
 
@@ -43,7 +43,7 @@ EOF
 # greeter_toml SESSION WALLPAPER LAYOUT -> /var/lib/noctalia-greeter/greeter.toml
 greeter_toml() {
   cat <<EOF
-# Written by fedora-noctalia-setup/install.sh on every run.
+# Written by Noctalia Starter (install.sh) on every run.
 [session]
 default = "$1"
 
@@ -124,7 +124,7 @@ setup_home_snapshots() {
 # grub_btrfs_config -> /etc/default/grub-btrfs/config, with Fedora's grub2 paths (upstream defaults to Debian/Arch's).
 grub_btrfs_config() {
   cat <<'EOF'
-# Written by fedora-noctalia-setup/install.sh on every run. All options: man grub-btrfs
+# Written by Noctalia Starter (install.sh) on every run. All options: man grub-btrfs
 GRUB_BTRFS_SUBMENUNAME="Fedora snapshots"
 GRUB_BTRFS_LIMIT="20"
 GRUB_BTRFS_GRUB_DIRNAME="/boot/grub2"
@@ -178,7 +178,7 @@ setup_icons() {
 # plus shallow C-states only).
 tuned_ppd_conf() {
   cat <<EOF
-# Written by fedora-noctalia-setup/install.sh.
+# Written by Noctalia Starter (install.sh).
 [main]
 # The default PPD profile
 default=balanced
@@ -214,7 +214,7 @@ cpu_is_intel() { grep -q '^vendor_id[[:space:]]*:[[:space:]]*GenuineIntel' "$1";
 VIDEOBRIDGE_DROPIN=/etc/systemd/user/app-org.kde.xwaylandvideobridge@autostart.service.d/10-fedora-noctalia-setup.conf
 videobridge_dropin() {
   cat <<'EOF'
-# Written by fedora-noctalia-setup/install.sh.
+# Written by Noctalia Starter (install.sh).
 [Unit]
 ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE
 EOF
@@ -226,7 +226,7 @@ EOF
 GHOSTTY_DROPIN=/etc/systemd/user/app-com.mitchellh.ghostty.service.d/10-fedora-noctalia-setup.conf
 ghostty_service_dropin() {
   # shellcheck disable=SC2016 # $MAINPID is systemd's, not the shell's
-  printf '%s\n' "# Written by fedora-noctalia-setup: Ghostty 1.3 says it is ready before it handles SIGUSR2, which" \
+  printf '%s\n' "# Written by Noctalia Starter: Ghostty 1.3 says it is ready before it handles SIGUSR2, which" \
     "# systemd 258+ refuses for Type=notify-reload (ghostty-org/ghostty#14398)." \
     "[Service]" "Type=notify" 'ExecReload=/bin/kill -USR2 $MAINPID'
 }

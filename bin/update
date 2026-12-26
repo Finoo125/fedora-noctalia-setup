@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One command for all updates: system packages, NVIDIA module, Flatpaks, firmware and the fedora-noctalia-setup defaults.
+# One command for all updates: system packages, NVIDIA module, Flatpaks, firmware and the Noctalia Starter defaults.
 set -Eeuo pipefail
 # shellcheck source=lib/common.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
@@ -15,7 +15,8 @@ fwupdmgr refresh --force >/dev/null 2>&1 || true
 fwupdmgr update -y --no-reboot-check || echo "No firmware updates."
 
 # install.sh also builds the NVIDIA module for a new kernel, if this machine uses one.
-log "fedora-noctalia-setup defaults"
+log "Noctalia Starter defaults"
+new_address "$REPO_DIR"
 git -C "$REPO_DIR" pull --ff-only
 "$REPO_DIR/install.sh" --plain
 # Runtimes no Flatpak uses any more and packages only installed for something that is gone. Both list what they would

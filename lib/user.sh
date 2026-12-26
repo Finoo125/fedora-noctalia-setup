@@ -8,7 +8,7 @@ UMBRIEL_SCRIPTS=(desks)
 # included defaults first and this file last, so whatever is set here wins.
 umbriel_stub() {
   cat <<EOF
-# Your Umbriel config. fedora-noctalia-setup created it once and never overwrites it.
+# Your Umbriel config. Noctalia Starter created it once and never overwrites it.
 # The defaults live in $1/config/umbriel/defaults.toml and update with the \`update\` command.
 # Tables merge key by key; a list you set here (like general.autostart) replaces the default list.
 
@@ -26,7 +26,7 @@ EOF
 # hypr_stub REPO -> ~/.config/hypr/hyprland.lua (written once, then it's yours).
 hypr_stub() {
   cat <<EOF
--- Your Hyprland config. fedora-noctalia-setup created it once and never overwrites it.
+-- Your Hyprland config. Noctalia Starter created it once and never overwrites it.
 -- The defaults live in $1/config/hypr and update with the \`update\` command.
 require("$1/config/hypr/main.lua")("$1")
 
@@ -41,7 +41,7 @@ EOF
 # includes win over them.
 niri_stub() {
   cat <<EOF
-// Your niri config. fedora-noctalia-setup created it once and never overwrites it.
+// Your niri config. Noctalia Starter created it once and never overwrites it.
 // The defaults live in $1/config/niri/defaults.kdl and update with the \`update\` command.
 include "$1/config/niri/defaults.kdl"
 // Colors from Noctalia's niri template, written once Noctalia runs.
@@ -124,7 +124,7 @@ link_umbriel_scripts() {
 # The picker folder is pinned because XDG's Pictures folder is localized (e.g. ~/Bilder on a German system).
 noctalia_local_toml() {
   cat <<EOF
-# Written by fedora-noctalia-setup on every install.sh run. The Settings GUI overrides it.
+# Written by Noctalia Starter on every install.sh run. The Settings GUI overrides it.
 [wallpaper]
 directory = "$2"
 
